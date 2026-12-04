@@ -93,7 +93,8 @@ motion). It is the **only** exported way in — `AnimationEngine` stays internal
 
 `engines/keyframe-composer.ts` and `engines/transition-composer.ts` build WAAPI keyframes from
 `MoveKeyframes` (handling transform composition and per-property transitions).
-`engines/transform-state.ts` reads and writes composed CSS `transform` strings so `moveDrag`,
+`engines/css-value.ts` (internal) is the unit contract every transform value goes through; never
+`Number()` a keyframe value. `engines/transform-state.ts` reads and writes composed CSS `transform` strings so `moveDrag`,
 `moveLayout`, and keyframe animations do not fight over inline styles.
 
 ## Directive reference (all 21 — selectors matter, several are NOT the obvious name)

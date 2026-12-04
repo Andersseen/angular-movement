@@ -1,0 +1,382 @@
+[
+  {
+    "major": "21",
+    "versions": {
+      "@angular/core": "21.2.27",
+      "@angular/ssr": "21.2.32",
+      "@angular/platform-server": "21.2.27",
+      "@angular/router": "21.2.27",
+      "typescript": "5.9.3",
+      "angular-movement": "angular-movement@1.2.0 (registry)",
+      "source": "REGISTRY"
+    },
+    "chromium": "145.0.7632.6",
+    "checks": [
+      {
+        "name": "SSR: prerendered HTML contains the app content",
+        "passed": true,
+        "detail": "title + row-1 present"
+      },
+      {
+        "name": "SSR: hydration annotations are present",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "SSR: content is not hidden by inline styles before hydration",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "SSR: server-only branch is not rendered (panel closed, spinner unmounted)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Hydration: app hydrates (afterNextRender marks the client)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Presence: enter plays a real animation and ends fully visible",
+        "passed": true,
+        "detail": "1 animation(s) while entering"
+      },
+      {
+        "name": "Presence: leave keeps the node mounted, then removes it",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Interaction: moveWhileHover scales the card (real pointer hover)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reactive state: [moveAnimation] follows a signal change",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Keyed list: added row enters; removed row leaves after its animation",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Repeated moveDrag: 12 consecutive drags track the pointer with no drift",
+        "passed": true,
+        "detail": "worst error 0.00 px"
+      },
+      {
+        "name": "Layout dashboard: hydration starts no FLIP and cards are laid out",
+        "passed": true,
+        "detail": "no layout animation after hydration"
+      },
+      {
+        "name": "Layout dashboard: 12 un-awaited column/filter/expand toggles (4 each) return to the exact grid",
+        "passed": true,
+        "detail": "6 cards, 12 changes"
+      },
+      {
+        "name": "Layout dashboard: a change mid-FLIP continues from the visible position",
+        "passed": false,
+        "detail": "cards jumped 224.7 px when the layout changed mid-FLIP: #0 8,610,130,56 -> 8,610,88,56; #1 146,610,130,56 -> 90,610,88,56; #2 192,626,130,56 -> 417,567,88,56; #3 54,674,130,56 -> -114,674,88,56; #4 100,690,130,56 -> 212,631,88,56; #5 238,690,130,56 -> 294,631,88,56"
+      },
+      {
+        "name": "Layout dashboard: insert, remove and reorder keep identity and settle",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Layout dashboard: scrolling the page between renders is not layout movement",
+        "passed": false,
+        "detail": "6 animation(s) started by scrolling alone"
+      },
+      {
+        "name": "Shared card/detail: the detail starts on its card and lands on its natural box",
+        "passed": false,
+        "detail": "detail did not start from its card: 8,611,316,120 vs card 116,543,100,60"
+      },
+      {
+        "name": "Shared card/detail: focus follows the application on open and close",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Shared card/detail: rapid A/B/A/C opens leave one detail, no ghost, no residue",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Shared card/detail: destroying the host mid-handover throws nothing",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Layout + hover: a held hover scale is not a layout change",
+        "passed": false,
+        "detail": "page.waitForFunction: Timeout 30000ms exceeded."
+      },
+      {
+        "name": "Layout + drag: 10 reflows after a drag keep the drag offset exactly, no drift",
+        "passed": true,
+        "detail": "offset 24,14 held for 10 reflows"
+      },
+      {
+        "name": "Layout + drag: pressing during a FLIP takes over cleanly and layout keeps working",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Percentage loop: valid keyframes, visible movement, wraps, tears down",
+        "passed": false,
+        "detail": "keyframes: [null,null]"
+      },
+      {
+        "name": "moveText: one unit per grapheme cluster, accessible text intact",
+        "passed": false,
+        "detail": "units: [\"A\",\"👨\",\"‍\",\"👩\",\"‍\",\"👧\",\"‍\",\"👦\",\"e\",\"́\",\"東\",\"京\"]"
+      },
+      {
+        "name": "Bare moveDrag: 6 same-direction drags total exactly +150 / +60 px",
+        "passed": false,
+        "detail": "pointermove 2: off by 26.9 px"
+      },
+      {
+        "name": "Teardown: destroying a looping + hover host leaves no running animations",
+        "passed": false,
+        "detail": "page.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=\"mount\"]')\n    - locator resolved to <button data-testid=\"mount\">mount spinner</button>\n  - attempting click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - performing click action\n    - <div movedrag=\"\" data-testid=\"bare-drag\"> bare </div> intercepts pointer events\n  - retrying click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div movedrag=\"\" data-testid=\"bare-drag\"> bare </div> intercepts pointer events\n  - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div movedrag=\"\" data-testid=\"bare-drag\"> bare </div> intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    57 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div movedrag=\"\" data-testid=\"bare-drag\"> bare </div> intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n"
+      },
+      {
+        "name": "No console errors or page errors during the whole session",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reduced motion: panel appears with no running animations",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reduced motion: state change applies immediately",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reduced motion: layout and shared handover apply with no Movement animation",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "No JS: server HTML is readable and visible",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Slow hydration: SSR content is visible before the bundle arrives",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Slow hydration: a pre-hydration click is replayed once the app is ready",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Measured: narrow-import production bundle (main.js, includes Angular + router + hydration)",
+        "passed": true,
+        "detail": "319.4 kB raw, 95.8 kB gzip"
+      }
+    ]
+  },
+  {
+    "major": "22",
+    "versions": {
+      "@angular/core": "22.3.2",
+      "@angular/ssr": "22.3.0",
+      "@angular/platform-server": "22.3.2",
+      "@angular/router": "22.3.2",
+      "typescript": "6.0.3",
+      "angular-movement": "angular-movement@1.2.0 (registry)",
+      "source": "REGISTRY"
+    },
+    "chromium": "145.0.7632.6",
+    "checks": [
+      {
+        "name": "SSR: prerendered HTML contains the app content",
+        "passed": true,
+        "detail": "title + row-1 present"
+      },
+      {
+        "name": "SSR: hydration annotations are present",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "SSR: content is not hidden by inline styles before hydration",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "SSR: server-only branch is not rendered (panel closed, spinner unmounted)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Hydration: app hydrates (afterNextRender marks the client)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Presence: enter plays a real animation and ends fully visible",
+        "passed": true,
+        "detail": "1 animation(s) while entering"
+      },
+      {
+        "name": "Presence: leave keeps the node mounted, then removes it",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Interaction: moveWhileHover scales the card (real pointer hover)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reactive state: [moveAnimation] follows a signal change",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Keyed list: added row enters; removed row leaves after its animation",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Repeated moveDrag: 12 consecutive drags track the pointer with no drift",
+        "passed": true,
+        "detail": "worst error 0.00 px"
+      },
+      {
+        "name": "Layout dashboard: hydration starts no FLIP and cards are laid out",
+        "passed": true,
+        "detail": "no layout animation after hydration"
+      },
+      {
+        "name": "Layout dashboard: 12 un-awaited column/filter/expand toggles (4 each) return to the exact grid",
+        "passed": true,
+        "detail": "6 cards, 12 changes"
+      },
+      {
+        "name": "Layout dashboard: a change mid-FLIP continues from the visible position",
+        "passed": false,
+        "detail": "cards jumped 222.5 px when the layout changed mid-FLIP: #0 8,610,129,56 -> 8,610,87,56; #1 145,610,129,56 -> 89,610,88,56; #2 198,624,129,56 -> 420,566,87,56; #3 50,674,129,56 -> -117,674,87,56; #4 103,688,129,56 -> 214,630,88,56; #5 239,688,129,56 -> 295,630,87,56"
+      },
+      {
+        "name": "Layout dashboard: insert, remove and reorder keep identity and settle",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Layout dashboard: scrolling the page between renders is not layout movement",
+        "passed": false,
+        "detail": "6 animation(s) started by scrolling alone"
+      },
+      {
+        "name": "Shared card/detail: the detail starts on its card and lands on its natural box",
+        "passed": false,
+        "detail": "detail did not start from its card: 8,611,316,120 vs card 116,543,100,60"
+      },
+      {
+        "name": "Shared card/detail: focus follows the application on open and close",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Shared card/detail: rapid A/B/A/C opens leave one detail, no ghost, no residue",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Shared card/detail: destroying the host mid-handover throws nothing",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Layout + hover: a held hover scale is not a layout change",
+        "passed": false,
+        "detail": "page.waitForFunction: Timeout 30000ms exceeded."
+      },
+      {
+        "name": "Layout + drag: 10 reflows after a drag keep the drag offset exactly, no drift",
+        "passed": true,
+        "detail": "offset 24,14 held for 10 reflows"
+      },
+      {
+        "name": "Layout + drag: pressing during a FLIP takes over cleanly and layout keeps working",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Percentage loop: valid keyframes, visible movement, wraps, tears down",
+        "passed": false,
+        "detail": "keyframes: [null,null]"
+      },
+      {
+        "name": "moveText: one unit per grapheme cluster, accessible text intact",
+        "passed": false,
+        "detail": "units: [\"A\",\"👨\",\"‍\",\"👩\",\"‍\",\"👧\",\"‍\",\"👦\",\"e\",\"́\",\"東\",\"京\"]"
+      },
+      {
+        "name": "Bare moveDrag: 6 same-direction drags total exactly +150 / +60 px",
+        "passed": false,
+        "detail": "pointermove 2: off by 26.9 px"
+      },
+      {
+        "name": "Teardown: destroying a looping + hover host leaves no running animations",
+        "passed": false,
+        "detail": "page.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=\"mount\"]')\n    - locator resolved to <button data-testid=\"mount\">mount spinner</button>\n  - attempting click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - performing click action\n    - <div movedrag=\"\" data-testid=\"bare-drag\"> bare </div> intercepts pointer events\n  - retrying click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div movedrag=\"\" data-testid=\"bare-drag\"> bare </div> intercepts pointer events\n  - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div movedrag=\"\" data-testid=\"bare-drag\"> bare </div> intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    57 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div movedrag=\"\" data-testid=\"bare-drag\"> bare </div> intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n"
+      },
+      {
+        "name": "No console errors or page errors during the whole session",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reduced motion: panel appears with no running animations",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reduced motion: state change applies immediately",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reduced motion: layout and shared handover apply with no Movement animation",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "No JS: server HTML is readable and visible",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Slow hydration: SSR content is visible before the bundle arrives",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Slow hydration: a pre-hydration click is replayed once the app is ready",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Measured: narrow-import production bundle (main.js, includes Angular + router + hydration)",
+        "passed": true,
+        "detail": "325.8 kB raw, 97.8 kB gzip"
+      }
+    ]
+  }
+]
