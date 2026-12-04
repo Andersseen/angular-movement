@@ -8,7 +8,9 @@ import { defineConfig, devices } from '@playwright/test';
  *   pnpm build:prod && pnpm e2e:static
  */
 const port = Number(process.env['E2E_STATIC_PORT'] ?? 8788);
-const baseURL = `http://127.0.0.1:${port}`;
+/** `E2E_STATIC_BASE_URL` runs the same routing suite against a deployed site instead of wrangler. */
+const deployed = process.env['E2E_STATIC_BASE_URL'];
+const baseURL = deployed ?? `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: './e2e-static',
@@ -26,10 +28,12 @@ export default defineConfig({
     },
     { name: 'webkit', testMatch: /smoke\.static\.spec\.ts/, use: { ...devices['Desktop Safari'] } },
   ],
-  webServer: {
-    command: `pnpm exec wrangler pages dev dist/analog/public --port ${port} --ip 127.0.0.1`,
-    url: baseURL,
-    reuseExistingServer: !process.env['CI'],
-    timeout: 120_000,
-  },
+  webServer: deployed
+    ? undefined
+    : {
+        command: `pnpm exec wrangler pages dev dist/analog/public --port ${port} --ip 127.0.0.1`,
+        url: baseURL,
+        reuseExistingServer: !process.env['CI'],
+        timeout: 120_000,
+      },
 });

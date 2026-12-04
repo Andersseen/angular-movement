@@ -79,3 +79,10 @@ None of Angular Movement's playgrounds append overlays to `<body>`, so the docum
 ## What worked well
 
 Source-backed `::source` regions plus a compiled snippets folder (`ngc` strict templates) caught a real documentation bug on day one (the old patterns page showed a `viewChild` on an ES-private field). `::playground` with a host wrapper per directive, deterministic Markdown, Pagefind (91 pages, API symbols searchable), `doq-api check` as a CI gate and per-page `title`/`description` metadata needed no workaround.
+
+## Playground code panels are not keyboard-scrollable (reproduced, 2026-12-04)
+
+axe `scrollable-region-focusable` (serious) fails on `#doq-playground-*-panel-* > pre` in
+`/docs/guides/presence`, `signals`, `stagger-and-scroll` and `variants`: the `<pre>` scrolls
+sideways and has no `tabindex`. **Host workaround:** `src/app/doq/focusable-code.ts` adds
+`tabindex="0"`. **Suggested upstream fix:** render the attribute (and a focus style) in Doqs.

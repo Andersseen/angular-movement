@@ -1,7 +1,13 @@
 import { MoveKeyframes } from '../presets/presets.types';
 import { movementWarn } from '../dev-warn';
 import { DEFAULT_PERSPECTIVE } from '../constants';
-import { formatTransform, readTransformState, TransformState } from './transform-state';
+import {
+  formatTransform,
+  formatTranslate,
+  readTransformState,
+  TransformState,
+} from './transform-state';
+import { interpolateCssValue, splitTopLevel, toAngle, toFactor, toLength } from './css-value';
 
 export interface ComposedKeyframe extends Keyframe {
   opacity?: number;
@@ -25,10 +31,13 @@ function getInterpolated(
   i1: number,
   i2: number,
   p: number,
+  key: string,
 ): number | string | undefined {
   if (!arr || arr.length === 0) return undefined;
   const v1 = arr[Math.min(i1, arr.length - 1)];
   const v2 = arr[Math.min(i2, arr.length - 1)];
+  if (KNOWN_KEYS.has(key)) return interpolateCssValue(v1, v2, p, key);
+  // Arbitrary passthrough properties have no unit contract: strings switch at the end.
   if (typeof v1 === 'string' || typeof v2 === 'string') {
     return p >= 1 ? v2 : v1;
   }
@@ -48,55 +57,67 @@ const KNOWN_KEYS = new Set([
   'blur',
 ]);
 
+/** `45` → `45deg`; a CSS expression is already an angle. */
+const degrees = (angle: number | string): string =>
+  typeof angle === 'number' ? `${angle}deg` : angle;
+
 function buildKeyframe(
   frames: MoveKeyframes,
-  getVal: (arr: readonly (number | string)[] | undefined) => number | string | undefined,
+  getVal: (
+    arr: readonly (number | string)[] | undefined,
+    key: string,
+  ) => number | string | undefined,
 ): ComposedKeyframe {
   const keyframe: ComposedKeyframe = {};
+  const read = (key: string) => getVal(frames[key], key);
 
-  const opacity = getVal(frames.opacity);
+  const opacity = read('opacity');
   if (opacity !== undefined) {
-    keyframe.opacity = Number(opacity);
+    const resolved = toFactor(opacity, 'opacity');
+    // `Keyframe.opacity` is typed as a number; a CSS expression is passed through as is.
+    keyframe.opacity = resolved as number;
   }
 
-  const x = getVal(frames.x);
-  const y = getVal(frames.y);
+  const x = read('x');
+  const y = read('y');
   if (x !== undefined || y !== undefined) {
-    keyframe.translate = `${Number(x ?? 0)}px ${Number(y ?? 0)}px`;
+    keyframe.translate = `${toLength(x ?? 0, 'x')} ${toLength(y ?? 0, 'y')}`;
   }
 
-  const scale = getVal(frames.scale);
+  const scale = read('scale');
   if (scale !== undefined) {
-    keyframe.scale = `${Number(scale)}`;
+    keyframe.scale = `${toFactor(scale, 'scale')}`;
   } else {
-    const scaleX = getVal(frames.scaleX);
-    const scaleY = getVal(frames.scaleY);
+    const scaleX = read('scaleX');
+    const scaleY = read('scaleY');
     if (scaleX !== undefined || scaleY !== undefined) {
-      keyframe.scale = `${Number(scaleX ?? 1)} ${Number(scaleY ?? 1)}`;
+      keyframe.scale = `${toFactor(scaleX ?? 1, 'scaleX')} ${toFactor(scaleY ?? 1, 'scaleY')}`;
     }
   }
 
-  const rotate = getVal(frames.rotate);
+  const rotate = read('rotate');
   if (rotate !== undefined) {
-    keyframe.rotate = `${Number(rotate)}deg`;
+    keyframe.rotate = degrees(toAngle(rotate, 'rotate'));
   }
 
-  const blur = getVal(frames.blur);
+  const blur = read('blur');
   if (blur !== undefined) {
-    keyframe.filter = `blur(${Number(blur)}px)`;
+    keyframe.filter = `blur(${toLength(blur, 'blur', false)})`;
   }
 
-  const rotateX = getVal(frames.rotateX);
-  const rotateY = getVal(frames.rotateY);
+  const rotateX = read('rotateX');
+  const rotateY = read('rotateY');
   if (rotateX !== undefined || rotateY !== undefined) {
-    keyframe.transform = `perspective(${DEFAULT_PERSPECTIVE}) rotateX(${Number(rotateX ?? 0)}deg) rotateY(${Number(rotateY ?? 0)}deg)`;
+    const rx = degrees(toAngle(rotateX ?? 0, 'rotateX'));
+    const ry = degrees(toAngle(rotateY ?? 0, 'rotateY'));
+    keyframe.transform = `perspective(${DEFAULT_PERSPECTIVE}) rotateX(${rx}) rotateY(${ry})`;
   }
 
   // Passthrough arbitrary properties for WAAPI (e.g. strokeDashoffset)
   for (const key in frames) {
     if (KNOWN_KEYS.has(key)) continue;
     const arr = frames[key];
-    const val = getVal(arr);
+    const val = getVal(arr, key);
     if (val !== undefined) {
       (keyframe as Record<string, unknown>)[key] = val;
     }
@@ -115,7 +136,7 @@ export function composeInterpolatedKeyframe(
   i2: number,
   p: number,
 ): ComposedKeyframe {
-  return buildKeyframe(frames, (arr) => getInterpolated(arr, i1, i2, p));
+  return buildKeyframe(frames, (arr, key) => getInterpolated(arr, i1, i2, p, key));
 }
 
 export function composeInitialStyle(frames: MoveKeyframes): ComposedKeyframe {
@@ -124,6 +145,22 @@ export function composeInitialStyle(frames: MoveKeyframes): ComposedKeyframe {
 
 export function composeFinalStyle(frames: MoveKeyframes): ComposedKeyframe {
   return buildKeyframe(frames, (arr) => (arr && arr.length > 0 ? arr[arr.length - 1] : undefined));
+}
+
+const finiteOr = (value: number, fallback: number): number =>
+  Number.isFinite(value) ? value : fallback;
+
+/** Adds one translate component: px stays arithmetic, every other unit is kept as CSS. */
+function addTranslate(state: TransformState, axis: 'x' | 'y', value: string): void {
+  const key = axis === 'x' ? 'translateX' : 'translateY';
+  const css = axis === 'x' ? 'translateXCss' : 'translateYCss';
+  const px = /^([+-]?[\d.]+(?:e[+-]?\d+)?)px$/i.exec(value);
+  if (px) {
+    state[key] += Number(px[1]);
+    return;
+  }
+  const base = state[css];
+  state[css] = base ? `calc(${base} + ${value})` : value;
 }
 
 /**
@@ -136,13 +173,18 @@ function keyframeToTransform(keyframe: ComposedKeyframe, base: TransformState): 
   const hasExplicit3d = explicitTransform !== undefined;
 
   if (keyframe.translate) {
-    const parts = keyframe.translate.split(' ').map((p) => parseFloat(p));
-    state.translateX += parts[0] ?? 0;
-    state.translateY += parts[1] ?? 0;
+    const [tx = '0px', ty = '0px'] = splitTopLevel(keyframe.translate, ' ');
+    addTranslate(state, 'x', tx);
+    addTranslate(state, 'y', ty);
   }
 
   if (keyframe.scale) {
-    const parts = keyframe.scale.split(' ').map((p) => parseFloat(p));
+    // A `var()` / `calc()` factor cannot be multiplied into a numeric base here; it is ignored in
+    // composition rather than turned into `NaN`.
+    const parts = splitTopLevel(keyframe.scale, ' ').map((p) => {
+      const n = Number(p);
+      return Number.isFinite(n) ? n : 1;
+    });
     const sx = parts[0] ?? 1;
     const sy = parts[1] ?? sx;
     state.scaleX *= sx;
@@ -150,15 +192,15 @@ function keyframeToTransform(keyframe: ComposedKeyframe, base: TransformState): 
   }
 
   if (keyframe.rotate) {
-    state.rotate += parseFloat(keyframe.rotate);
+    state.rotate += finiteOr(parseFloat(keyframe.rotate), 0);
   }
 
   if (hasExplicit3d) {
     // rotateX/Y are already expressed as a transform string; parse and add.
     const rxMatch = /rotateX\(([^)]+)\)/.exec(explicitTransform);
     const ryMatch = /rotateY\(([^)]+)\)/.exec(explicitTransform);
-    if (rxMatch) state.rotateX += parseFloat(rxMatch[1]);
-    if (ryMatch) state.rotateY += parseFloat(ryMatch[1]);
+    if (rxMatch) state.rotateX += finiteOr(parseFloat(rxMatch[1]), 0);
+    if (ryMatch) state.rotateY += finiteOr(parseFloat(ryMatch[1]), 0);
   }
 
   // When the keyframe defines 3d rotation, always emit perspective and the
@@ -166,9 +208,8 @@ function keyframeToTransform(keyframe: ComposedKeyframe, base: TransformState): 
   // This avoids WAAPI mismatch errors when animating from/to zero values.
   if (hasExplicit3d) {
     const parts: string[] = [`perspective(1200px)`];
-    if (state.translateX !== 0 || state.translateY !== 0) {
-      parts.push(`translate(${state.translateX}px, ${state.translateY}px)`);
-    }
+    const translate = formatTranslate(state);
+    if (translate) parts.push(translate);
     if (state.rotate !== 0) parts.push(`rotate(${state.rotate}deg)`);
     parts.push(`rotateX(${state.rotateX}deg)`);
     parts.push(`rotateY(${state.rotateY}deg)`);

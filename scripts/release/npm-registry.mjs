@@ -54,13 +54,19 @@ export async function retry(
  * a SLSA provenance attestation; it is never assumed.
  */
 export async function verifyPublished(
-  { name, version, distTag = 'latest', requireProvenance },
+  { name, version, distTag = 'latest', requireProvenance, shasum },
   deps = {},
 ) {
   try {
     const report = await retry(async () => {
       const state = await getVersionState(name, version, deps);
       if (!state.versionExists) return { ok: false, reason: `${name}@${version} not visible yet` };
+      if (shasum && state.meta?.dist?.shasum !== shasum) {
+        return {
+          ok: false,
+          reason: `registry shasum ${state.meta?.dist?.shasum} is not the verified ${shasum}`,
+        };
+      }
       if (state.distTags[distTag] !== version) {
         return {
           ok: false,

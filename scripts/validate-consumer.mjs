@@ -19,30 +19,27 @@
  *   node scripts/validate-consumer.mjs            # every supported Angular major
  *   node scripts/validate-consumer.mjs 22         # one major
  *   node scripts/validate-consumer.mjs 22 --keep  # leave the temp app for inspection
+ *   node scripts/validate-consumer.mjs --tarball a.tgz    # compile against that exact artifact
+ *   node scripts/validate-consumer.mjs --registry 1.7.0   # compile against the published package
  */
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertRegistryInstall, parseConsumerArgs, supportedMajors } from './lib/consumer-args.mjs';
 import { installWithPeerCheck } from './lib/install-with-peer-check.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURE = join(ROOT, 'validation/consumer');
 const DIST = join(ROOT, 'dist/movement');
 
-const args = process.argv.slice(2);
-const keep = args.includes('--keep');
-const requested = args.filter((a) => !a.startsWith('--'));
-
-/** Majors the library claims to support, derived from its own peer range. */
-function supportedMajors() {
-  const peer = JSON.parse(readFileSync(join(ROOT, 'projects/movement/package.json'), 'utf8'))
-    .peerDependencies['@angular/core'];
-  return [...peer.matchAll(/\^(\d+)\./g)].map((m) => m[1]);
-}
-
-const majors = requested.length ? requested : supportedMajors();
+const {
+  majors,
+  keep,
+  tarball: givenTarball,
+  registry,
+} = parseConsumerArgs(process.argv.slice(2), supportedMajors(ROOT), { json: false });
 
 /**
  * Each Angular major pins a narrow TypeScript peer range, so the consumer app has to match it.
@@ -65,11 +62,16 @@ function run(cmd, cmdArgs, cwd) {
   return execFileSync(cmd, cmdArgs, { cwd, encoding: 'utf8', stdio: 'pipe' });
 }
 
-info('Building and packing the library…');
-run('pnpm', ['exec', 'ng', 'build', 'movement'], ROOT);
-const packOutput = run('npm', ['pack', '--json', '--pack-destination', ROOT], DIST);
-const tarball = join(ROOT, JSON.parse(packOutput)[0].filename);
-ok(`packed ${JSON.parse(packOutput)[0].filename}`);
+let tarball = givenTarball;
+if (!registry && !tarball) {
+  info('Building and packing the library…');
+  run('pnpm', ['exec', 'ng', 'build', 'movement'], ROOT);
+  const packOutput = JSON.parse(run('npm', ['pack', '--json', '--pack-destination', ROOT], DIST));
+  tarball = join(ROOT, packOutput[0].filename);
+  ok(`packed ${packOutput[0].filename}`);
+}
+const spec = registry ?? `file:${tarball}`;
+info(`Source under test: ${registry ? 'REGISTRY' : 'PACKED'} — ${spec}`);
 
 const failures = [];
 
@@ -92,7 +94,7 @@ for (const major of majors) {
           '@angular/compiler': `^${major}.0.0`,
           '@angular/core': `^${major}.0.0`,
           '@angular/platform-browser': `^${major}.0.0`,
-          'angular-movement': `file:${tarball}`,
+          'angular-movement': spec,
           tslib: '^2.3.0',
           rxjs: '^7.8.0',
         },
@@ -114,6 +116,7 @@ for (const major of majors) {
     info(`  installing (npm, strict peers)…`);
     const install = installWithPeerCheck(dir, 'angular-movement', (m) => info(`  ${m}`));
     ok(`  install resolved with no peer conflict (${install.mode})`);
+    if (registry) ok(`  installed from the registry (${assertRegistryInstall(dir, registry)})`);
 
     info('  building (AOT, strictTemplates)…');
     run('npx', ['ng', 'build'], dir);
@@ -128,7 +131,7 @@ for (const major of majors) {
   }
 }
 
-if (!keep) rmSync(tarball, { force: true });
+if (!keep && !givenTarball && tarball) rmSync(tarball, { force: true });
 
 if (failures.length) {
   bad(`consumer validation failed for Angular ${failures.join(', ')}`);

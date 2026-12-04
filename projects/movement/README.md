@@ -194,6 +194,29 @@ state. A browser that cannot target pseudo-elements gets a no-op, never an excep
 default cross-fade with `::view-transition-old(root), ::view-transition-new(root) { animation:
 none; }`.
 
+## Transform units
+
+| Properties                             | A number means | Strings accepted                                                             |
+| -------------------------------------- | -------------- | ---------------------------------------------------------------------------- |
+| `x`, `y`                               | px             | any CSS length or percentage, `calc()`, `min()`, `max()`, `clamp()`, `var()` |
+| `blur`                                 | px             | any CSS length, `calc()` and friends (no percentages)                        |
+| `rotate`, `rotateX`, `rotateY`         | degrees        | `deg`, `rad`, `turn`, `grad`, `calc()` and friends                           |
+| `scale`, `scaleX`, `scaleY`, `opacity` | a factor       | unitless or percentage, `calc()` and friends                                 |
+
+A unitless string (`'10'`) means the same as the number. Different units are combined with CSS
+`calc()` when a value has to be computed between them (springs). Anything else is reported in
+development and replaced by the neutral value, so a keyframe never contains `NaN`. A `var()` or
+`calc()` in `scale` or `rotate` is not folded into an element's existing inline `transform`.
+
+## Animated text
+
+`moveText` with `moveTextSplit="chars"` animates user-perceived characters (grapheme clusters, via
+`Intl.Segmenter`): joined emoji, skin tones, flags and combining accents stay whole. Where
+`Intl.Segmenter` is missing it animates whole words rather than splitting characters apart. The
+server renders the text unsplit. The original text is exposed through `aria-label` and the pieces are
+`aria-hidden`; use it on elements that may be named, such as headings. Screen-reader behaviour has not
+been tested.
+
 ## Timing units
 
 Every duration, delay and stagger accepts a `MoveTime`:

@@ -104,6 +104,8 @@
   --color-accent-solid: oklch(0.5 0.21 292);
   --color-accent-glow: oklch(0.5 0.21 292 / 0.14);
   --color-ember: oklch(0.6 0.15 45);
+  /* The dark-theme green is too light to carry paper-coloured text. */
+  --color-success: oklch(0.48 0.12 155);
 
   /* Surface */
   --color-bg: oklch(0.985 0.008 85); /* warm paper */
@@ -1528,4 +1530,10 @@ app-home > app-choose-tool {
   background-size: 28px 28px;
   mask-image: radial-gradient(ellipse 60% 55% at 50% 48%, #000 30%, transparent 75%);
   opacity: 0.35;
+}
+
+/* Doqs playground code panels scroll sideways; see doq/focusable-code.ts. */
+[id^='doq-playground'] pre:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
 }

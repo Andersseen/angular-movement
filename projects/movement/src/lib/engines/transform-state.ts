@@ -1,3 +1,5 @@
+import { splitTopLevel } from './css-value';
+
 /**
  * Helpers for reading and writing composed CSS transforms.
  *
@@ -16,6 +18,9 @@
 export interface TransformState {
   translateX: number;
   translateY: number;
+  /** The part of the X translation that is not px (`-50%`, `calc(…)`), added to `translateX`. */
+  translateXCss?: string;
+  translateYCss?: string;
   scaleX: number;
   scaleY: number;
   rotate: number;
@@ -33,7 +38,7 @@ const DEFAULT_STATE: TransformState = {
   rotateY: 0,
 };
 
-const TRANSLATE_RE = /translate(?:3d)?\(([^)]+)\)/i;
+const TRANSLATE_RE = /translate(?:3d)?\(/i;
 const SCALE_RE = /scale(?:3d)?\(([^)]+)\)/i;
 const ROTATE_RE = /rotate\(([^)]+)\)/i;
 const ROTATE_X_RE = /rotateX\(([^)]+)\)/i;
@@ -44,12 +49,26 @@ function parseNumber(value: string): number {
   return Number.isNaN(n) ? 0 : n;
 }
 
-function parseTranslate(match: string): { x: number; y: number } {
-  const parts = match.split(',').map((p) => parseNumber(p.trim()));
-  return {
-    x: parts[0] ?? 0,
-    y: parts[1] ?? 0,
-  };
+/** The argument list of the first `translate()` / `translate3d()`, nested parentheses included. */
+function translateArguments(raw: string): string[] | null {
+  const match = TRANSLATE_RE.exec(raw);
+  if (!match) return null;
+  const start = match.index + match[0].length;
+  let depth = 1;
+  for (let i = start; i < raw.length; i += 1) {
+    if (raw[i] === '(') depth += 1;
+    else if (raw[i] === ')' && (depth -= 1) === 0) {
+      return splitTopLevel(raw.slice(start, i), ',');
+    }
+  }
+  return null;
+}
+
+/** Splits one translate argument into its px amount and any non-px CSS expression. */
+function parseComponent(value: string | undefined): { px: number; css?: string } {
+  if (!value) return { px: 0 };
+  if (/^[+-]?[\d.]+(?:e[+-]?\d+)?(?:px)?$/i.test(value)) return { px: parseNumber(value) };
+  return { px: 0, css: value };
 }
 
 function parseScale(match: string): { x: number; y: number } {
@@ -79,11 +98,14 @@ export function readTransformState(el: Element): TransformState {
 
   const state = { ...DEFAULT_STATE };
 
-  const translateMatch = TRANSLATE_RE.exec(raw);
-  if (translateMatch) {
-    const t = parseTranslate(translateMatch[1]);
-    state.translateX = t.x;
-    state.translateY = t.y;
+  const translate = translateArguments(raw);
+  if (translate) {
+    const x = parseComponent(translate[0]);
+    const y = parseComponent(translate[1]);
+    state.translateX = x.px;
+    state.translateY = y.px;
+    if (x.css) state.translateXCss = x.css;
+    if (y.css) state.translateYCss = y.css;
   }
 
   const scaleMatch = SCALE_RE.exec(raw);
@@ -111,6 +133,17 @@ export function readTransformState(el: Element): TransformState {
   return state;
 }
 
+/** The `translate()` function for a state, or `null` when it does not move the element. */
+export function formatTranslate(state: TransformState): string | null {
+  const { translateX: x, translateY: y, translateXCss: cx, translateYCss: cy } = state;
+  if (x === 0 && y === 0 && !cx && !cy) return null;
+  const component = (px: number, css: string | undefined) => {
+    if (!css) return `${px}px`;
+    return px === 0 ? css : `calc(${css} + ${px}px)`;
+  };
+  return `translate(${component(x, cx)}, ${component(y, cy)})`;
+}
+
 /**
  * Builds a canonical `transform` string from a transform state.
  */
@@ -121,9 +154,8 @@ export function formatTransform(state: TransformState): string {
     parts.push(`perspective(1200px)`);
   }
 
-  if (state.translateX !== 0 || state.translateY !== 0) {
-    parts.push(`translate(${state.translateX}px, ${state.translateY}px)`);
-  }
+  const translate = formatTranslate(state);
+  if (translate) parts.push(translate);
 
   if (state.rotate !== 0) {
     parts.push(`rotate(${state.rotate}deg)`);
@@ -159,6 +191,8 @@ export function applyComposedTransform(
 ): void {
   const state = base ?? readTransformState(el);
   const next: TransformState = {
+    translateXCss: state.translateXCss,
+    translateYCss: state.translateYCss,
     translateX: state.translateX + (delta.translateX ?? 0),
     translateY: state.translateY + (delta.translateY ?? 0),
     scaleX: state.scaleX * (delta.scaleX ?? 1),
@@ -216,9 +250,15 @@ export function readRenderedTransform(el: Element): RenderedTransform | null {
     let extraY = 0;
     const individual = css.translate;
     if (individual && individual !== 'none') {
-      const parts = individual.split(/\s+/).map(parseNumber);
-      extraX = parts[0] ?? 0;
-      extraY = parts[1] ?? 0;
+      // Computed `translate` keeps percentages; they resolve against the element's own box.
+      const resolve = (part: string | undefined, basis: number) => {
+        if (!part) return 0;
+        return part.endsWith('%') ? (parseNumber(part) / 100) * basis : parseNumber(part);
+      };
+      const [px, py] = splitTopLevel(individual, ' ');
+      const box = el as HTMLElement;
+      extraX = resolve(px, box.offsetWidth);
+      extraY = resolve(py, box.offsetHeight);
     }
 
     return {

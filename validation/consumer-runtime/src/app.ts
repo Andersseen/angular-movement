@@ -8,6 +8,7 @@ import {
   MoveLoopDirective,
   MovePresenceDirective,
   MovePresenceForDirective,
+  MoveTextDirective,
 } from 'angular-movement';
 import { Composed, Dashboard, SharedDetail } from './layout';
 
@@ -45,6 +46,8 @@ interface Row {
     MoveLeaveDirective,
     MovePresenceDirective,
     MovePresenceForDirective,
+    MoveLoopDirective,
+    MoveTextDirective,
     Spinner,
     Dashboard,
     SharedDetail,
@@ -103,6 +106,33 @@ interface Row {
     @if (mounted()) {
       <app-spinner />
     }
+    <button data-testid="marquee-toggle" (click)="marquee.set(!marquee())">marquee</button>
+    @if (marquee()) {
+      <div style="width: 400px; overflow: hidden">
+        <div
+          data-testid="marquee"
+          [moveLoop]="{ x: ['0%', '-50%'] }"
+          moveDuration="1000ms"
+          moveEasing="linear"
+          style="width: 400px; height: 20px; background: #777"
+        ></div>
+      </div>
+    }
+
+    <!-- Server-rendered as plain text; the toggle remounts it to prove repeated cleanup. -->
+    <button data-testid="unicode-toggle" (click)="unicode.set(!unicode())">unicode</button>
+    @if (unicode()) {
+      <h2 data-testid="unicode" moveText="fade-up">A 👨‍👩‍👧‍👦 é 東京</h2>
+    }
+
+    <div
+      data-testid="bare-drag"
+      moveDrag
+      style="width: 60px; height: 60px; margin: 24px; background: #669; touch-action: none"
+    >
+      bare
+    </div>
+
     <app-dashboard />
     <app-shared-detail />
     <app-composed />
@@ -114,6 +144,8 @@ export class App {
   protected readonly open = signal(false);
   protected readonly on = signal(false);
   protected readonly mounted = signal(false);
+  protected readonly marquee = signal(false);
+  protected readonly unicode = signal(true);
   protected readonly rows = signal<Row[]>([{ id: 1, label: 'first' }]);
   protected readonly byId = (_: number, row: Row) => row.id;
   #next = 2;

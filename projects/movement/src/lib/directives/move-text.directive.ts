@@ -22,6 +22,7 @@ import {
 import { optionalTimeAttribute, timeAttribute } from '../move-time';
 import { AnimationEngine } from '../engines/animation-engine.service';
 import { AnimationControls } from '../engines/animation-controls';
+import { splitGraphemes } from './split-graphemes';
 
 /**
  * Splits the host's text content into animated spans/words. The directive owns and replaces the
@@ -174,11 +175,12 @@ export class MoveTextDirective implements OnDestroy {
     }
     this.#renderer.setAttribute(el, 'aria-label', text);
 
-    const byChars = this.moveTextSplit() === 'chars';
+    // "Characters" are user-perceived characters: grapheme clusters, never code points.
+    const graphemes = this.moveTextSplit() === 'chars' ? splitGraphemes(text) : null;
 
-    if (byChars) {
-      // Split character by character, preserving spaces as text nodes
-      [...text].forEach((char) => {
+    if (graphemes) {
+      // Split grapheme by grapheme, preserving spaces as text nodes
+      graphemes.forEach((char) => {
         if (char === ' ') {
           this.#renderer.appendChild(el, this.#documentRef.createTextNode(' '));
           return;

@@ -5,7 +5,8 @@
  *
  *   node scripts/release/cli.mjs <command> [--flag value]...
  *
- * Commands: fold-changelog | resolve | pack | verify-dist | publish | finalize | report
+ * Commands: fold-changelog | resolve | pack | verify-dist | publish | verify-registry | finalize
+ *           | report
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
@@ -15,7 +16,7 @@ import { extractNotes, foldIntoChangelog } from './changelog.mjs';
 import { finalizeGithubRelease, composeNotes } from './github-release.mjs';
 import { verifyPublished } from './npm-registry.mjs';
 import { publishArtifact } from './publish.mjs';
-import { ReleaseError, STAGES, renderReport } from './stages.mjs';
+import { ReleaseError, STAGES, releaseExpected, renderReport } from './stages.mjs';
 import { validateTarget } from './target.mjs';
 import { versionFromTag } from './semver.mjs';
 
@@ -138,6 +139,21 @@ async function main() {
       }
       return;
     }
+    case 'verify-registry': {
+      const version = versionFromTag(flags.tag);
+      const { manifest } = verifyArtifact({ dir: resolve(flags.dir), version, sha: flags.sha });
+      const report = await verifyPublished({
+        name: manifest.name,
+        version,
+        shasum: manifest.sha1,
+        requireProvenance: flags['require-provenance'] === 'true',
+      });
+      console.log(
+        `Registry ${report.name}@${report.version} is the verified artifact, tagged latest ` +
+          `(provenance: ${report.provenance ? 'present' : 'not present'}).`,
+      );
+      return;
+    }
     case 'finalize': {
       const version = versionFromTag(flags.tag);
       const report = await verifyPublished({
@@ -204,9 +220,18 @@ async function main() {
     }
     case 'report': {
       const needs = JSON.parse(process.env.NEEDS_JSON ?? '{}');
-      const { markdown } = renderReport(needs);
+      const expected = releaseExpected({
+        eventName: process.env.EVENT_NAME,
+        commitMessage: process.env.HEAD_COMMIT_MESSAGE,
+        needs,
+      });
+      const { outcome, markdown } = renderReport(needs, { expected });
       summary(markdown);
       console.log(markdown);
+      if (outcome !== null && outcome !== 'complete') {
+        console.error(`::error title=Release not completed::${STAGES[outcome]}`);
+        process.exit(1);
+      }
       return;
     }
     default:

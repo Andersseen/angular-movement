@@ -9,6 +9,13 @@ updates:
     labels:
       - dependencies
       - needs triage
+    ignore:
+      # Angular's compiler pins TypeScript to one minor (22.x: >=6.0 <6.1), so a TypeScript bump
+      # can only arrive with the Angular major that supports it. It broke the whole tooling group.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
     groups:
       angular:
         patterns:

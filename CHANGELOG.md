@@ -4,6 +4,12 @@
 
 ### Fixed
 
+- String values for `x` / `y` (`'-50%'`, `'2rem'`, `calc()`) produced `NaNpx` keyframes, so the
+  animation ran without moving. Units are now preserved; `rotate`, `scale` and `blur` strings follow
+  the same contract, springs interpolate them instead of jumping at the end, and malformed values
+  warn instead of emitting `NaN`. _(patch)_
+- `moveText` split by code point, breaking joined emoji, skin tones, flags and combining accents. It
+  now splits by grapheme cluster. _(patch)_
 - A leave inside `*movePresence` / `*movePresenceFor` read `moveDisabled` as it was when the element
   **entered**. With `[moveDisabled]="!changed()"` (skip the entrance of server-rendered content after
   hydration) the outgoing element was then removed with no exit at all. `moveAnimate` / `[move]`,

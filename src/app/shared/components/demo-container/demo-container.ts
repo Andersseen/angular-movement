@@ -160,9 +160,11 @@ export interface DemoState {
             @for (control of controls().customControls; track control.id) {
               <div>
                 <div class="mb-2 flex items-end justify-between">
-                  <label [for]="control.id" class="text-text-muted block text-sm font-medium">
-                    {{ control.label }}
-                  </label>
+                  @if (control.type !== 'toggle') {
+                    <label [for]="control.id" class="text-text-muted block text-sm font-medium">
+                      {{ control.label }}
+                    </label>
+                  }
                   @if (control.type === 'range') {
                     <span class="text-text-subtle font-mono text-xs"
                       >{{ customValues()[control.id] }}{{ customControlUnit(control.id) }}</span
@@ -210,20 +212,24 @@ export interface DemoState {
                   }
                   @case ('toggle') {
                     <button
+                      type="button"
                       [id]="control.id"
                       (click)="updateCustomValue(control.id, !customValues()[control.id])"
-                      [attr.aria-label]="control.label"
                       [attr.aria-pressed]="!!customValues()[control.id]"
                       [class]="
                         customValues()[control.id]
                           ? 'bg-accent-solid border-accent'
                           : 'bg-bg border-border'
                       "
-                      class="w-full rounded-lg border py-2 text-sm transition-all"
+                      class="focus-visible:outline-accent flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-2 text-sm transition-all focus-visible:outline-2 focus-visible:outline-offset-2"
                       [class.text-white]="customValues()[control.id]"
                       [class.text-text-muted]="!customValues()[control.id]"
                     >
-                      {{ customValues()[control.id] ? 'On' : 'Off' }}
+                      <!-- The visible label is the accessible name; aria-pressed carries the state. -->
+                      <span>{{ control.label }}</span>
+                      <span aria-hidden="true">{{
+                        customValues()[control.id] ? 'On' : 'Off'
+                      }}</span>
                     </button>
                   }
                 }

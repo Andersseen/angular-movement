@@ -120,5 +120,17 @@ const snapshot = {
   presets,
 };
 
-writeFileSync(OUT, JSON.stringify(snapshot, null, 2) + '\n');
-console.log(`Wrote ${directives.length} directives and ${presets.length} presets to ${OUT}`);
+if (process.argv.includes('--check')) {
+  // Compares data, not bytes: the committed file is reformatted by Prettier and carries a date.
+  const data = ({ generatedAt: _, ...rest }) => JSON.stringify(rest);
+  if (data(JSON.parse(readFileSync(OUT, 'utf8'))) !== data(snapshot)) {
+    console.error(
+      'api-snapshot.json is stale: run `pnpm --dir projects/movement-mcp snapshot` and commit it.',
+    );
+    process.exit(1);
+  }
+  console.log('api-snapshot.json matches the library source.');
+} else {
+  writeFileSync(OUT, JSON.stringify(snapshot, null, 2) + '\n');
+  console.log(`Wrote ${directives.length} directives and ${presets.length} presets to ${OUT}`);
+}

@@ -105,10 +105,28 @@ All in `release.yml`, in order:
    and `repository.url`, refuses to run with any stored npm token, checks npm (already published?
    version regression?) and runs `npm publish <tarball> --access public --provenance`
    with npm ≥ 11.5.1.
-6. **finalize** — polls npm with bounded back-off until the version, the `latest` dist-tag and the
-   provenance attestation are visible, then un-drafts the GitHub Release with notes from
-   `CHANGELOG.md` and links to npm. A release is **complete only when both are verified**.
-7. **report** — step summary naming the outcome (see [Failure stages](#failure-stages)).
+6. **registry-acceptance** — waits until npm serves the verified tarball's checksum as `latest`
+   (with provenance), then installs **from the registry** into Angular 21 and 22 apps and runs the
+   same AOT and browser checks as the packed artifact. The lockfile must resolve from
+   `registry.npmjs.org`, so a local tarball cannot stand in.
+7. **finalize** — repeats the registry verification and only then un-drafts the GitHub Release with
+   notes from `CHANGELOG.md`.
+8. **report** — always runs. It **fails the run** when a release was expected (release commit pushed,
+   release-please created one, or a manual dispatch) and did not complete.
+
+release-please-action prefixes per-release outputs with the package path
+(`projects/movement--release_created`). Reading the unprefixed name is what left v1.3.0 to v1.6.1 as
+drafts while the runs stayed green; `scripts/release/pipeline.test.mjs` guards it.
+
+Every job after `resolve` states its own `if:` with `!cancelled()`. GitHub's implicit `success()`
+is false when any ancestor was skipped, which would also have skipped a dispatch recovery.
+
+To check the published package at any time:
+
+```bash
+node scripts/validate-consumer.mjs --registry 1.7.0
+node scripts/validate-consumer-runtime.mjs --registry 1.7.0
+```
 
 Concurrency: one release run at a time, never cancelled; npm publication has its own
 `npm-publish-angular-movement` group. A version already on npm with identical content is
@@ -163,6 +181,8 @@ owners can see it. Until it does, `publish` fails with an actionable message and
 | Release preparation failed                                       | Release PR/tag/target checks. Read the job log; fix and re-run (nothing was published).                                       |
 | Release validation failed                                        | A gate failed on the release commit. Nothing was published. See below.                                                        |
 | Authentication/setup blocked                                     | npm rejected OIDC. Fix the trusted publisher (table above), then re-run the failed jobs.                                      |
+| Published package failed registry acceptance                     | **The version is on npm** and cannot be rolled back. Keep the draft, assess, then `npm deprecate` and fix forward.            |
+| Release incomplete                                               | A release was expected and a required job did not run. Dispatch the tag; do not assume anything was published.                |
 | npm publication failed                                           | npm error other than auth. Re-run the failed jobs.                                                                            |
 | npm publication succeeded but GitHub Release finalization failed | The package is on npm. Re-run `finalize` (or dispatch the tag): it only repeats the verification and the GitHub Release step. |
 | Release fully completed                                          | npm and GitHub are both verified.                                                                                             |
@@ -189,6 +209,34 @@ All recovery is idempotent and never needs a hand-made tag or version edit.
   reuse or move a tag, and never `npm unpublish`; the unpublished `vX.Y.Z` draft Release can be left or
   deleted with `gh release delete vX.Y.Z`.
 - **Published to npm, GitHub Release missing or still draft:** dispatch the tag as above.
+
+### The v1.3.0 to v1.6.1 backlog (state verified 2026-12-04)
+
+| Fact                            | Value                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| npm `angular-movement`          | `latest` = 1.2.0; no 1.3.0 to 1.6.1                                                                           |
+| Tags                            | `v1.3.0` ad1d3ef, `v1.4.0` 4504a9d, `v1.5.0` 3543b41, `v1.6.0` f2e5d5e, `v1.6.1` f785915 (merged Release PRs) |
+| GitHub Releases                 | all five are drafts; none was published                                                                       |
+| `.release-please-manifest.json` | 1.6.1                                                                                                         |
+| GitHub environments             | only `Preview` and `Production`; **`npm-publish` does not exist**                                             |
+| npm trusted publisher           | unknown (visible to npm account owners only)                                                                  |
+
+**Recommended: do not publish the old versions.** Their source still has the percentage-transform and
+text-splitting defects, and their release scripts predate the artifact and registry gates, so a
+dispatch of those tags stops at the consumer jobs. Never move or delete the tags.
+
+1. Complete the one-time setup below (create `npm-publish`, configure the trusted publisher).
+2. Release 1.7.0. Merge a change under `projects/movement/` whose commit body ends with
+   `Release-As: 1.7.0`, then review and merge the Release PR.
+3. After `registry-acceptance` passes, mark the five drafts as never published (or delete the draft
+   Releases only, which keeps the tags):
+
+   ```bash
+   gh release edit v1.6.1 --notes "Never published to npm. Use 1.7.0 or later."
+   ```
+
+4. State in the 1.7.0 notes that npm moves from 1.2.0 to 1.7.0 and includes everything listed under
+   1.3.0 to 1.6.1 in `CHANGELOG.md`.
 
 ### Urgent security fix
 
@@ -225,6 +273,11 @@ first. npm dist-tag management additionally needs npm ≥ 11.21.
 tags. It is **not** in `release-please-config.json`, and a library release never bumps or publishes
 it.
 
+**State (2026-12-04):** source is 0.2.0, npm `latest` is 0.1.0 (four tools, no `get_guidelines`,
+no import metadata). 0.2.0 was merged but `mcp-v0.2.0` was never tagged. To publish, after checking
+that `NPM_TOKEN` is still valid or that OIDC is configured: `git tag mcp-v0.2.0 <main commit>` and
+`git push origin mcp-v0.2.0`.
+
 Release it as before: bump `projects/movement-mcp/package.json`, merge to `main`, then tag the merged
 commit `mcp-vX.Y.Z` and push the tag. `release-mcp.yml` verifies the tag is on `main` and matches
 the package version, builds and tests, then publishes.
@@ -256,6 +309,7 @@ code is the problem, fix it through a PR (`scripts/release/*` has its own tests,
 | `scripts/release/`                                            | Decision logic, tested without GitHub or npm                  |
 | `scripts/release/simulation.test.mjs`                         | Runs the real release-please engine on fixture commits        |
 | `scripts/release/workflow.test.mjs`                           | Guards permissions, pinning, triggers, gates                  |
+| `scripts/release/pipeline.test.mjs`                           | Evaluates the real job graph for every release scenario       |
 | `pnpm test:scripts`                                           | Runs all of the above (also in CI)                            |
 
 Pinned action SHAs are kept current by Dependabot (`github-actions` ecosystem). The `release-please`
