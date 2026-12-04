@@ -428,6 +428,11 @@ Agents guess animation APIs. Give yours the real one:
   indexes every guide, demo and API page with its summary, generated from the built site on every
   deploy.
 
+## 📐 Transform units and animated text
+
+Unit rules for `x`, `y`, `rotate`, `scale` and `blur`, and how `moveText` splits characters, are in the
+[library README](projects/movement/README.md#transform-units).
+
 ## 🧪 API stability
 
 | Status               | APIs                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |

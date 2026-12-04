@@ -62,6 +62,31 @@ Avoid a starting style that only an animation undoes (`.card { opacity: 0 }`): u
 | Duration looks 1000× too fast                     | Numbers are milliseconds. `0.3` means 0.3ms; write `"0.3s"` or `300`.                                                                      |
 | No animation in tests or on the server            | Where the Web Animations API is unavailable (server rendering, jsdom) final styles are applied without animating.                          |
 
+## Transform units
+
+| Properties                             | A number means | Strings accepted                                                             |
+| -------------------------------------- | -------------- | ---------------------------------------------------------------------------- |
+| `x`, `y`                               | px             | any CSS length or percentage, `calc()`, `min()`, `max()`, `clamp()`, `var()` |
+| `blur`                                 | px             | any CSS length, `calc()` and friends (no percentages)                        |
+| `rotate`, `rotateX`, `rotateY`         | degrees        | `deg`, `rad`, `turn`, `grad`, `calc()` and friends                           |
+| `scale`, `scaleX`, `scaleY`, `opacity` | a factor       | unitless or percentage, `calc()` and friends                                 |
+
+A unitless string (`'10'`) means the same as the number. Different units are combined with CSS
+`calc()` when a value has to be computed between them (springs). Anything else is reported in
+development and replaced by the neutral value, so a keyframe never contains `NaN`. A `var()` or
+`calc()` in `scale` or `rotate` is not folded into an element's existing inline `transform`.
+
+String values for `x` and `y` need version 1.7.0 or later.
+
+## Animated text
+
+`moveText` with `moveTextSplit="chars"` animates user-perceived characters (grapheme clusters, via
+`Intl.Segmenter`): joined emoji, skin tones, flags and combining accents stay whole. Where
+`Intl.Segmenter` is missing it animates whole words rather than splitting characters apart. The
+server renders the text unsplit. The original text is exposed through `aria-label` and the pieces are
+`aria-hidden`; use it on elements that may be named, such as headings. Screen-reader behaviour has not
+been tested.
+
 ## Timing units
 
 A bare number is always milliseconds. Use a string to state the unit explicitly; in development a suspicious value such as `0.08` logs a hint (`Did you mean "80ms" or "0.08s"?`).

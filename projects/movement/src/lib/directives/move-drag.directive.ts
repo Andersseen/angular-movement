@@ -18,6 +18,7 @@ import {
   readTransformState,
   TransformState,
 } from '../engines/transform-state';
+import { toAngle, toFactor } from '../engines/css-value';
 import { cancelActivePlayer } from '../engines/active-player-registry';
 
 /**
@@ -323,15 +324,21 @@ export class MoveDragDirective implements OnDestroy {
     const frames = this.moveWhileDrag();
     if (!frames) return { ...NO_GESTURE };
 
-    const last = (values: readonly (number | string)[] | undefined): number | undefined =>
-      values && values.length > 0 ? Number(values[values.length - 1]) : undefined;
+    // The gesture is tweened in JavaScript, so a CSS expression falls back to the neutral value.
+    const last = (key: 'scale' | 'scaleX' | 'scaleY' | 'rotate'): number | undefined => {
+      const values = frames[key];
+      if (!values || values.length === 0) return undefined;
+      const value = values[values.length - 1];
+      const resolved = key === 'rotate' ? toAngle(value, key) : toFactor(value, key);
+      return typeof resolved === 'number' ? resolved : undefined;
+    };
 
-    const uniform = last(frames.scale);
+    const uniform = last('scale');
 
     return {
-      scaleX: uniform ?? last(frames.scaleX) ?? 1,
-      scaleY: uniform ?? last(frames.scaleY) ?? 1,
-      rotate: last(frames.rotate) ?? 0,
+      scaleX: uniform ?? last('scaleX') ?? 1,
+      scaleY: uniform ?? last('scaleY') ?? 1,
+      rotate: last('rotate') ?? 0,
     };
   }
 
