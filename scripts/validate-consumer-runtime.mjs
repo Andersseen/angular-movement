@@ -15,33 +15,33 @@
  *   node scripts/validate-consumer-runtime.mjs 22         # one major
  *   node scripts/validate-consumer-runtime.mjs 21 --keep  # keep the temp app
  *   node scripts/validate-consumer-runtime.mjs --json out.json   # write the evidence record
+ *   node scripts/validate-consumer-runtime.mjs --tarball a.tgz   # test that exact PACKED artifact
+ *   node scripts/validate-consumer-runtime.mjs --registry 1.7.0  # test the published REGISTRY one
  */
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
+import { assertRegistryInstall, parseConsumerArgs, supportedMajors } from './lib/consumer-args.mjs';
 import { installWithPeerCheck } from './lib/install-with-peer-check.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURE = join(ROOT, 'validation/consumer-runtime');
 const DIST = join(ROOT, 'dist/movement');
 
-const args = process.argv.slice(2);
-const keep = args.includes('--keep');
-const jsonIndex = args.indexOf('--json');
-const jsonOut = jsonIndex >= 0 ? args[jsonIndex + 1] : undefined;
-const requested = args.filter((a, i) => !a.startsWith('--') && i !== jsonIndex + 1);
-
-function supportedMajors() {
-  const peer = JSON.parse(readFileSync(join(ROOT, 'projects/movement/package.json'), 'utf8'))
-    .peerDependencies['@angular/core'];
-  return [...peer.matchAll(/\^(\d+)\./g)].map((m) => m[1]);
-}
-const majors = requested.length ? requested : supportedMajors();
+const {
+  majors,
+  keep,
+  jsonOut,
+  tarball: givenTarball,
+  registry,
+} = parseConsumerArgs(process.argv.slice(2), supportedMajors(ROOT));
+/** SOURCE is the demo site's job; this script labels what it installed as PACKED or REGISTRY. */
+const SOURCE = registry ? 'REGISTRY' : 'PACKED';
 const TYPESCRIPT_FOR_ANGULAR = { 21: '~5.9.0', 22: '~6.0.0' };
 
 const c = {
@@ -196,6 +196,7 @@ async function runBrowserChecks({ distDir, major, versions }) {
     await check('SSR: prerendered HTML contains the app content', () => {
       assert(html.includes('Packed runtime'), 'title text missing from prerendered HTML');
       assert(html.includes('data-testid="row-1"'), 'initial keyed row not server-rendered');
+      assert(html.includes('A 👨‍👩‍👧‍👦 e\u0301 東京'), 'moveText source text not server-rendered');
       return 'title + row-1 present';
     });
     await check('SSR: hydration annotations are present', () => {
@@ -608,6 +609,115 @@ async function runBrowserChecks({ distDir, major, versions }) {
       },
     );
 
+    // --- Spec 024: the transform unit contract, grapheme splitting and bare drag -----------------
+    await check(
+      'Percentage loop: valid keyframes, visible movement, wraps, tears down',
+      async () => {
+        const warnings = [];
+        const onConsole = (m) => {
+          if (m.type() === 'warning' || m.type() === 'error') warnings.push(m.text());
+        };
+        page.on('console', onConsole);
+        try {
+          await click('marquee-toggle');
+          await page.waitForSelector('[data-testid="marquee"]');
+          const sample = await page.evaluate(async () => {
+            const el = document.querySelector('[data-testid="marquee"]');
+            el.scrollIntoView({ block: 'center' });
+            const keyframes = el.getAnimations()[0].effect.getKeyframes();
+            const origin = el.parentElement.getBoundingClientRect().x;
+            const offsets = [];
+            const start = performance.now();
+            while (performance.now() - start < 1500) {
+              offsets.push(el.getBoundingClientRect().x - origin);
+              await new Promise((r) => setTimeout(r, 50));
+            }
+            return { offsets, translate: keyframes.map((k) => k.translate), width: el.offsetWidth };
+          });
+          const text = JSON.stringify(sample.translate);
+          assert(!text.includes('NaN') && text.includes('-50%'), `keyframes: ${text}`);
+          const { offsets, width } = sample;
+          const travel = Math.max(...offsets) - Math.min(...offsets);
+          assert(travel > width * 0.3, `moved only ${travel.toFixed(1)} of ${width / 2} px`);
+          assert(
+            offsets.every((x) => x <= 0.5 && x >= -width / 2 - 0.5),
+            `offset left the [-50%, 0] range: ${Math.min(...offsets)}`,
+          );
+          const wrapped = offsets.some((x, i) => i > 0 && x - offsets[i - 1] > width * 0.25);
+          assert(wrapped, 'the loop never restarted');
+          await click('marquee-toggle');
+          await page.waitForSelector('[data-testid="marquee"]', { state: 'detached' });
+          assert(warnings.length === 0, warnings.join(' | '));
+          return `${travel.toFixed(0)} px of travel on a ${width} px element`;
+        } finally {
+          page.off('console', onConsole);
+        }
+      },
+    );
+
+    await check('moveText: one unit per grapheme cluster, accessible text intact', async () => {
+      const expected = ['A', '👨‍👩‍👧‍👦', 'e\u0301', '東', '京'];
+      // Pass 0 is the hydrated server element; passes 1 and 2 are fresh client mounts.
+      for (let i = 0; i < 3; i += 1) {
+        if (i > 0) {
+          await click('unicode-toggle');
+          await page.waitForSelector('[data-testid="unicode"]', { state: 'detached' });
+          await click('unicode-toggle');
+        }
+        await page.waitForSelector('[data-testid="unicode"] span');
+        const actual = await page.evaluate(() => {
+          const el = document.querySelector('[data-testid="unicode"]');
+          return {
+            units: Array.from(el.querySelectorAll('span'), (s) => s.textContent),
+            label: el.getAttribute('aria-label'),
+            text: el.textContent,
+          };
+        });
+        assert(
+          JSON.stringify(actual.units) === JSON.stringify(expected),
+          `units: ${JSON.stringify(actual.units)}`,
+        );
+        const source = 'A 👨‍👩‍👧‍👦 e\u0301 東京';
+        assert(actual.label === source && actual.text === source, `label: ${actual.label}`);
+      }
+      return `${expected.length} units, hydrated + 2 remounts`;
+    });
+
+    await check('Bare moveDrag: 6 same-direction drags total exactly +150 / +60 px', async () => {
+      const position = () =>
+        page.evaluate(() => {
+          const r = document.querySelector('[data-testid="bare-drag"]').getBoundingClientRect();
+          return [r.x + window.scrollX, r.y + window.scrollY];
+        });
+      await page.evaluate(() =>
+        document.querySelector('[data-testid="bare-drag"]').scrollIntoView({ block: 'start' }),
+      );
+      const origin = await position();
+      let worst = 0;
+      const expectAt = async (gestures, label) => {
+        const [x, y] = await position();
+        const error = Math.hypot(x - origin[0] - 25 * gestures, y - origin[1] - 10 * gestures);
+        worst = Math.max(worst, error);
+        assert(error < 1.5, `${label} ${gestures}: off by ${error.toFixed(1)} px`);
+      };
+      for (let i = 0; i < 6; i += 1) {
+        const box = await page.locator('[data-testid="bare-drag"]').boundingBox();
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await expectAt(i, 'pointerdown');
+        await page.mouse.move(x + 25, y + 10, { steps: 5 });
+        await expectAt(i + 1, 'pointermove');
+        await page.mouse.up();
+        await expectAt(i + 1, 'release');
+        await sleep(120);
+        await expectAt(i + 1, 'settled');
+      }
+      await page.mouse.move(0, 0);
+      return `worst error ${worst.toFixed(2)} px`;
+    });
+
     await check(
       'Teardown: destroying a looping + hover host leaves no running animations',
       async () => {
@@ -748,11 +858,22 @@ async function runBrowserChecks({ distDir, major, versions }) {
   }
 }
 
-info('Building and packing the library…');
-run('pnpm', ['exec', 'ng', 'build', 'movement'], ROOT);
-const packOutput = JSON.parse(run('npm', ['pack', '--json', '--pack-destination', ROOT], DIST));
-const tarball = join(ROOT, packOutput[0].filename);
-ok(`packed ${packOutput[0].filename}`);
+/** The dependency specifier under test: a published version, a given artifact, or a fresh pack. */
+let tarball = givenTarball;
+let spec = registry;
+let label = `angular-movement@${registry} (registry)`;
+if (!registry) {
+  if (!tarball) {
+    info('Building and packing the library…');
+    run('pnpm', ['exec', 'ng', 'build', 'movement'], ROOT);
+    const packed = JSON.parse(run('npm', ['pack', '--json', '--pack-destination', ROOT], DIST));
+    tarball = join(ROOT, packed[0].filename);
+    ok(`packed ${packed[0].filename}`);
+  }
+  spec = `file:${tarball}`;
+  label = basename(tarball);
+}
+info(`Source under test: ${SOURCE} — ${label}`);
 
 const evidence = [];
 const failures = [];
@@ -778,7 +899,7 @@ for (const major of majors) {
           dep('@angular/platform-server'),
           dep('@angular/router'),
           dep('@angular/ssr'),
-          ['angular-movement', `file:${tarball}`],
+          ['angular-movement', spec],
           ['tslib', '^2.3.0'],
           ['rxjs', '^7.8.0'],
         ]),
@@ -797,6 +918,7 @@ for (const major of majors) {
   try {
     info('  installing (npm; strict peers, explicit peer check if npm itself crashes)…');
     installWithPeerCheck(dir, 'angular-movement', (m) => info(`  ${m}`));
+    if (registry) ok(`  installed from the registry (${assertRegistryInstall(dir, registry)})`);
     info('  building + prerendering (AOT, production)…');
     run('npx', ['ng', 'build'], dir);
 
@@ -812,7 +934,8 @@ for (const major of majors) {
         'typescript',
       ].map((n) => [n, tree.dependencies?.[n]?.version ?? 'unknown']),
     );
-    versions['angular-movement'] = packOutput[0].filename;
+    versions['angular-movement'] = label;
+    versions['source'] = SOURCE;
 
     info('  running in Chromium…');
     const result = await runBrowserChecks({ distDir: join(dir, 'dist/browser'), major, versions });
@@ -831,7 +954,7 @@ for (const major of majors) {
   }
 }
 
-if (!keep) rmSync(tarball, { force: true });
+if (!keep && !givenTarball && tarball) rmSync(tarball, { force: true });
 if (jsonOut) writeFileSync(jsonOut, JSON.stringify(evidence, null, 2));
 
 console.log('\nResolved versions per major:');

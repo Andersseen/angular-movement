@@ -86,7 +86,8 @@ describe('least privilege', () => {
   });
 
   it('the gate jobs hold no write permission and no secrets', () => {
-    for (const job of ['resolve', 'package', 'quality', 'consumer', 'consumer-runtime']) {
+    const gates = ['resolve', 'package', 'quality', 'consumer', 'consumer-runtime'];
+    for (const job of [...gates, 'registry-acceptance']) {
       assert.deepEqual(jobPermissions(job), { contents: 'read' });
       assert.doesNotMatch(JSON.stringify(release.jobs[job]), /secrets\./);
     }
@@ -140,7 +141,10 @@ describe('publication', () => {
     for (const need of ['resolve', 'package', 'quality', 'consumer', 'consumer-runtime']) {
       assert.ok(publish.needs.includes(need), `publish must need ${need}`);
     }
-    assert.equal(publish.if, undefined, 'no condition that could skip a failed gate');
+    for (const need of publish.needs) {
+      const ref = need.includes('-') ? `needs['${need}']` : `needs.${need}`;
+      assert.ok(publish.if.includes(`${ref}.result == 'success'`), `publish.if ignores ${need}`);
+    }
   });
 
   it('uses OIDC only: no token, no registry-url placeholder, no install or build', () => {
@@ -162,7 +166,8 @@ describe('publication', () => {
   });
 
   it('finalizes (npm check + GitHub Release) only after a successful publish', () => {
-    assert.equal(release.jobs.finalize.if, "needs.publish.result == 'success'");
+    assert.match(release.jobs.finalize.if, /needs\.publish\.result == 'success'/);
+    assert.match(release.jobs.finalize.if, /needs\['registry-acceptance'\]\.result == 'success'/);
     assert.ok(release.jobs.finalize.needs.includes('publish'));
   });
 });
@@ -227,8 +232,8 @@ describe('quality gates', () => {
     'pnpm run pack:check',
     'pnpm run build:prod',
     'pnpm run e2e',
-    'pnpm run validate:consumer',
-    'pnpm run validate:consumer:runtime',
+    'node scripts/validate-consumer.mjs --tarball',
+    'node scripts/validate-consumer-runtime.mjs --tarball',
     'pnpm run format:check',
   ];
   for (const command of required) {

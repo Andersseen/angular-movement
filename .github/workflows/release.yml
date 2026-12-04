@@ -2,9 +2,15 @@ name: Release
 
 # Automated release pipeline for the `angular-movement` library. See docs/RELEASING.md.
 #
-#   push to main ──► prepare ──► resolve ──► package ─┬─► quality ───────┐
-#                    (Release PR   (verify  (build +   ├─► consumer ──────┼─► publish ─► finalize ─► report
-#                     / tag)        target)  SHA-256)  └─► consumer-runtime┘   (OIDC)     (npm + GitHub)
+#   push to main ─► prepare ─► resolve ─► package ─┬─► quality ──────────┐
+#                   (Release PR  (verify   (build +  ├─► consumer ─────────┼─► publish ─► registry ─► finalize
+#                    / tag)       target)   SHA-256) └─► consumer-runtime ─┘   (OIDC)    acceptance  (GitHub)
+#
+#   `report` always runs and FAILS the run when a release was expected but did not complete.
+#
+# Job conditions: GitHub's implicit `success()` is false whenever ANY ancestor was skipped, and
+# `prepare` is skipped on dispatch. Every job after `resolve` therefore states its own condition
+# with `!cancelled()` plus the exact results it requires.
 #
 # * Ordinary pushes only create or update the Release PR (nothing is published).
 # * Merging the Release PR makes release-please tag the commit and open a DRAFT GitHub Release.
@@ -47,10 +53,13 @@ jobs:
       contents: write # tag + draft release, push the Release PR branch
       pull-requests: write
       issues: write # release-please labels its PRs
+    # release-please-action prefixes every per-release output with the package path. The
+    # unprefixed `release_created` only exists for a package at the repository root.
     outputs:
-      release_created: ${{ steps.rp.outputs.release_created }}
-      tag_name: ${{ steps.rp.outputs.tag_name }}
-      sha: ${{ steps.rp.outputs.sha }}
+      releases_created: ${{ steps.rp.outputs.releases_created }}
+      release_created: ${{ steps.rp.outputs['projects/movement--release_created'] }}
+      tag_name: ${{ steps.rp.outputs['projects/movement--tag_name'] }}
+      sha: ${{ steps.rp.outputs['projects/movement--sha'] }}
     steps:
       # Optional. Events caused by GITHUB_TOKEN never start other workflows, so without a GitHub App
       # the Release PR gets no CI run of its own (the full gate still runs before publishing).
@@ -180,6 +189,7 @@ jobs:
   package:
     name: Build release artifact
     needs: [resolve]
+    if: ${{ !cancelled() && needs.resolve.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -231,6 +241,7 @@ jobs:
   quality:
     name: Quality gate
     needs: [resolve]
+    if: ${{ !cancelled() && needs.resolve.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -274,6 +285,7 @@ jobs:
   consumer:
     name: Consumer validation (Angular 21 + 22)
     needs: [resolve, package]
+    if: ${{ !cancelled() && needs.resolve.result == 'success' && needs.package.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -314,11 +326,16 @@ jobs:
           SHA: ${{ needs.resolve.outputs.sha }}
         run: node scripts/release/cli.mjs verify-dist --dir artifact --dist dist/movement --tag "$TAG" --sha "$SHA"
 
-      - run: pnpm run validate:consumer
+      # The exact tarball that will be published: no rebuild, no repack.
+      - name: Compile consumers against the release artifact
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: node scripts/validate-consumer.mjs --tarball "artifact/angular-movement-${TAG#v}.tgz"
 
   consumer-runtime:
     name: Consumer runtime validation (Angular 21 + 22)
     needs: [resolve, package]
+    if: ${{ !cancelled() && needs.resolve.result == 'success' && needs.package.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -360,12 +377,19 @@ jobs:
           SHA: ${{ needs.resolve.outputs.sha }}
         run: node scripts/release/cli.mjs verify-dist --dir artifact --dist dist/movement --tag "$TAG" --sha "$SHA"
 
-      - run: pnpm run validate:consumer:runtime
+      - name: Run consumers against the release artifact
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: node scripts/validate-consumer-runtime.mjs --tarball "artifact/angular-movement-${TAG#v}.tgz"
 
   # ── 5. Publish: the only job with id-token ──────────────────────────────────────────────────────
   publish:
     name: Publish to npm (trusted publishing)
     needs: [resolve, package, quality, consumer, consumer-runtime]
+    if: >-
+      ${{ !cancelled() && needs.resolve.result == 'success' && needs.package.result == 'success' &&
+      needs.quality.result == 'success' && needs.consumer.result == 'success' &&
+      needs['consumer-runtime'].result == 'success' }}
     runs-on: ubuntu-latest # trusted publishing requires a GitHub-hosted runner
     timeout-minutes: 15
     environment: npm-publish
@@ -412,11 +436,68 @@ jobs:
           SHA: ${{ needs.resolve.outputs.sha }}
         run: node scripts/release/cli.mjs publish --dir artifact --tag "$TAG" --sha "$SHA"
 
-  # ── 6. Prove npm state, then publish the GitHub Release ─────────────────────────────────────────
+  # ── 6. The package consumers actually install ───────────────────────────────────────────────────
+  # npm has no atomic rollback: a failure here leaves the version published and the GitHub Release
+  # in draft, and needs a maintainer.
+  registry-acceptance:
+    name: Registry acceptance (Angular 21 + 22)
+    needs: [resolve, publish]
+    if: ${{ !cancelled() && needs.resolve.result == 'success' && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout harness
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - name: Download the verified release artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-package
+          path: artifact
+
+      - name: Verify registry identity, dist-tag and provenance
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+          REQUIRE_PROVENANCE: ${{ needs.publish.outputs.status == 'published' }}
+        run: |
+          node scripts/release/cli.mjs verify-registry --dir artifact --tag "$TAG" --sha "$SHA" \
+            --require-provenance "$REQUIRE_PROVENANCE"
+
+      - name: AOT consumers from the registry
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: node scripts/validate-consumer.mjs --registry "${TAG#v}"
+
+      - name: Runtime consumers from the registry
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: node scripts/validate-consumer-runtime.mjs --registry "${TAG#v}"
+
+  # ── 7. Only then does the GitHub Release go public ──────────────────────────────────────────────
   finalize:
     name: Verify npm and publish GitHub Release
-    needs: [resolve, publish]
-    if: needs.publish.result == 'success'
+    needs: [resolve, publish, registry-acceptance]
+    if: >-
+      ${{ !cancelled() && needs.resolve.result == 'success' && needs.publish.result == 'success' &&
+      needs['registry-acceptance'].result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -441,8 +522,17 @@ jobs:
 
   report:
     name: Release report
-    needs: [prepare, resolve, package, quality, consumer, consumer-runtime, publish, finalize]
-    if: always() && (needs.resolve.result != 'skipped' || needs.prepare.result == 'failure')
+    needs:
+      - prepare
+      - resolve
+      - package
+      - quality
+      - consumer
+      - consumer-runtime
+      - publish
+      - registry-acceptance
+      - finalize
+    if: always() && github.repository == 'Andersseen/angular-movement'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -456,4 +546,6 @@ jobs:
       - name: Summarise outcome
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: node scripts/release/cli.mjs report
