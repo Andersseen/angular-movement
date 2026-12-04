@@ -3,7 +3,7 @@
 title: MovePresenceForTrackBy
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1054
+order: 1058
 generated: doq-api
 category: type
 ---

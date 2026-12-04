@@ -3,7 +3,7 @@
 title: MoveTime
 description: A duration or delay.
 group: Reference
-order: 1059
+order: 1066
 generated: doq-api
 category: type
 ---

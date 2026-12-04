@@ -80,6 +80,8 @@ for (const major of majors) {
   info(`Angular ${major} → ${dir}`);
 
   cpSync(FIXTURE, dir, { recursive: true });
+  // The workflows the docs and the Motion Lab show, compiled against the packed types too.
+  cpSync(join(ROOT, 'src/docs-snippets/orchestration.ts'), join(dir, 'src/orchestration.ts'));
 
   writeFileSync(
     join(dir, 'package.json'),

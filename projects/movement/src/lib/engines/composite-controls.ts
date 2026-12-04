@@ -1,4 +1,5 @@
 import { AnimationControls } from './animation-controls';
+import { wasCancelled } from './was-cancelled';
 
 /**
  * Presents several players as one.
@@ -16,6 +17,11 @@ export class CompositeAnimationControls implements AnimationControls {
 
   get size(): number {
     return this.#players.length;
+  }
+
+  /** Internal: true when any member was cancelled instead of finishing. */
+  get cancelled(): boolean {
+    return this.#players.some((player) => wasCancelled(player));
   }
 
   play(): void {

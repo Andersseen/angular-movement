@@ -3,7 +3,7 @@
 title: MovePresenceForMode
 description: "'sync' — entering and leaving items animate at the same time."
 group: Reference
-order: 1053
+order: 1057
 generated: doq-api
 category: type
 ---

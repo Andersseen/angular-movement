@@ -3,7 +3,7 @@
 title: MovePropertyTransition
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1043
+order: 1046
 generated: doq-api
 category: interface
 ---

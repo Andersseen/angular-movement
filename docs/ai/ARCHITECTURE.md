@@ -133,7 +133,7 @@ versions.
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Stable**           | `provideMovement`, `MOVEMENT_DIRECTIVES`, `MOVEMENT_STABLE_DIRECTIVES`, `[move]`, `[moveAnimate]`, `moveEnter`, `moveLeave`, `*movePresence`, `moveStagger`, `moveWhileHover`, `moveWhileTap`, `moveWhileFocus`, `moveInView`, `moveScroll`, `moveParallax`, `[moveAnimation]`, `*movePresenceFor`, `moveVariants`, `moveText`, `moveLoop`, `MoveAnimator`, `moveValue`, `moveTransform`, `moveSpringValue`, the preset library (`MOVE_PRESETS`, `movePathDraw`, `moveIconPulse`, `moveIconBounce`, `moveIconShake`, `moveIconRotate`), `MoveTime` / `moveTimeToMs` |
 | **Stable candidate** | _(none currently — spec 009 promoted every 0.9 candidate to stable after review; this tier stays in the taxonomy for future new APIs)_                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| **Experimental**     | `MOVEMENT_EXPERIMENTAL_DIRECTIVES`, `moveLayout`, `moveDrag` (the whole directive — constraints, momentum, snap points, `moveWhileDrag`), `moveSmoothScroll` / `SmoothScrollService`, `moveTarget`, `moveTrigger`                                                                                                                                                                                                                                                                                                                                                   |
+| **Experimental**     | `MOVEMENT_EXPERIMENTAL_DIRECTIVES`, `moveLayout`, `moveDrag` (the whole directive — constraints, momentum, snap points, `moveWhileDrag`), `moveSmoothScroll` / `SmoothScrollService`, `moveTarget`, `moveTrigger`, `injectMotionScope`                                                                                                                                                                                                                                                                                                                              |
 
 Every exported type mirrors the stability of the API it supports (`@stability` JSDoc tag on the
 declaration is authoritative). `AnimationControls` and the `MovementConfig` family are stable on
@@ -435,6 +435,7 @@ pressed while hovered.
 - **`MoveTrigger`** (experimental) is a declarative trigger. It keeps an imperative handle
   (`play(frames, options)`), and a bare `moveTrigger` attribute is imperative-only, but new
   TypeScript-driven code should use `MoveAnimator`.
+- **Sequencing:** superseded by the motion scope (spec 025) for flows that need cancellation.
 - **`sequence()` — investigated, deferred.** `await animate(a)?.finished; commit(); await
 animate(b)?.finished` already expresses every audited flow and cannot reject or hang. A
   sequence primitive needs its own controls type with unclear `pause`/`currentTime` semantics.
@@ -467,6 +468,19 @@ three directives, so the narrow import is already as short; a new taxonomy would
 learn. The actual cause of `MOVEMENT_DIRECTIVES` spreading was our own onboarding: the site's Get
 Started page and home-page code preview both taught `imports: [...MOVEMENT_DIRECTIVES]`, and ten
 site components used it. All now import narrowly, and MCP `get_example` returns the narrow import.
+
+## Motion scope (spec 025, experimental)
+
+`scope/motion-scope.ts`. `injectMotionScope()` binds to the caller's `DestroyRef`; one `MotionRun` is
+active per scope. Cancellation is an `AbortController`: players are cancelled, timers cleared, and every
+step rejects inside the body, while `run()` resolves with a `MoveRunResult`. Players expose an internal
+`cancelled` marker (`wasCancelled()`), which is how a leaf cancelled from outside becomes `interrupted`.
+Ownership: `registerScopedClaim()` records a player per element and written CSS property
+(pseudo-elements keyed apart); `cancelActivePlayer()` (drag, `set()`, `clear()`) releases every scoped
+claim on the element. Unscoped animations are not arbitrated.
+
+`BaseAnimationPlayer` also guards a WebKit `commitStyles()` defect: if the committed value equals the
+keyframe the animation started from, the end keyframe is written instead.
 
 ## Adding a new directive — the complete checklist
 

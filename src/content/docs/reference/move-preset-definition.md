@@ -3,7 +3,7 @@
 title: MovePresetDefinition
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1042
+order: 1045
 generated: doq-api
 category: interface
 ---

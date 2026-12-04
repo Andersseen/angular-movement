@@ -1,0 +1,502 @@
+[
+  {
+    "major": "21",
+    "versions": {
+      "@angular/core": "21.2.27",
+      "@angular/ssr": "21.2.32",
+      "@angular/platform-server": "21.2.27",
+      "@angular/router": "21.2.27",
+      "typescript": "5.9.3",
+      "angular-movement": "angular-movement-1.6.1.tgz",
+      "source": "PACKED"
+    },
+    "chromium": "145.0.7632.6",
+    "checks": [
+      {
+        "name": "SSR: prerendered HTML contains the app content",
+        "passed": true,
+        "detail": "title + row-1 present"
+      },
+      {
+        "name": "SSR: hydration annotations are present",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "SSR: content is not hidden by inline styles before hydration",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "SSR: server-only branch is not rendered (panel closed, spinner unmounted)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Hydration: app hydrates (afterNextRender marks the client)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Presence: enter plays a real animation and ends fully visible",
+        "passed": true,
+        "detail": "1 animation(s) while entering"
+      },
+      {
+        "name": "Presence: leave keeps the node mounted, then removes it",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Interaction: moveWhileHover scales the card (real pointer hover)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reactive state: [moveAnimation] follows a signal change",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Keyed list: added row enters; removed row leaves after its animation",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Repeated moveDrag: 12 consecutive drags track the pointer with no drift",
+        "passed": true,
+        "detail": "worst error 0.00 px"
+      },
+      {
+        "name": "Layout dashboard: hydration starts no FLIP and cards are laid out",
+        "passed": true,
+        "detail": "no layout animation after hydration"
+      },
+      {
+        "name": "Layout dashboard: 12 un-awaited column/filter/expand toggles (4 each) return to the exact grid",
+        "passed": true,
+        "detail": "6 cards, 12 changes"
+      },
+      {
+        "name": "Layout dashboard: a change mid-FLIP continues from the visible position",
+        "passed": true,
+        "detail": "3.8 px in two frames"
+      },
+      {
+        "name": "Layout dashboard: insert, remove and reorder keep identity and settle",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Layout dashboard: scrolling the page between renders is not layout movement",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Shared card/detail: the detail starts on its card and lands on its natural box",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Shared card/detail: focus follows the application on open and close",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Shared card/detail: rapid A/B/A/C opens leave one detail, no ghost, no residue",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Shared card/detail: destroying the host mid-handover throws nothing",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Layout + hover: a held hover scale is not a layout change",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Layout + drag: 10 reflows after a drag keep the drag offset exactly, no drift",
+        "passed": true,
+        "detail": "offset 24,14 held for 10 reflows"
+      },
+      {
+        "name": "Layout + drag: pressing during a FLIP takes over cleanly and layout keeps working",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: sequence + parallel barrier reaches the open stage",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: a stale save is discarded when the report changes",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: a successful save commits once and closes",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: 9 rapid toggles end open with a completed run",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: opacity and x from two scopes coexist",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: the newest writer of a property wins; the older run stops",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: set() takes every property of the element from a run",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: cancelling a settling spring commits nothing",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: 5 destroys mid-run leave no animation and no late work",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: no errors during orchestration",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Percentage loop: valid keyframes, visible movement, wraps, tears down",
+        "passed": true,
+        "detail": "195 px of travel on a 400 px element"
+      },
+      {
+        "name": "moveText: one unit per grapheme cluster, accessible text intact",
+        "passed": true,
+        "detail": "5 units, hydrated + 2 remounts"
+      },
+      {
+        "name": "Bare moveDrag: 6 same-direction drags total exactly +150 / +60 px",
+        "passed": true,
+        "detail": "worst error 0.00 px"
+      },
+      {
+        "name": "Teardown: destroying a looping + hover host leaves no running animations",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "No console errors or page errors during the whole session",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reduced motion: panel appears with no running animations",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reduced motion: state change applies immediately",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reduced motion: layout and shared handover apply with no Movement animation",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reduced motion: a scoped workflow completes every stage",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "No JS: server HTML is readable and visible",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "No JS: workflow content is server-rendered",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Slow hydration: SSR content is visible before the bundle arrives",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Slow hydration: a pre-hydration click is replayed once the app is ready",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Measured: narrow-import production bundle (main.js, includes Angular + router + hydration)",
+        "passed": true,
+        "detail": "354.4 kB raw, 107.9 kB gzip"
+      }
+    ]
+  },
+  {
+    "major": "22",
+    "versions": {
+      "@angular/core": "22.3.2",
+      "@angular/ssr": "22.3.0",
+      "@angular/platform-server": "22.3.2",
+      "@angular/router": "22.3.2",
+      "typescript": "6.0.3",
+      "angular-movement": "angular-movement-1.6.1.tgz",
+      "source": "PACKED"
+    },
+    "chromium": "145.0.7632.6",
+    "checks": [
+      {
+        "name": "SSR: prerendered HTML contains the app content",
+        "passed": true,
+        "detail": "title + row-1 present"
+      },
+      {
+        "name": "SSR: hydration annotations are present",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "SSR: content is not hidden by inline styles before hydration",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "SSR: server-only branch is not rendered (panel closed, spinner unmounted)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Hydration: app hydrates (afterNextRender marks the client)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Presence: enter plays a real animation and ends fully visible",
+        "passed": true,
+        "detail": "1 animation(s) while entering"
+      },
+      {
+        "name": "Presence: leave keeps the node mounted, then removes it",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Interaction: moveWhileHover scales the card (real pointer hover)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reactive state: [moveAnimation] follows a signal change",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Keyed list: added row enters; removed row leaves after its animation",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Repeated moveDrag: 12 consecutive drags track the pointer with no drift",
+        "passed": true,
+        "detail": "worst error 0.00 px"
+      },
+      {
+        "name": "Layout dashboard: hydration starts no FLIP and cards are laid out",
+        "passed": true,
+        "detail": "no layout animation after hydration"
+      },
+      {
+        "name": "Layout dashboard: 12 un-awaited column/filter/expand toggles (4 each) return to the exact grid",
+        "passed": true,
+        "detail": "6 cards, 12 changes"
+      },
+      {
+        "name": "Layout dashboard: a change mid-FLIP continues from the visible position",
+        "passed": true,
+        "detail": "1.6 px in two frames"
+      },
+      {
+        "name": "Layout dashboard: insert, remove and reorder keep identity and settle",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Layout dashboard: scrolling the page between renders is not layout movement",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Shared card/detail: the detail starts on its card and lands on its natural box",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Shared card/detail: focus follows the application on open and close",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Shared card/detail: rapid A/B/A/C opens leave one detail, no ghost, no residue",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Shared card/detail: destroying the host mid-handover throws nothing",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Layout + hover: a held hover scale is not a layout change",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Layout + drag: 10 reflows after a drag keep the drag offset exactly, no drift",
+        "passed": true,
+        "detail": "offset 24,14 held for 10 reflows"
+      },
+      {
+        "name": "Layout + drag: pressing during a FLIP takes over cleanly and layout keeps working",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: sequence + parallel barrier reaches the open stage",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: a stale save is discarded when the report changes",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: a successful save commits once and closes",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: 9 rapid toggles end open with a completed run",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: opacity and x from two scopes coexist",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: the newest writer of a property wins; the older run stops",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: set() takes every property of the element from a run",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: cancelling a settling spring commits nothing",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: 5 destroys mid-run leave no animation and no late work",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Scope: no errors during orchestration",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Percentage loop: valid keyframes, visible movement, wraps, tears down",
+        "passed": true,
+        "detail": "192 px of travel on a 400 px element"
+      },
+      {
+        "name": "moveText: one unit per grapheme cluster, accessible text intact",
+        "passed": true,
+        "detail": "5 units, hydrated + 2 remounts"
+      },
+      {
+        "name": "Bare moveDrag: 6 same-direction drags total exactly +150 / +60 px",
+        "passed": true,
+        "detail": "worst error 0.00 px"
+      },
+      {
+        "name": "Teardown: destroying a looping + hover host leaves no running animations",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "No console errors or page errors during the whole session",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reduced motion: panel appears with no running animations",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reduced motion: state change applies immediately",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reduced motion: layout and shared handover apply with no Movement animation",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Reduced motion: a scoped workflow completes every stage",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "No JS: server HTML is readable and visible",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "No JS: workflow content is server-rendered",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Slow hydration: SSR content is visible before the bundle arrives",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Slow hydration: a pre-hydration click is replayed once the app is ready",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "Measured: narrow-import production bundle (main.js, includes Angular + router + hydration)",
+        "passed": true,
+        "detail": "360.7 kB raw, 109.9 kB gzip"
+      }
+    ]
+  }
+]

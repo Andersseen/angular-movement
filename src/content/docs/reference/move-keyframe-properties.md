@@ -3,7 +3,7 @@
 title: MoveKeyframeProperties
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1039
+order: 1040
 generated: doq-api
 category: interface
 ---

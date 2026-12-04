@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-04T20:59:03.659Z",
+  "chromium": "145.0.7632.6",
+  "platform": "darwin arm64, node v22.23.1, headless",
+  "bundleMinified": {
+    "MoveAnimator": {
+      "before": {
+        "bytes": 117383,
+        "gzip": 25265
+      },
+      "after": {
+        "bytes": 118252,
+        "gzip": 25569
+      }
+    },
+    "MoveEnterDirective": {
+      "before": {
+        "bytes": 117389,
+        "gzip": 25263
+      },
+      "after": {
+        "bytes": 118258,
+        "gzip": 25574
+      }
+    },
+    "injectMotionScope": {
+      "before": null,
+      "after": {
+        "bytes": 121514,
+        "gzip": 26856
+      }
+    }
+  },
+  "scopeCreation": {
+    "msPer1000IncludingInjector": 1.5
+  },
+  "concurrency": [
+    {
+      "elements": 1,
+      "manualSetupMs": 0,
+      "scopeSetupMs": 0,
+      "cancelMs": 0,
+      "animationsWhileRunning": 1,
+      "animationsAfterCancel": 0,
+      "timersAndRafScheduled": {
+        "timeout": 0,
+        "raf": 0
+      }
+    },
+    {
+      "elements": 10,
+      "manualSetupMs": 0.09999999403953552,
+      "scopeSetupMs": 0.09999999403953552,
+      "cancelMs": 0,
+      "animationsWhileRunning": 10,
+      "animationsAfterCancel": 0,
+      "timersAndRafScheduled": {
+        "timeout": 0,
+        "raf": 0
+      }
+    },
+    {
+      "elements": 50,
+      "manualSetupMs": 0.29999999701976776,
+      "scopeSetupMs": 0.30000001192092896,
+      "cancelMs": 0,
+      "animationsWhileRunning": 50,
+      "animationsAfterCancel": 0,
+      "timersAndRafScheduled": {
+        "timeout": 0,
+        "raf": 0
+      }
+    },
+    {
+      "elements": 100,
+      "manualSetupMs": 0.5999999940395355,
+      "scopeSetupMs": 0.7000000029802322,
+      "cancelMs": 0,
+      "animationsWhileRunning": 100,
+      "animationsAfterCancel": 0,
+      "timersAndRafScheduled": {
+        "timeout": 0,
+        "raf": 0
+      }
+    }
+  ],
+  "frameIntervals100Elements": {
+    "samples": 71,
+    "p50Ms": 11.299999999999955,
+    "p95Ms": 25.700000000000045
+  },
+  "idleOneSecond": {
+    "timeout": 0,
+    "raf": 0,
+    "scopes": 100
+  },
+  "retained": {
+    "mountDestroyCycles": 500,
+    "animationsLeft": 0,
+    "heapGrowthBytes": 61396
+  }
+}

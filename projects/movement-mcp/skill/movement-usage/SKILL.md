@@ -59,6 +59,9 @@ MoveTapDirective]`). Do not write `imports: [MOVEMENT_DIRECTIVES]` for a compone
   `moveTarget`/`moveTrigger` are experimental and meant for declarative trigger relationships.
 - **Awaiting:** `controls.finished` and `moveTrigger.play()` always resolve (also on cancel) —
   no `try/catch` needed.
+- **Multi-stage flows (experimental):** `injectMotionScope()` — `run(async (m) => …)`; sequence with
+  `await`, parallel with `Promise.all`, plus `m.stagger`, `m.delay`, `m.wait(promise)`. Cancelled or
+  superseded runs never reach later stages. Prefer it over `destroyed` flags around `finished`.
 - **View Transitions:** `animator.animate(document.documentElement, frames, { pseudoElement:
 '::view-transition-new(root)' })` — not raw `element.animate()`.
 - **Any CSS property** passes through keyframes (`clipPath`, `filter`, `borderRadius`, …).

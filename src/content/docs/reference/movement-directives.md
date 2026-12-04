@@ -3,7 +3,7 @@
 title: MOVEMENT_DIRECTIVES
 description: "All directives the library ships (every MOVEMENT_STABLE_DIRECTIVES plus every MOVEMENT_EXPERIMENTAL_DIRECTIVES member), ready to spread into a standalone compo…"
 group: Reference
-order: 1070
+order: 1077
 generated: doq-api
 category: constant
 ---

@@ -3,7 +3,7 @@
 title: moveIconPulse
 description: Returns keyframes for a subtle pulse animation on an icon.
 group: Reference
-order: 1025
+order: 1026
 generated: doq-api
 category: function
 ---

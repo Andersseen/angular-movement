@@ -3,7 +3,7 @@
 title: moveIconRotate
 description: Returns keyframes for a subtle rotate animation on an icon.
 group: Reference
-order: 1026
+order: 1027
 generated: doq-api
 category: function
 ---

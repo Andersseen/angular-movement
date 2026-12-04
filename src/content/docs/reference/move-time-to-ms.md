@@ -3,7 +3,7 @@
 title: moveTimeToMs
 description: "Converts a MoveTime to milliseconds: moveTimeToMs('0.08s') === 80, moveTimeToMs(80) === 80."
 group: Reference
-order: 1030
+order: 1031
 generated: doq-api
 category: function
 ---

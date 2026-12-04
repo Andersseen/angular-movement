@@ -3,7 +3,7 @@
 title: MoveStaggerDirection
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1057
+order: 1063
 generated: doq-api
 category: type
 ---

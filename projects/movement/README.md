@@ -174,6 +174,23 @@ reset() {
 }
 ```
 
+**Coordinated motion (experimental)** — `injectMotionScope()` gives a multi-step flow a lifetime
+your component owns: starting another run, `cancel()` or destruction stops it, and no later stage runs.
+
+```ts
+readonly #motion = injectMotionScope();
+
+async open() {
+  const result = await this.#motion.run(async (m) => {
+    await m.animate(this.panel(), { opacity: [0, 1] });
+    await m.stagger(this.cards(), { y: [12, 0] }, { each: 40 });
+  });
+  if (result.status === 'completed') this.ready.set(true);
+}
+```
+
+See [Coordinating motion](https://angular-movement.andersseen.dev/docs/guides/orchestration).
+
 **View Transition** — `pseudoElement` animates `::view-transition-new(root)` (or any
 pseudo-element) through the same API:
 
@@ -525,6 +542,7 @@ Main entrypoint exports:
   `MOVEMENT_EXPERIMENTAL_DIRECTIVES` aggregates)
 - `provideMovement`, `MOVEMENT_CONFIG`, `MOVEMENT_DEFAULTS` and the config types
 - `MoveAnimator` (with `MoveAnimateOptions`, `MoveAnimationTarget`) and `AnimationControls`
+- `injectMotionScope` and its types (experimental)
 - `MoveTime` and `moveTimeToMs`
 - Preset and keyframe types, `MOVE_PRESETS` and the icon helper functions
 - `moveValue`, `moveTransform`, `moveSpringValue`
@@ -535,7 +553,7 @@ Main entrypoint exports:
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Stable**           | `provideMovement`, `MOVEMENT_DIRECTIVES`, `MOVEMENT_STABLE_DIRECTIVES`, `[move]`, `[moveAnimate]`, `moveEnter`, `moveLeave`, `*movePresence`, `moveStagger`, `moveWhileHover`, `moveWhileTap`, `moveWhileFocus`, `moveInView`, `moveScroll`, `moveParallax`, `[moveAnimation]`, `*movePresenceFor`, `moveVariants`, `moveText`, `moveLoop`, `MoveAnimator`, `moveValue`, `moveTransform`, `moveSpringValue`, the preset library (`MOVE_PRESETS` and the icon helpers), `MoveTime` / `moveTimeToMs` |
 | **Stable candidate** | _(none currently — the 1.0 freeze pass promoted every candidate; new APIs may land here first)_                                                                                                                                                                                                                                                                                                                                                                                                    |
-| **Experimental**     | `MOVEMENT_EXPERIMENTAL_DIRECTIVES`, `moveLayout`, `moveDrag` (the whole directive — constraints, momentum, snap points, `moveWhileDrag`), `moveSmoothScroll` / `SmoothScrollService`, `moveTarget`, `moveTrigger`                                                                                                                                                                                                                                                                                  |
+| **Experimental**     | `MOVEMENT_EXPERIMENTAL_DIRECTIVES`, `moveLayout`, `moveDrag` (the whole directive — constraints, momentum, snap points, `moveWhileDrag`), `moveSmoothScroll` / `SmoothScrollService`, `moveTarget`, `moveTrigger`, `injectMotionScope`                                                                                                                                                                                                                                                             |
 
 Stable APIs follow semantic-versioning expectations. Candidate APIs are feature-complete but may
 receive small adjustments. Experimental APIs can change significantly between minor versions.

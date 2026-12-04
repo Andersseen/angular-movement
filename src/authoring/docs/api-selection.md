@@ -19,6 +19,7 @@ order: 20
 | `movePresence` / `movePresenceFor`                | Reactive   | Keep views mounted until leave animations finish                | Stable       | Plain `@if` / `@for` for animated removal |
 | `moveTarget` / `moveTrigger`                      | Reactive   | Boolean forward/reverse; imperative handle                      | Experimental | `moveVariants` or `MoveAnimator`          |
 | `MoveAnimator`                                    | Imperative | Animate by element reference from code                          | Stable       | Raw `element.animate()`                   |
+| [`injectMotionScope`](/docs/guides/orchestration) | Imperative | Multi-stage flows that must stop when obsolete                  | Experimental | Hand-written cancel flags                 |
 | `moveValue` / `moveTransform` / `moveSpringValue` | Value      | Signals that derive continuous motion                           | Stable       | Manual `requestAnimationFrame` loops      |
 
 ## Where the overlaps are

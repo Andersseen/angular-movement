@@ -3,7 +3,7 @@
 title: MoveSpringValueConfig
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1046
+order: 1049
 generated: doq-api
 category: interface
 ---

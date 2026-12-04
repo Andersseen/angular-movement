@@ -40,6 +40,11 @@ export const GUIDELINES: Guideline[] = [
     rule: 'AnimationControls.finished and moveTrigger.play() always resolve, never reject — including on cancel. No try/catch is needed around await.',
   },
   {
+    topic: 'orchestration',
+    rule: 'Experimental. For several stages that must stop when obsolete use injectMotionScope() in an injection context: scope.run(async (m) => …) with await for sequence, Promise.all for parallel, m.stagger, m.delay and m.wait(promise) for application work. A new run supersedes the previous one; destroy cancels. run() resolves { status: completed | cancelled | failed } and never rejects. Do not write destroyed flags or generation counters around animator.finished.',
+    example: `await this.#motion.run(async (m) => { await m.animate(this.panel(), { opacity: [0, 1] }); await m.stagger(this.cards(), { y: [8, 0] }, { each: 40 }); });`,
+  },
+  {
     topic: 'view transitions',
     rule: 'Animate View Transition pseudo-elements with MoveAnimator and the pseudoElement option instead of raw element.animate(). It is skipped under reduced motion and a no-op where unsupported.',
     example: `animator.animate(document.documentElement, { clipPath: [from, to] }, { duration: '520ms', pseudoElement: '::view-transition-new(root)' })`,

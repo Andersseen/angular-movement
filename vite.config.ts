@@ -28,6 +28,8 @@ export default defineConfig(({ mode }) => ({
     mainFields: ['module'],
     alias: {
       movement: resolve(__dirname, 'projects/movement/src/public-api.ts'),
+      // The published name, so demos can run the exact files in src/docs-snippets.
+      'angular-movement': resolve(__dirname, 'projects/movement/src/public-api.ts'),
     },
   },
   plugins: [

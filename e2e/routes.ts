@@ -14,6 +14,7 @@ export const DEMO_ROUTES = [
   'hover',
   'icons',
   'imperative',
+  'orchestration',
   'in-view',
   'layout',
   'leave',

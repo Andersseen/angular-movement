@@ -3,7 +3,7 @@
 title: moveValue
 description: Creates a writable signal meant to drive motion, to bind into animation inputs or derive with moveTransform.
 group: Reference
-order: 1032
+order: 1033
 generated: doq-api
 category: function
 ---

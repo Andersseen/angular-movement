@@ -3,7 +3,7 @@
 title: MoveAnimateOptions
 description: "Options for one imperative animation — the same vocabulary MoveTriggerDirective.play() takes."
 group: Reference
-order: 1035
+order: 1036
 generated: doq-api
 category: interface
 ---

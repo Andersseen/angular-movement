@@ -3,7 +3,7 @@
 title: MoveAnimationTarget
 description: "Anything MoveAnimator can animate: an element, or the ElementRef a viewChild() already gives you."
 group: Reference
-order: 1049
+order: 1053
 generated: doq-api
 category: type
 ---

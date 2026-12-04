@@ -1911,6 +1911,136 @@ export declare class SmoothScrollService implements OnDestroy {
   static ɵfac: i0.ɵɵFactoryDeclaration<SmoothScrollService, never>;
   static ɵprov: i0.ɵɵInjectableDeclaration<any>;
 }
+/**
+ * Why a run did not complete.
+ *
+ * - `superseded` — the same scope started a newer run.
+ * - `cancelled` — `scope.cancel()` was called.
+ * - `destroyed` — the owner of the scope was destroyed.
+ * - `interrupted` — a step lost its target or its animation: a drag, `MoveAnimator.set()` /
+ *   `clear()`, another scope writing the same property, an external `Animation.cancel()`, or a
+ *   missing or detached element.
+ *
+ * Experimental API — may change between minor versions.
+ *
+ * @stability experimental
+ * @experimental
+ */
+export type MoveRunCancelReason = 'superseded' | 'cancelled' | 'destroyed' | 'interrupted';
+/**
+ * How one `MoveMotionScope.run()` ended. `motionSkipped` means the run completed logically but
+ * nothing moved (reduced motion, `disabled`, or the server) — it is not a failure.
+ *
+ * Experimental API — may change between minor versions.
+ *
+ * @stability experimental
+ * @experimental
+ */
+export type MoveRunResult<T = void> = {
+  readonly status: 'completed';
+  readonly value: T;
+  readonly motionSkipped: boolean;
+} | {
+  readonly status: 'cancelled';
+  readonly reason: MoveRunCancelReason;
+} | {
+  readonly status: 'failed';
+  readonly error: unknown;
+};
+/**
+ * Options of one scoped step: `MoveAnimateOptions` without `onDone`, because code after the awaited
+ * step is the completion callback and cannot run for a cancelled one.
+ *
+ * Experimental API — may change between minor versions.
+ *
+ * @stability experimental
+ * @experimental
+ */
+export type MoveStepOptions = Omit<MoveAnimateOptions, 'onDone'>;
+/**
+ * Experimental API — may change between minor versions.
+ *
+ * @stability experimental
+ * @experimental
+ */
+export interface MoveStaggerOptions extends MoveStepOptions {
+  /** Time between the start of one target and the next. Added to `delay`. */
+  each: MoveTime;
+  /** Which target starts first, in the order of the array passed in. Defaults to `'first'`. */
+  from?: MoveStaggerDirection;
+}
+/**
+ * The tools of one run. Every method throws (or rejects) once the run is cancelled, so no later
+ * stage can start. Sequence with `await`, run in parallel with `Promise.all`, and nest by passing
+ * this object to another async function.
+ *
+ * Experimental API — may change between minor versions.
+ *
+ * @stability experimental
+ * @experimental
+ */
+export interface MoveMotionContext {
+  /** Aborts when the run is cancelled or fails. Pass it to `fetch()` and similar. */
+  readonly signal: AbortSignal;
+  /**
+   * Animates one element and resolves when the animation finishes naturally (or immediately when
+   * motion is skipped). Infinite animations are rejected: they would never complete.
+   */
+  animate(target: MoveAnimationTarget | null | undefined, keyframes: MoveKeyframes, options?: MoveStepOptions): Promise<void>;
+  /** Animates each target with a growing delay and resolves when all of them have finished. */
+  stagger(targets: readonly (MoveAnimationTarget | null | undefined)[], keyframes: MoveKeyframes, options: MoveStaggerOptions): Promise<void>;
+  /**
+   * A pause between visual stages. Skipped under reduced motion, `disabled` and on the server, so
+   * do not use it for time the application needs (use `wait()` for that).
+   */
+  delay(time: MoveTime): Promise<void>;
+  /**
+   * Awaits application work and continues only while this run is still current. The work itself is
+   * not cancelled (pass it `signal` for that); its late result is discarded. A rejection can be
+   * caught to animate a failure; uncaught, the run is `failed`.
+   */
+  wait<T>(work: PromiseLike<T>): Promise<T>;
+}
+/**
+ * A lifetime for coordinated motion, owned by whoever called {@link injectMotionScope}.
+ *
+ * Experimental API — may change between minor versions.
+ *
+ * @stability experimental
+ * @experimental
+ */
+export interface MoveMotionScope {
+  /**
+   * Cancels the current run, if any, and starts `body`. The returned promise never rejects, and
+   * resolves as soon as the run is cancelled — even if `body` is still awaiting something else.
+   * A completed run has no animation or delay left running, awaited by `body` or not.
+   */
+  run<T>(body: (motion: MoveMotionContext) => T | PromiseLike<T>): Promise<MoveRunResult<T>>;
+  /** Cancels the current run's animations and delays. Safe to call at any time, repeatedly. */
+  cancel(): void;
+}
+/**
+ * Creates a motion scope owned by the calling component, directive or service: destroying the owner
+ * cancels the scope. Call it in an injection context, like `inject()`. One scope runs one operation
+ * at a time; create two scopes for two independent workflows.
+ *
+ * ```ts
+ * readonly #motion = injectMotionScope();
+ *
+ * async close() {
+ *   const result = await this.#motion.run(async (m) => {
+ *     await m.animate(this.panel(), { opacity: [1, 0] }, { duration: '160ms' });
+ *   });
+ *   if (result.status === 'completed') this.open.set(false);
+ * }
+ * ```
+ *
+ * Experimental API — may change between minor versions.
+ *
+ * @stability experimental
+ * @experimental
+ */
+export declare function injectMotionScope(): MoveMotionScope;
 export declare const MOVE_PRESETS: Record<MovePreset, MovePresetDefinition>;
 /**
  * Returns keyframes for a path-drawing animation.

@@ -3,7 +3,7 @@
 title: moveSpringValue
 description: Creates a signal that follows a source signal with spring physics, for values that should settle instead of jump.
 group: Reference
-order: 1029
+order: 1030
 generated: doq-api
 category: function
 ---
