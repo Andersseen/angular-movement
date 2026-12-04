@@ -3,7 +3,7 @@
 title: MovementConfigInput
 description: "What provideMovement() accepts: any subset of MovementConfig, with duration and delay taking a MoveTime (320, '320ms', '0.32s')."
 group: Reference
-order: 1067
+order: 1074
 generated: doq-api
 category: type
 ---

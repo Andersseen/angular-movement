@@ -3,7 +3,7 @@
 title: MoveTransformValue
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1060
+order: 1067
 generated: doq-api
 category: type
 ---

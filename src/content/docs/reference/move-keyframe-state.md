@@ -3,7 +3,7 @@
 title: MoveKeyframeState
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1040
+order: 1041
 generated: doq-api
 category: interface
 ---

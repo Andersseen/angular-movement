@@ -349,3 +349,47 @@ describe('BaseAnimationPlayer', () => {
     expect(player.currentTime).toBe(0);
   });
 });
+
+describe('BaseAnimationPlayer outcome marker', () => {
+  it('marks a cancelled player, from either side, and not a finished one', () => {
+    const finished = makeAnimation();
+    const done = new TestPlayer(finished);
+    finished.fireFinish();
+    finished.fireCancel();
+    done.cancel();
+    expect(done.cancelled).toBe(false);
+
+    const own = new TestPlayer(makeAnimation());
+    own.cancel();
+    expect(own.cancelled).toBe(true);
+
+    const external = makeAnimation();
+    const other = new TestPlayer(external);
+    external.fireCancel();
+    expect(other.cancelled).toBe(true);
+  });
+});
+
+describe('BaseAnimationPlayer start-frame commit guard', () => {
+  function play(committed: string) {
+    const element = document.createElement('div');
+    const animation = makeAnimation({
+      commitStyles: vi.fn(() => (element.style.opacity = committed)),
+      effect: {
+        target: element,
+        pseudoElement: null,
+        getTiming: () => ({}),
+        getKeyframes: () => [{ opacity: '0' }, { opacity: '1' }],
+      } as unknown as AnimationEffect,
+    });
+    new TestPlayer(animation);
+    animation.fireFinish();
+    return element.style.opacity;
+  }
+
+  it('replaces a commit that wrote the first keyframe, and leaves a correct one alone', () => {
+    expect(play('0')).toBe('1');
+    expect(play('1')).toBe('1');
+    expect(play('0.5')).toBe('0.5');
+  });
+});

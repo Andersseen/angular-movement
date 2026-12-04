@@ -3,7 +3,7 @@
 title: MOVEMENT_STABLE_DIRECTIVES
 description: "Every stable directive — none of these change behavior or shape outside a major version."
 group: Reference
-order: 1072
+order: 1079
 generated: doq-api
 category: constant
 ---

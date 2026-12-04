@@ -224,6 +224,8 @@ animator.animate(
 );
 ```
 
+- **Coordinated flows (experimental):** `injectMotionScope()` — cancellable sequence, parallel and
+  stagger owned by your component. See `/docs/guides/orchestration`.
 - **Timing:** every duration/delay/stagger takes `80`, `"80ms"` or `"0.08s"`. A bound `0.08` is
   0.08 **milliseconds** — dev mode warns and suggests `"80ms"` / `"0.08s"`.
 - **Reduced motion:** OS preference (automatic) → `provideMovement({ disabled })` (app kill
@@ -439,7 +441,7 @@ Unit rules for `x`, `y`, `rotate`, `scale` and `blur`, and how `moveText` splits
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Stable**           | `provideMovement`, `MOVEMENT_DIRECTIVES`, `MOVEMENT_STABLE_DIRECTIVES`, `[move]`, `[moveAnimate]`, `moveEnter`, `moveLeave`, `*movePresence`, `moveStagger`, `moveWhileHover`, `moveWhileTap`, `moveWhileFocus`, `moveInView`, `moveScroll`, `moveParallax`, `[moveAnimation]`, `*movePresenceFor`, `moveVariants`, `moveText`, `moveLoop`, `MoveAnimator`, `moveValue`, `moveTransform`, `moveSpringValue`, the preset library (`MOVE_PRESETS` and the icon helpers) |
 | **Stable candidate** | _(none currently — the 1.0 freeze pass promoted every candidate; new APIs may land here first)_                                                                                                                                                                                                                                                                                                                                                                       |
-| **Experimental**     | `MOVEMENT_EXPERIMENTAL_DIRECTIVES`, `moveLayout`, `moveDrag` (the whole directive — constraints, momentum, snap points, `moveWhileDrag`), `moveSmoothScroll` / `SmoothScrollService`, `moveTarget`, `moveTrigger`                                                                                                                                                                                                                                                     |
+| **Experimental**     | `MOVEMENT_EXPERIMENTAL_DIRECTIVES`, `moveLayout`, `moveDrag` (the whole directive — constraints, momentum, snap points, `moveWhileDrag`), `moveSmoothScroll` / `SmoothScrollService`, `moveTarget`, `moveTrigger`, `injectMotionScope`                                                                                                                                                                                                                                |
 
 `MOVEMENT_DIRECTIVES` itself is stable — spreading it always compiles and its own shape follows
 SemVer — but its **contents** are not stability-pure: it includes all five experimental directives

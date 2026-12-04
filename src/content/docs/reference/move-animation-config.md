@@ -3,7 +3,7 @@
 title: MoveAnimationConfig
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1036
+order: 1037
 generated: doq-api
 category: interface
 ---

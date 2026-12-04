@@ -3,7 +3,7 @@
 title: MOVEMENT_EXPERIMENTAL_DIRECTIVES
 description: "Every experimental directive — may change or be removed in any 1.x minor."
 group: Reference
-order: 1071
+order: 1078
 generated: doq-api
 category: constant
 ---

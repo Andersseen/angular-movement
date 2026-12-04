@@ -8,7 +8,8 @@
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitReturns": true,
     "paths": {
-      "movement": ["./projects/movement/src/public-api.ts", "./dist/movement"]
+      "movement": ["./projects/movement/src/public-api.ts", "./dist/movement"],
+      "angular-movement": ["./projects/movement/src/public-api.ts"]
     },
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,

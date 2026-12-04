@@ -226,8 +226,9 @@ text-splitting defects, and their release scripts predate the artifact and regis
 dispatch of those tags stops at the consumer jobs. Never move or delete the tags.
 
 1. Complete the one-time setup below (create `npm-publish`, configure the trusted publisher).
-2. Release 1.7.0. Merge a change under `projects/movement/` whose commit body ends with
-   `Release-As: 1.7.0`, then review and merge the Release PR.
+2. Release 1.7.0. Merging spec 025 (`feat:` under `projects/movement/`) makes release-please propose
+   1.7.0 on its own, replacing the pending 1.6.2 proposal. Check the Release PR title says `v1.7.0`
+   (otherwise use `Release-As: 1.7.0` as above), then review and merge it.
 3. After `registry-acceptance` passes, mark the five drafts as never published (or delete the draft
    Releases only, which keeps the tags):
 

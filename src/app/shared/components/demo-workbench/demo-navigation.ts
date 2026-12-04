@@ -75,6 +75,11 @@ export const DEMO_GROUPS: DemoGroup[] = [
         label: 'MoveAnimator',
         description: 'Imperative animation and View Transitions',
       },
+      {
+        path: 'orchestration',
+        label: 'Motion scope',
+        description: 'Cancellable sequence, parallel and stagger',
+      },
     ],
   },
 ];

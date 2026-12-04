@@ -3,7 +3,7 @@
 title: MovementConfig
 description: "The resolved, library-wide animation defaults — what MOVEMENT_CONFIG injects."
 group: Reference
-order: 1048
+order: 1052
 generated: doq-api
 category: interface
 ---

@@ -3,7 +3,7 @@
 title: MoveSpring
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1045
+order: 1048
 generated: doq-api
 category: interface
 ---

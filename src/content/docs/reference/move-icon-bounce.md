@@ -3,7 +3,7 @@
 title: moveIconBounce
 description: Returns keyframes for a subtle bounce animation on an icon.
 group: Reference
-order: 1024
+order: 1025
 generated: doq-api
 category: function
 ---

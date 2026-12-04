@@ -152,6 +152,11 @@ export const DEMO_LINKS: Readonly<Record<string, DemoLinks>> = {
     ],
     related: ['imperative', 'scroll'],
   },
+  orchestration: {
+    docs: guide('orchestration', 'Coordinating motion'),
+    api: [api('inject-motion-scope', 'injectMotionScope')],
+    related: ['imperative', 'presence'],
+  },
   imperative: {
     docs: SIGNALS,
     api: [api('move-animator', 'MoveAnimator')],
