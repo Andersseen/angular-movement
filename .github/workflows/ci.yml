@@ -285,6 +285,26 @@ jobs:
       - name: Run packed-package runtime validation on Angular ${{ matrix.angular }}
         run: pnpm run validate:consumer:runtime ${{ matrix.angular }}
 
+  # The MCP server is a standalone package with its own lockfile: build it, check its data still
+  # matches the library, and speak the real stdio protocol to the built CLI.
+  mcp:
+    name: MCP server (snapshot · build · stdio protocol · pack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Install, check, build, test and pack
+        working-directory: projects/movement-mcp
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run snapshot:check
+          pnpm run build
+          pnpm run test
+          npm pack --dry-run
+
   # The release pipeline publishes to npm; its workflow files get a static check on every PR.
   workflow-lint:
     name: Lint GitHub Actions workflows
@@ -315,6 +335,7 @@ jobs:
       - versions
       - consumer-validation
       - consumer-runtime
+      - mcp
       - workflow-lint
     runs-on: ubuntu-latest
     timeout-minutes: 5

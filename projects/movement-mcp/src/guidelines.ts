@@ -49,6 +49,15 @@ export const GUIDELINES: Guideline[] = [
     rule: 'Keyframes are value arrays ({ opacity: [0, 1] }), except [moveAnimation] states which are single values. Any CSS property WAAPI can animate passes through (clipPath, filter, borderRadius, …).',
   },
   {
+    topic: 'transform units',
+    rule: 'Numbers mean px for x, y and blur, degrees for rotate, and a factor for scale and opacity. x and y also accept CSS lengths, percentages and calc()/var(); rotate accepts deg, rad, turn and grad. Unsupported strings are warned about in development and replaced by the neutral value. String x/y values need angular-movement 1.7.0 or later.',
+    example: `<div [moveLoop]="{ x: ['0%', '-50%'] }">…</div>`,
+  },
+  {
+    topic: 'text splitting',
+    rule: "moveText with moveTextSplit 'chars' animates grapheme clusters (emoji, flags and combining accents stay whole; angular-movement 1.7.0 or later). Its content must be static text. Prefer headings or other elements that may carry an accessible name, because the split text is exposed through aria-label.",
+  },
+  {
     topic: 'one-shot vs reactive',
     rule: 'moveAnimate / [move], moveEnter, moveLeave and moveInView play once and ignore later input changes. To animate when a signal changes use [moveAnimation] (animate follows its value), moveVariants + moveVariant, or MoveAnimator. On a host that has moveVariants set the state with moveVariant (or the alias moveActiveVariant) — moveAnimate is ignored there.',
     example: `<div [moveAnimation]="{ initial: { opacity: 0.6 }, animate: { opacity: open() ? 1 : 0.6 } }">…</div>`,

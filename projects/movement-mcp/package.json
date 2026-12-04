@@ -41,6 +41,7 @@
     "build": "tsc -p tsconfig.json && node -e \"const fs=require('node:fs');fs.cpSync('src/data','dist/data',{recursive:true});fs.chmodSync('dist/cli.js',0o755);\"",
     "test": "vitest run",
     "snapshot": "node scripts/generate-snapshot.mjs",
+    "snapshot:check": "node scripts/generate-snapshot.mjs --check",
     "start": "node dist/index.js"
   },
   "dependencies": {
