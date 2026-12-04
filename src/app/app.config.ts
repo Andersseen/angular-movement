@@ -15,16 +15,25 @@ import type { Route, UrlSegment } from '@angular/router';
 const docsRoute: Route = {
   matcher: (segments: UrlSegment[]) => (segments[0]?.path === 'docs' ? { consumed: [] } : null),
   loadChildren: async () => {
-    const [{ doqRoutes, provideDoq }, { provideContent, withMarkdownRenderer }, { doqConfig }] =
-      await Promise.all([
-        import('@doqs/analog'),
-        import('@analogjs/content'),
-        import('./doq/doq.config'),
-      ]);
+    const [
+      { doqRoutes, provideDoq },
+      { provideContent, withMarkdownRenderer },
+      { doqConfig },
+      { provideFocusableCode },
+    ] = await Promise.all([
+      import('@doqs/analog'),
+      import('@analogjs/content'),
+      import('./doq/doq.config'),
+      import('./doq/focusable-code'),
+    ]);
     return [
       {
         path: '',
-        providers: [provideDoq(doqConfig), provideContent(withMarkdownRenderer())],
+        providers: [
+          provideDoq(doqConfig),
+          provideContent(withMarkdownRenderer()),
+          provideFocusableCode(),
+        ],
         children: doqRoutes(doqConfig),
       },
     ];

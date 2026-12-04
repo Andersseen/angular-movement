@@ -49,7 +49,7 @@
     "migrate:build": "tsc -p projects/movement-migrate/tsconfig.json",
     "migrate:test": "vitest run --root projects/movement-migrate",
     "migrate:assess": "node projects/movement-migrate/dist/cli.js",
-    "e2e:static": "playwright test -c playwright.static.config.ts"
+    "e2e:static": "node scripts/check-static-site.mjs && playwright test -c playwright.static.config.ts"
   },
   "packageManager": "pnpm@10.30.1",
   "dependencies": {

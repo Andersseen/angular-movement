@@ -68,6 +68,42 @@ test.describe('routing as Cloudflare Pages serves it', () => {
   });
 });
 
+/**
+ * Every sitemap route through the real router, a few at a time. Content and metadata are asserted
+ * from disk by scripts/check-static-site.mjs, so a response only has to be the right page here.
+ */
+test('every sitemap route is served with 200 and its own canonical URL', async ({ page }) => {
+  const CONCURRENCY = 4;
+  const REQUEST_TIMEOUT_MS = 15_000;
+  const routes = await sitemapRoutes(page);
+  expect(routes.length).toBeGreaterThan(100);
+  test.setTimeout(240_000);
+
+  const problems: string[] = [];
+  const queue = [...routes];
+  const worker = async () => {
+    for (let route = queue.shift(); route !== undefined; route = queue.shift()) {
+      const started = Date.now();
+      try {
+        const response = await page.request.get(route, {
+          maxRedirects: 0,
+          timeout: REQUEST_TIMEOUT_MS,
+        });
+        if (response.status() !== 200) problems.push(`${route}: status ${response.status()}`);
+        else if (
+          !(await response.text()).includes(`<link rel="canonical" href="${ORIGIN}${route}">`)
+        )
+          problems.push(`${route}: served another page`);
+      } catch (error) {
+        const reason = String((error as Error).message).split('\n')[0];
+        problems.push(`${route}: ${reason} after ${Date.now() - started} ms`);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  expect(problems, `${problems.length} of ${routes.length} routes failed`).toEqual([]);
+});
+
 test.describe('prerendered HTML', () => {
   test('Markdown content, headings and metadata are in the initial HTML', async ({ request }) => {
     const html = await (await request.get('/docs/guides/presence')).text();
@@ -77,68 +113,6 @@ test.describe('prerendered HTML', () => {
     expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/docs/guides/presence">`);
     expect(html).toContain('<meta name="description"');
     expect(html).toContain('og:title');
-  });
-
-  test('every page in the sitemap has one h1, one main, a canonical URL and real content', async ({
-    page,
-  }) => {
-    const routes = await sitemapRoutes(page);
-    expect(routes.length).toBeGreaterThan(100);
-    const problems: string[] = [];
-    for (const route of routes) {
-      const response = await page.request.get(route);
-      const html = await response.text();
-      if (response.status() !== 200) problems.push(`${route}: status ${response.status()}`);
-      const h1 = (html.match(/<h1[\s>]/g) ?? []).length;
-      const main = (html.match(/<main[\s>]/g) ?? []).length;
-      if (h1 !== 1) problems.push(`${route}: ${h1} h1`);
-      if (main !== 1) problems.push(`${route}: ${main} main`);
-      if (!html.includes(`<link rel="canonical" href="${ORIGIN}${route === '/' ? '/' : route}">`))
-        problems.push(`${route}: wrong or missing canonical`);
-      if (!/<meta name="description" content="[^"]{20,}"/.test(html))
-        problems.push(`${route}: missing description`);
-    }
-    expect(problems).toEqual([]);
-  });
-
-  // The social card is what a link preview shows. Doqs writes the title and description after the
-  // Markdown loads, so these must be derived at serialization time, not at navigation time.
-  test('every page in the sitemap has its own title and a social card that matches it', async ({
-    page,
-  }) => {
-    const routes = await sitemapRoutes(page);
-    const problems: string[] = [];
-    const titles = new Map<string, string>();
-    for (const route of routes) {
-      const html = await (await page.request.get(route)).text();
-      const head = html.slice(0, html.indexOf('</head>'));
-      const all = (key: string) =>
-        [
-          ...head.matchAll(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`, 'g')),
-        ].map((match) => match[1]);
-      const one = (key: string) => {
-        const values = all(key);
-        if (values.length !== 1) problems.push(`${route}: ${values.length} × ${key}`);
-        return values[0];
-      };
-      const title = head.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
-      const description = one('description');
-      if (titles.has(title)) problems.push(`${route}: title duplicates ${titles.get(title)}`);
-      titles.set(title, route);
-      if (one('og:title') !== title) problems.push(`${route}: og:title differs from <title>`);
-      if (one('twitter:title') !== title) problems.push(`${route}: twitter:title differs`);
-      if (one('og:description') !== description) problems.push(`${route}: og:description differs`);
-      if (one('twitter:description') !== description)
-        problems.push(`${route}: twitter:description differs`);
-      if (one('og:url') !== `${ORIGIN}${route}`) problems.push(`${route}: og:url differs`);
-      if (one('og:image') !== `${ORIGIN}/og-image.png`) problems.push(`${route}: og:image`);
-      one('og:image:alt');
-      one('twitter:card');
-      if ((head.match(/rel="canonical"/g) ?? []).length !== 1)
-        problems.push(`${route}: canonical is not unique`);
-      if (/<meta name="robots"/.test(head)) problems.push(`${route}: indexable page has robots`);
-    }
-    expect(problems).toEqual([]);
   });
 
   test('structured data: the site and library on home, breadcrumbs inside sections', async ({
@@ -253,6 +227,35 @@ test.describe('search (Pagefind)', () => {
 });
 
 test.describe('hydration and navigation in the production build', () => {
+  test('the home marquee moves with valid percentage keyframes', async ({ page }) => {
+    const warnings: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'warning' || m.type() === 'error') warnings.push(m.text());
+    });
+    await page.goto('/');
+    await page.waitForSelector('app-root[data-hydrated="true"]');
+    const track = page.locator('.api-marquee-track');
+    // Not scrollIntoViewIfNeeded: Playwright waits for stability, and this never stops moving.
+    await track.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const read = () => track.evaluate((el) => el.getBoundingClientRect().x);
+    const keyframes = await track.evaluate((el) =>
+      (el.getAnimations()[0].effect as KeyframeEffect).getKeyframes().map((k) => k['translate']),
+    );
+    expect(JSON.stringify(keyframes)).toContain('-50%');
+    expect(JSON.stringify(keyframes)).not.toContain('NaN');
+    const start = await read();
+    await expect.poll(async () => start - (await read()), { timeout: 5000 }).toBeGreaterThan(20);
+    expect(warnings.filter((w) => /NaN|keyframe|Movement/i.test(w))).toEqual([]);
+  });
+
+  test('the home marquee stays still under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.waitForSelector('app-root[data-hydrated="true"]');
+    const track = page.locator('.api-marquee-track');
+    expect(await track.evaluate((el) => el.getAnimations().length)).toBe(0);
+  });
+
   test('a deep link refreshes in place and hydrates without errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
