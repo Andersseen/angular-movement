@@ -1,3 +1,6 @@
+/**
+ * Generated bundle index. Do not edit.
+ */
 import * as i0 from "@angular/core";
 import { ElementRef, EnvironmentProviders, InjectionToken, Injector, OnDestroy, OnInit, Signal, WritableSignal } from "@angular/core";
 /**
@@ -29,26 +32,6 @@ type MoveTime = number | `${number}ms` | `${number}s`;
  * @stability stable
  */
 export declare function moveTimeToMs(value: MoveTime): number;
-/**
- * Internal: resolves an optional {@link MoveTime} read from a typed option object. Idempotent on
- * numbers, so it is safe on values that were already normalized upstream.
- */
-declare function resolveTime(value: MoveTime | undefined): number | undefined;
-/** Test-only: the fractional-value warning is deduplicated for the lifetime of the module. */
-declare function resetTimeWarningsForTesting(): void;
-/**
- * Internal: normalizes a time from an untyped source (an input binding, a config object), warning
- * when it is unparseable or looks like seconds written as a number. `undefined` means "not set":
- * the caller falls back to its default.
- */
-declare function normalizeTime(source: string, value: unknown): number | undefined;
-/**
- * Input transform for an optional timing input: accepts {@link MoveTime}, a bare numeric attribute
- * string (`moveDuration="300"`, milliseconds), or nothing.
- */
-declare function optionalTimeAttribute(inputName: string): (value: unknown) => number | undefined;
-/** Input transform for a timing input that always has a value. */
-declare function timeAttribute(inputName: string, fallback: number): (value: unknown) => number;
 /**
  * Named animation presets. `lift` and `press` are interaction presets for `moveWhileHover` /
  * `moveWhileTap`; the rest are entrance/exit presets.
@@ -252,7 +235,6 @@ interface MovePresenceProvider {
   register(child: MovePresenceChild): void;
   unregister(child: MovePresenceChild): void;
 }
-declare const MOVE_PRESENCE_PARENT: InjectionToken<MovePresenceProvider>;
 /**
  * Plays an entrance when the element is created and, inside `*movePresence`, a leave before it is
  * removed — the one-attribute `[move]` / `[moveAnimate]` shorthand.
@@ -687,13 +669,6 @@ interface MoveVariantsProvider {
   childDelay?(element: HTMLElement): number;
 }
 /**
- * Internal: not part of the public API surface, only `[moveVariants]` is.
- *
- * Mirrors `MOVE_STAGGER_PARENT`/`MOVE_PRESENCE_PARENT` — a parent/child DI handshake between
- * directives, not a documented extension point.
- */
-declare const MOVE_VARIANTS_PARENT: InjectionToken<MoveVariantsProvider>;
-/**
  * Animates between named states: bind `moveVariant` to a signal and the element animates whenever
  * the name changes.
  *
@@ -792,7 +767,6 @@ interface MoveStaggerProvider {
   unregister(el: HTMLElement): void;
   getDelay(el: HTMLElement): number;
 }
-declare const MOVE_STAGGER_PARENT: InjectionToken<MoveStaggerProvider>;
 /**
  * Stable API — covered by semantic-versioning guarantees.
  *

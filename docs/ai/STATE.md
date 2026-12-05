@@ -5,6 +5,13 @@
 
 **Last updated:** 2026-12-04
 
+## Dependency batch (2026-12-05), branch `chore/deps-batch`
+
+- Dependabot #90, #92–94, #117, #119, #122–124 applied in one PR (Angular 22.3, tooling, Playwright 1.65, Actions).
+- ng-packagr 22.3 stopped emitting non-exported declarations, so `api-report.txt` shrank; no export changed.
+- **Analog 3.x (#102) is blocked:** `@doqs/analog` 0.11.0 peers on `@analogjs/content@^2.9.0`, and under 3.0.1
+  the prerender emits no HTML (`doq-search` finds no `index.html`). Retry when Doqs supports Analog 3.
+
 ## Current — Spec 025 (scoped motion orchestration, target 1.7.0), branch `feat/1.7-scoped-motion-orchestration`
 
 Spec: `docs/ai/specs/025-1.7-scoped-motion-orchestration.md`; evidence: `docs/v2/evidence/1.8/`
