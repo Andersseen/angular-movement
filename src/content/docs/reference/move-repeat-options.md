@@ -3,7 +3,7 @@
 title: MoveRepeatOptions
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1044
+order: 1047
 generated: doq-api
 category: interface
 ---

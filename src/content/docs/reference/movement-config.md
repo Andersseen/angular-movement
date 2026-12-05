@@ -3,7 +3,7 @@
 title: MOVEMENT_CONFIG
 description: "Injection token for the resolved library-wide defaults; override them with provideMovement(config)."
 group: Reference
-order: 1068
+order: 1075
 generated: doq-api
 category: constant
 ---

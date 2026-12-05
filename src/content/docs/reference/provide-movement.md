@@ -3,7 +3,7 @@
 title: provideMovement
 description: Sets library-wide animation defaults.
 group: Reference
-order: 1033
+order: 1034
 generated: doq-api
 category: function
 ---

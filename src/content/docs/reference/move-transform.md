@@ -3,7 +3,7 @@
 title: moveTransform
 description: "Derives a signal by mapping another signal's value from one range onto another (clamped by default), like Framer Motion's useTransform."
 group: Reference
-order: 1031
+order: 1032
 generated: doq-api
 category: function
 ---

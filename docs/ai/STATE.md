@@ -5,7 +5,19 @@
 
 **Last updated:** 2026-12-04
 
-## Current — Spec 024 (1.7 production reliability), branch `fix/1.7-production-reliability`
+## Current — Spec 025 (scoped motion orchestration, target 1.7.0), branch `feat/1.7-scoped-motion-orchestration`
+
+Spec: `docs/ai/specs/025-1.7-scoped-motion-orchestration.md`; evidence: `docs/v2/evidence/1.8/`
+(evidence directories count milestones, not releases). Experimental `injectMotionScope()`.
+Not published; release steps in `docs/RELEASING.md`.
+
+Gotchas:
+
+- WebKit `commitStyles()` can write the start keyframe; see `base-player.ts` before touching commits.
+- The demo and the packed consumer compile `src/docs-snippets/orchestration.ts`; keep it self-contained.
+- A narrow esbuild bundle of the FESM does not measure real app size; use it for deltas only.
+
+## Previous — Spec 024 (1.7 production reliability), branch `fix/1.7-production-reliability`
 
 Spec: `docs/ai/specs/024-1.7-production-reliability.md`; evidence: `docs/v2/evidence/1.7/`.
 **npm `latest` is still 1.2.0** and MCP `latest` 0.1.0: nothing was published. Publication needs the

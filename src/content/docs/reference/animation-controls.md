@@ -3,7 +3,7 @@
 title: AnimationControls
 description: The universal handle every animation returns, whether it comes from a directive internally or from MoveAnimator.animate().
 group: Reference
-order: 1034
+order: 1035
 generated: doq-api
 category: interface
 ---

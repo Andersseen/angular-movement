@@ -3,7 +3,7 @@
 title: MOVE_PRESETS
 description: Constant reference for MOVE_PRESETS.
 group: Reference
-order: 1073
+order: 1080
 generated: doq-api
 category: constant
 ---

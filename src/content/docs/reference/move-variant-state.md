@@ -3,7 +3,7 @@
 title: MoveVariantState
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1066
+order: 1073
 generated: doq-api
 category: type
 ---

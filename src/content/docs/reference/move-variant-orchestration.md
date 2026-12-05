@@ -3,7 +3,7 @@
 title: MoveVariantOrchestration
 description: "'beforeChildren' plays the parent first and offsets its children by the parent's duration."
 group: Reference
-order: 1065
+order: 1072
 generated: doq-api
 category: type
 ---

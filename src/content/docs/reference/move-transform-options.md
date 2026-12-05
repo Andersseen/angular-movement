@@ -3,7 +3,7 @@
 title: MoveTransformOptions
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1047
+order: 1051
 generated: doq-api
 category: interface
 ---

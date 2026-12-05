@@ -11,7 +11,7 @@ import { DEMO_GROUPS } from '../shared/components/demo-workbench/demo-navigation
     <div class="demo-shell">
       <aside class="demo-sidebar" aria-label="Demo navigation">
         <a routerLink="/demos" class="demo-sidebar-brand"
-          >The motion lab <span>23 experiments. Your ideas.</span></a
+          >The motion lab <span>24 experiments. Your ideas.</span></a
         >
         <nav aria-label="Demos">
           @for (group of demoGroups; track group.title) {

@@ -3,7 +3,7 @@
 title: MOVEMENT_DEFAULTS
 description: The built-in timing defaults (duration, easing, delay) used when nothing is configured.
 group: Reference
-order: 1069
+order: 1076
 generated: doq-api
 category: constant
 ---

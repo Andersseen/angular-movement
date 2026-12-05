@@ -3,7 +3,7 @@
 title: movePathDraw
 description: Returns keyframes for a path-drawing animation.
 group: Reference
-order: 1028
+order: 1029
 generated: doq-api
 category: function
 ---

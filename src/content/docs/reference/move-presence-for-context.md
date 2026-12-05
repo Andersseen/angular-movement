@@ -3,7 +3,7 @@
 title: MovePresenceForContext
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1041
+order: 1044
 generated: doq-api
 category: interface
 ---

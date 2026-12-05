@@ -3,7 +3,7 @@
 title: moveIconShake
 description: Returns keyframes for a subtle shake animation on an icon.
 group: Reference
-order: 1027
+order: 1028
 generated: doq-api
 category: function
 ---

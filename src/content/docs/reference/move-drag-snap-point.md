@@ -3,7 +3,7 @@
 title: MoveDragSnapPoint
 description: "Experimental API — may change significantly between minor versions."
 group: Reference
-order: 1038
+order: 1039
 generated: doq-api
 category: interface
 ---

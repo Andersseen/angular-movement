@@ -2,8 +2,19 @@
 
 ## Unreleased
 
+### Added
+
+- **Experimental:** `injectMotionScope()` — component-owned orchestration. `run()` composes steps with
+  `await` / `Promise.all`, `stagger`, `delay` and `wait`; a cancelled, superseded or destroyed run never
+  executes its next stage, and resolves with `completed` / `cancelled` / `failed`. Stable APIs and
+  `AnimationControls.finished` are unchanged. _(minor)_
+- Motion Lab demo `/demos/orchestration` and the "Coordinating motion" guide.
+
 ### Fixed
 
+- WebKit could write the _first_ keyframe when a delayed `translate` animation finished after its
+  siblings (`moveDelay`, `moveStagger`), leaving the element invisible or offset. The engine now detects
+  that result and commits the end keyframe. Reproduced in Playwright WebKit, not in real Safari. _(patch)_
 - String values for `x` / `y` (`'-50%'`, `'2rem'`, `calc()`) produced `NaNpx` keyframes, so the
   animation ran without moving. Units are now preserved; `rotate`, `scale` and `blur` strings follow
   the same contract, springs interpolate them instead of jumping at the end, and malformed values

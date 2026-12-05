@@ -185,7 +185,117 @@ const clickAndMeasure = (page, clickSelector, boxSelector, frames = 2) =>
 const maxJump = (a, b) =>
   Math.max(...a.map((box, i) => Math.max(...box.map((v, k) => Math.abs(v - b[i][k])))));
 
-async function runBrowserChecks({ distDir, major, versions }) {
+const textIs = (page, id, expected) =>
+  poll(
+    page,
+    ([id, expected]) =>
+      document.querySelector(`[data-testid="${id}"]`)?.textContent.trim() === expected,
+    [id, expected],
+    { timeout: 5000 },
+  );
+
+async function orchestrationChecks({ page, check, click, errors }) {
+  const scope = '[data-testid^="wf-"], [data-testid^="wf-"] *, [data-testid^="palette-"]';
+  const box = () =>
+    page.evaluate(() => {
+      const el = document.querySelector('[data-testid="own-box"]');
+      const style = getComputedStyle(el);
+      return {
+        translate: style.translate,
+        opacity: style.opacity,
+        running: el.getAnimations().length,
+      };
+    });
+  const later = () => page.textContent('[data-testid="own-later"]').then((t) => Number(t.trim()));
+
+  await check('Scope: sequence + parallel barrier reaches the open stage', async () => {
+    await click('wf-open-Revenue');
+    await textIs(page, 'wf-phase', 'open');
+    await settle(page, scope);
+    const faded = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-testid="wf-card"]'))
+        .map((el) => getComputedStyle(el).opacity)
+        .join(),
+    );
+    assert(faded === '1,1,1', `card opacities ${faded}`);
+  });
+  await check('Scope: a stale save is discarded when the report changes', async () => {
+    await click('wf-save');
+    await click('wf-open-Latency');
+    await textIs(page, 'wf-phase', 'open');
+    await click('wf-open-Errors');
+    await click('wf-save');
+    await textIs(page, 'wf-save-state', 'failed');
+    await textIs(page, 'wf-committed', '');
+  });
+  await check('Scope: a successful save commits once and closes', async () => {
+    await click('wf-open-Revenue');
+    await click('wf-save');
+    await textIs(page, 'wf-committed', 'Revenue');
+    await textIs(page, 'wf-phase', 'closed');
+  });
+  await check('Scope: 9 rapid toggles end open with a completed run', async () => {
+    for (let i = 0; i < 9; i += 1) await click('palette-toggle');
+    await textIs(page, 'palette-result', 'completed');
+    await textIs(page, 'palette-state', 'open');
+    await click('palette-toggle');
+    await textIs(page, 'palette-state', 'closed');
+  });
+  await check('Scope: opacity and x from two scopes coexist', async () => {
+    await click('own-coexist');
+    await textIs(page, 'own-result', 'a:completed b:completed');
+    const state = await box();
+    assert(state.translate === '30px' && state.opacity === '0.5', JSON.stringify(state));
+  });
+  await check('Scope: the newest writer of a property wins; the older run stops', async () => {
+    const before = await later();
+    await click('own-conflict');
+    await textIs(page, 'own-result', 'a:interrupted b:completed');
+    const state = await box();
+    assert(state.translate === '12px' && state.running === 0, JSON.stringify(state));
+    assert((await later()) === before, 'the interrupted run reached its next stage');
+  });
+  await check('Scope: set() takes every property of the element from a run', async () => {
+    const before = await later();
+    await click('own-set');
+    await textIs(page, 'own-result', 'run:interrupted');
+    const state = await box();
+    assert(
+      state.translate === '5px' && state.opacity === '0.8' && state.running === 0,
+      JSON.stringify(state),
+    );
+    assert((await later()) === before, 'the interrupted run reached its next stage');
+  });
+  await check('Scope: cancelling a settling spring commits nothing', async () => {
+    const before = await box();
+    const count = await later();
+    await click('own-spring');
+    await textIs(page, 'own-result', 'run:cancelled');
+    const after = await box();
+    assert(
+      after.running === 0 && after.translate === before.translate,
+      `${before.translate} -> ${after.translate}, running ${after.running}`,
+    );
+    assert((await later()) === count, 'the cancelled run reached its next stage');
+  });
+  await check('Scope: 5 destroys mid-run leave no animation and no late work', async () => {
+    for (let i = 0; i < 5; i += 1) {
+      await click('wf-open-Revenue');
+      await click('wf-save');
+      await click('palette-toggle');
+      await click('wf-mount');
+      await page.waitForSelector('[data-testid="wf-panel"]', { state: 'detached' });
+      await click('wf-mount');
+      await textIs(page, 'wf-phase', 'closed');
+    }
+    await settle(page, scope);
+  });
+  await check('Scope: no errors during orchestration', () => {
+    assert(errors.length === 0, errors.join(' | '));
+  });
+}
+
+async function runBrowserChecks({ distDir, major, versions, orchestration }) {
   const { check, rows } = createChecks();
   const browser = await chromium.launch();
   const { server, url } = await serve(distDir);
@@ -609,6 +719,9 @@ async function runBrowserChecks({ distDir, major, versions }) {
       },
     );
 
+    // --- Scoped orchestration (spec 025), only when the installed package has it -----------------
+    if (orchestration) await orchestrationChecks({ page, check, click, errors });
+
     // --- Spec 024: the transform unit contract, grapheme splitting and bare drag -----------------
     await check(
       'Percentage loop: valid keyframes, visible movement, wraps, tears down',
@@ -793,6 +906,15 @@ async function runBrowserChecks({ distDir, major, versions }) {
         assert((await motionCount(rp, '[data-testid^="shared"]')) === 0, 'handover animated');
       },
     );
+    if (orchestration) {
+      await check('Reduced motion: a scoped workflow completes every stage', async () => {
+        await rp.evaluate(() => document.querySelector('[data-testid="wf-open-Revenue"]').click());
+        await rp.evaluate(() => document.querySelector('[data-testid="wf-save"]').click());
+        await textIs(rp, 'wf-committed', 'Revenue');
+        await textIs(rp, 'wf-phase', 'closed');
+        assert((await motionCount(rp, '[data-testid="wf-card"]')) === 0, 'cards animated');
+      });
+    }
     await reduced.close();
 
     // --- No JavaScript -------------------------------------------------------------------------
@@ -807,6 +929,12 @@ async function runBrowserChecks({ distDir, major, versions }) {
         'unexpected client marker',
       );
     });
+    if (orchestration) {
+      await check('No JS: workflow content is server-rendered', async () => {
+        assert(await np.locator('[data-testid="wf-open-Revenue"]').isVisible(), 'no buttons');
+        assert(await np.locator('[data-testid="palette-toggle"]').isVisible(), 'no toggle');
+      });
+    }
     await nojs.close();
 
     // --- Slow hydration + event replay ---------------------------------------------------------
@@ -856,6 +984,12 @@ async function runBrowserChecks({ distDir, major, versions }) {
     server.close();
     await browser.close();
   }
+}
+
+/** Whether the installed package declares the motion scope (spec 025). */
+function hasMotionScope(dir) {
+  const types = join(dir, 'node_modules/angular-movement/types/angular-movement.d.ts');
+  return existsSync(types) && readFileSync(types, 'utf8').includes('injectMotionScope');
 }
 
 /** The dependency specifier under test: a published version, a given artifact, or a fresh pack. */
@@ -916,9 +1050,19 @@ for (const major of majors) {
   );
 
   try {
+    cpSync(join(ROOT, 'src/docs-snippets/orchestration.ts'), join(dir, 'src/orchestration.ts'));
     info('  installing (npm; strict peers, explicit peer check if npm itself crashes)…');
     installWithPeerCheck(dir, 'angular-movement', (m) => info(`  ${m}`));
     if (registry) ok(`  installed from the registry (${assertRegistryInstall(dir, registry)})`);
+    const orchestration = hasMotionScope(dir);
+    if (!orchestration) {
+      writeFileSync(
+        join(dir, 'src/orchestration-app.ts'),
+        "import { Type } from '@angular/core';\nexport const ORCHESTRATION: Type<unknown>[] = [];\n",
+      );
+      rmSync(join(dir, 'src/orchestration.ts'));
+      info('  no injectMotionScope in this package: orchestration checks are not run');
+    }
     info('  building + prerendering (AOT, production)…');
     run('npx', ['ng', 'build'], dir);
 
@@ -938,7 +1082,12 @@ for (const major of majors) {
     versions['source'] = SOURCE;
 
     info('  running in Chromium…');
-    const result = await runBrowserChecks({ distDir: join(dir, 'dist/browser'), major, versions });
+    const result = await runBrowserChecks({
+      distDir: join(dir, 'dist/browser'),
+      major,
+      versions,
+      orchestration,
+    });
     evidence.push(result);
     const failed = result.checks.filter((r) => !r.passed);
     if (failed.length) failures.push(major);

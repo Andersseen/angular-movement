@@ -11,6 +11,9 @@ import {
   MoveTextDirective,
 } from 'angular-movement';
 import { Composed, Dashboard, SharedDetail } from './layout';
+import { NgComponentOutlet } from '@angular/common';
+// Replaced with an empty list when the package under test predates the motion scope.
+import { ORCHESTRATION } from './orchestration-app';
 
 /** A child that owns an endless loop and a hover handler — used to prove teardown cleans up. */
 @Component({
@@ -52,6 +55,7 @@ interface Row {
     Dashboard,
     SharedDetail,
     Composed,
+    NgComponentOutlet,
   ],
   template: `
     <h1 data-testid="title">Packed runtime</h1>
@@ -136,10 +140,14 @@ interface Row {
     <app-dashboard />
     <app-shared-detail />
     <app-composed />
+    @for (component of orchestration; track component) {
+      <ng-container *ngComponentOutlet="component" />
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
+  protected readonly orchestration = ORCHESTRATION;
   protected readonly hydrated = signal('server');
   protected readonly open = signal(false);
   protected readonly on = signal(false);
