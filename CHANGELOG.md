@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## [1.7.0] - 2026-12-05
+
+**Full changelog:** [v1.6.1...v1.7.0](https://github.com/Andersseen/angular-movement/compare/v1.6.1...v1.7.0)
 
 ### Added
 
@@ -38,6 +40,19 @@
   exit (compiled carousel example).
 - Loops: SVG shapes need `transform-box: fill-box` for `scale` / `rotate`; prefer `scale` over
   animating geometry attributes such as `r`.
+
+### Commits in this release
+
+#### Features
+
+* **movement:** add experimental scoped motion orchestration ([2d5d016](https://github.com/Andersseen/angular-movement/commit/2d5d0167e628277d1edb75bd6c09a9dacb213c1b))
+* **movement:** scoped motion orchestration and composition ([3a20c96](https://github.com/Andersseen/angular-movement/commit/3a20c96a17baa84092f4ba3e9ba83a2f3da83bc2))
+
+
+#### Bug Fixes
+
+* **movement:** 1.7 production reliability and release integrity ([3baf7ec](https://github.com/Andersseen/angular-movement/commit/3baf7ec34b7b86cfb093228a13bfff731214ac52))
+* **movement:** keep transform units and split text by grapheme cluster ([7a8fa77](https://github.com/Andersseen/angular-movement/commit/7a8fa77cddf87550bba2104d52a114857c3097d0))
 
 ## [1.6.0] - 2026-11-16
 
