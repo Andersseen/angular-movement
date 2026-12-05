@@ -138,6 +138,8 @@ export class MovePresenceForDirective<T> implements OnDestroy {
 
   /** Lets a template use `$implicit` and friends under `strictTemplates`. */
   static ngTemplateContextGuard<T>(
+    // Only its type matters: it is how the compiler infers `T`.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     _directive: MovePresenceForDirective<T>,
     // Named in the `context is …` type predicate below; newer typescript-eslint misses that use.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
