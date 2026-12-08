@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
-import { classifyOutcome, releaseExpected } from './stages.mjs';
+import { classifyOutcome, isFullyReleased, releaseExpected } from './stages.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -136,6 +136,37 @@ describe('release pipeline simulation', () => {
     const needs = simulate({ released: false });
     assert.equal(outcomeOf(needs, 'push', MERGED), 'incomplete');
     assert.equal(outcomeOf(needs, 'push', 'chore(release): angular-movement v1.7.0'), 'incomplete');
+  });
+
+  it('a duplicate Release PR merged after its release is reported as already released', () => {
+    const needs = simulate({ released: false });
+    const expected = releaseExpected({ eventName: 'push', commitMessage: MERGED, needs });
+    assert.equal(classifyOutcome(needs, { expected, alreadyReleased: true }), 'released');
+    // Never when release-please says it created a release, or when a job of the chain failed.
+    const created = simulate();
+    created.prepare.outputs.releases_created = 'true';
+    assert.equal(classifyOutcome(created, { expected: true, alreadyReleased: true }), 'incomplete');
+    const blocked = simulate({ released: true, fail: { publish: true } });
+    assert.notEqual(
+      classifyOutcome(blocked, { expected: true, alreadyReleased: true }),
+      'released',
+    );
+  });
+
+  it('already released means npm latest and a published GitHub Release, both', () => {
+    const npm = { versionExists: true, latest: '1.7.0' };
+    const release = { isDraft: false, isPrerelease: false, tagName: 'v1.7.0' };
+    assert.equal(isFullyReleased({ version: '1.7.0', npm, release }), true);
+    assert.equal(isFullyReleased({ version: '1.7.0', npm, release: null }), false);
+    assert.equal(
+      isFullyReleased({ version: '1.7.0', npm, release: { ...release, isDraft: true } }),
+      false,
+    );
+    assert.equal(
+      isFullyReleased({ version: '1.7.0', npm: { versionExists: true, latest: '1.2.0' }, release }),
+      false,
+    );
+    assert.equal(isFullyReleased({ version: '1.7.0', npm: null, release }), false);
   });
 
   it('a release created but not recognised is also incomplete', () => {

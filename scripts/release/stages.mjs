@@ -11,6 +11,7 @@ export const STAGES = Object.freeze({
   finalization: 'npm publication succeeded but GitHub Release finalization failed',
   incomplete: 'Release incomplete — nothing may be assumed published',
   complete: 'Release fully completed',
+  released: 'Release already completed by an earlier run',
 });
 
 export class ReleaseError extends Error {
@@ -40,7 +41,7 @@ export function releaseExpected({ eventName, commitMessage = '', needs = {} }) {
  * Collapses the `needs` results of the release workflow into one outcome.
  * @param {Record<string, {result: string, outputs?: Record<string, string>}>} needs
  */
-export function classifyOutcome(needs, { expected = false } = {}) {
+export function classifyOutcome(needs, { expected = false, alreadyReleased = false } = {}) {
   const result = (job) => needs[job]?.result ?? 'skipped';
   const failed = (job) => ['failure', 'cancelled'].includes(result(job));
   const publishStatus = needs.publish?.outputs?.status ?? '';
@@ -52,7 +53,29 @@ export function classifyOutcome(needs, { expected = false } = {}) {
   if (failed('finalize')) return 'finalization';
   if (result('finalize') === 'success') return 'complete';
   // Nothing failed and nothing finished: fine for an ordinary push, never for a release.
-  return expected || result('resolve') === 'success' ? 'incomplete' : null;
+  if (!expected && result('resolve') !== 'success') return null;
+  // A release commit with nothing left to release: release-please succeeded, created no release and
+  // the chain never started, while npm and GitHub already serve this exact version. Happens when a
+  // duplicate (empty) Release PR is merged after the release it describes.
+  const nothingToRelease =
+    result('prepare') === 'success' &&
+    needs.prepare?.outputs?.releases_created !== 'true' &&
+    result('resolve') === 'skipped';
+  return alreadyReleased && nothingToRelease ? 'released' : 'incomplete';
+}
+
+/**
+ * Is `version` already fully released? Both sides must agree: npm serves it as `latest`, and the
+ * GitHub Release for its tag is published. Anything unknown counts as not released.
+ *
+ * @param {{ version: string, npm?: { versionExists?: boolean, latest?: string } | null,
+ *   release?: { isDraft?: boolean, isPrerelease?: boolean, tagName?: string } | null }} state
+ */
+export function isFullyReleased({ version, npm, release }) {
+  if (!version || !npm?.versionExists || npm.latest !== version) return false;
+  return Boolean(
+    release && !release.isDraft && !release.isPrerelease && release.tagName === `v${version}`,
+  );
 }
 
 export function renderReport(needs, options) {
@@ -61,6 +84,8 @@ export function renderReport(needs, options) {
   for (const [job, value] of Object.entries(needs)) lines.push(`| ${job} | ${value.result} |`);
   lines.push('');
   if (outcome === null) lines.push('No release was attempted in this run.');
+  else if (outcome === 'released' && options?.version)
+    lines.push(`**${STAGES.released}** (v${options.version} is on npm and GitHub).`);
   else lines.push(`**${STAGES[outcome]}.**`);
   if (outcome === 'incomplete') {
     lines.push(

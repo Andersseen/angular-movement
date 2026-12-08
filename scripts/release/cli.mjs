@@ -14,9 +14,16 @@ import { resolve } from 'node:path';
 import { packArtifact, verifyArtifact } from './artifact.mjs';
 import { extractNotes, foldIntoChangelog } from './changelog.mjs';
 import { finalizeGithubRelease, composeNotes } from './github-release.mjs';
-import { verifyPublished } from './npm-registry.mjs';
+import { getVersionState, verifyPublished } from './npm-registry.mjs';
 import { publishArtifact } from './publish.mjs';
-import { ReleaseError, STAGES, releaseExpected, renderReport } from './stages.mjs';
+import {
+  ReleaseError,
+  STAGES,
+  classifyOutcome,
+  isFullyReleased,
+  releaseExpected,
+  renderReport,
+} from './stages.mjs';
 import { validateTarget } from './target.mjs';
 import { versionFromTag } from './semver.mjs';
 
@@ -225,10 +232,32 @@ async function main() {
         commitMessage: process.env.HEAD_COMMIT_MESSAGE,
         needs,
       });
-      const { outcome, markdown } = renderReport(needs, { expected });
+      // Only a run that would otherwise be "incomplete" asks the registries; any error fails closed.
+      let version = '';
+      let alreadyReleased = false;
+      if (
+        process.env.EVENT_NAME === 'push' &&
+        classifyOutcome(needs, { expected }) === 'incomplete'
+      ) {
+        try {
+          version = JSON.parse(readFileSync('projects/movement/package.json', 'utf8')).version;
+          const npm = await getVersionState('angular-movement', version);
+          const release = JSON.parse(
+            execFileSync(
+              'gh',
+              ['release', 'view', `v${version}`, '--json', 'isDraft,isPrerelease,tagName'],
+              { encoding: 'utf8' },
+            ),
+          );
+          alreadyReleased = isFullyReleased({ version, npm, release });
+        } catch (error) {
+          console.log(`Could not confirm an existing release: ${error.message.split('\n')[0]}`);
+        }
+      }
+      const { outcome, markdown } = renderReport(needs, { expected, alreadyReleased, version });
       summary(markdown);
       console.log(markdown);
-      if (outcome !== null && outcome !== 'complete') {
+      if (outcome !== null && outcome !== 'complete' && outcome !== 'released') {
         console.error(`::error title=Release not completed::${STAGES[outcome]}`);
         process.exit(1);
       }

@@ -176,16 +176,17 @@ owners can see it. Until it does, `publish` fails with an actionable message and
 
 ## 5. Failure stages
 
-| Report says                                                      | What it means / what to do                                                                                                    |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Release preparation failed                                       | Release PR/tag/target checks. Read the job log; fix and re-run (nothing was published).                                       |
-| Release validation failed                                        | A gate failed on the release commit. Nothing was published. See below.                                                        |
-| Authentication/setup blocked                                     | npm rejected OIDC. Fix the trusted publisher (table above), then re-run the failed jobs.                                      |
-| Published package failed registry acceptance                     | **The version is on npm** and cannot be rolled back. Keep the draft, assess, then `npm deprecate` and fix forward.            |
-| Release incomplete                                               | A release was expected and a required job did not run. Dispatch the tag; do not assume anything was published.                |
-| npm publication failed                                           | npm error other than auth. Re-run the failed jobs.                                                                            |
-| npm publication succeeded but GitHub Release finalization failed | The package is on npm. Re-run `finalize` (or dispatch the tag): it only repeats the verification and the GitHub Release step. |
-| Release fully completed                                          | npm and GitHub are both verified.                                                                                             |
+| Report says                                                      | What it means / what to do                                                                                                                                                                                   |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Release preparation failed                                       | Release PR/tag/target checks. Read the job log; fix and re-run (nothing was published).                                                                                                                      |
+| Release validation failed                                        | A gate failed on the release commit. Nothing was published. See below.                                                                                                                                       |
+| Authentication/setup blocked                                     | npm rejected OIDC. Fix the trusted publisher (table above), then re-run the failed jobs.                                                                                                                     |
+| Published package failed registry acceptance                     | **The version is on npm** and cannot be rolled back. Keep the draft, assess, then `npm deprecate` and fix forward.                                                                                           |
+| Release incomplete                                               | A release was expected and a required job did not run. Dispatch the tag; do not assume anything was published.                                                                                               |
+| npm publication failed                                           | npm error other than auth. Re-run the failed jobs.                                                                                                                                                           |
+| npm publication succeeded but GitHub Release finalization failed | The package is on npm. Re-run `finalize` (or dispatch the tag): it only repeats the verification and the GitHub Release step.                                                                                |
+| Release fully completed                                          | npm and GitHub are both verified.                                                                                                                                                                            |
+| Release already completed by an earlier run                      | A release commit reached `main` with nothing left to release (for example a duplicate, empty Release PR) and npm `latest` plus the published GitHub Release already match the version. Green; nothing to do. |
 
 ### Recovery
 

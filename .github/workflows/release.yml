@@ -546,6 +546,7 @@ jobs:
       - name: Summarise outcome
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
+          GH_TOKEN: ${{ github.token }} # read-only: is the version at HEAD already released?
           EVENT_NAME: ${{ github.event_name }}
           HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: node scripts/release/cli.mjs report
