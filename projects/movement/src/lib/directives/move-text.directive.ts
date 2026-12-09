@@ -38,7 +38,11 @@ import { splitGraphemes } from './split-graphemes';
   selector: '[moveText]',
 })
 export class MoveTextDirective implements OnDestroy {
-  readonly moveText = input<MovePreset | MoveKeyframes>('fade-up');
+  /** A preset or keyframes; the bare attribute (`<h2 moveText>`) means the default `fade-up`. */
+  readonly moveText = input<MovePreset | MoveKeyframes, MovePreset | MoveKeyframes | ''>(
+    'fade-up',
+    { transform: (value) => (value === '' ? 'fade-up' : value) },
+  );
   readonly moveTextSplit = input<'chars' | 'words'>('chars');
   readonly moveTextStagger = input<number, unknown>(30, {
     transform: timeAttribute('moveTextStagger', 30),
@@ -68,6 +72,8 @@ export class MoveTextDirective implements OnDestroy {
   #observer: IntersectionObserver | null = null;
   #frames: MoveKeyframes | null = null;
   #originalText = '';
+  /** Whether this directive set the host's `aria-label` (and so must remove it on reset). */
+  #ownsLabel = false;
   #destroyed = false;
 
   constructor() {
@@ -173,7 +179,7 @@ export class MoveTextDirective implements OnDestroy {
     while (el.firstChild) {
       this.#renderer.removeChild(el, el.firstChild);
     }
-    this.#renderer.setAttribute(el, 'aria-label', text);
+    this.#labelHost(el, text);
 
     // "Characters" are user-perceived characters: grapheme clusters, never code points.
     const graphemes = this.moveTextSplit() === 'chars' ? splitGraphemes(text) : null;
@@ -211,6 +217,29 @@ export class MoveTextDirective implements OnDestroy {
     }
   }
 
+  /**
+   * Keeps the text available to assistive technology once the visible glyphs are `aria-hidden`.
+   * `aria-label` is only honoured on elements whose role may be named (ARIA 1.2 prohibits naming
+   * generic, paragraph and similar roles, and screen readers ignore it there), so other hosts get a
+   * visually hidden copy of the text instead. An author's own `aria-label` is never replaced.
+   */
+  #labelHost(el: HTMLElement, text: string): void {
+    if (el.hasAttribute('aria-label')) {
+      this.#ownsLabel = false;
+      return;
+    }
+    if (canBeNamed(el)) {
+      this.#renderer.setAttribute(el, 'aria-label', text);
+      this.#ownsLabel = true;
+      return;
+    }
+    const copy = this.#renderer.createElement('span');
+    this.#renderer.setAttribute(copy, 'data-move-text-label', '');
+    for (const [prop, value] of VISUALLY_HIDDEN) this.#renderer.setStyle(copy, prop, value);
+    this.#renderer.setProperty(copy, 'textContent', text);
+    this.#renderer.appendChild(el, copy);
+  }
+
   #reset(): void {
     this.#observer?.disconnect();
     this.#observer = null;
@@ -224,8 +253,9 @@ export class MoveTextDirective implements OnDestroy {
         this.#renderer.removeChild(el, el.firstChild);
       }
       this.#renderer.appendChild(el, this.#documentRef.createTextNode(this.#originalText));
-      this.#renderer.removeAttribute(el, 'aria-label');
+      if (this.#ownsLabel) this.#renderer.removeAttribute(el, 'aria-label');
     }
+    this.#ownsLabel = false;
 
     this.#spans = [];
     this.#frames = null;
@@ -238,4 +268,43 @@ export class MoveTextDirective implements OnDestroy {
     this.#players = [];
     this.#spans = [];
   }
+}
+
+const VISUALLY_HIDDEN: readonly (readonly [string, string])[] = [
+  ['position', 'absolute'],
+  ['width', '1px'],
+  ['height', '1px'],
+  ['padding', '0'],
+  ['margin', '-1px'],
+  ['overflow', 'hidden'],
+  ['clip', 'rect(0, 0, 0, 0)'],
+  ['white-space', 'nowrap'],
+  ['border', '0'],
+];
+
+const NAMEABLE_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BUTTON', 'SUMMARY']);
+/** Roles for which ARIA 1.2 prohibits an author-provided name. */
+const NAME_PROHIBITED_ROLES = new Set([
+  'caption',
+  'code',
+  'deletion',
+  'emphasis',
+  'generic',
+  'insertion',
+  'none',
+  'paragraph',
+  'presentation',
+  'strong',
+  'subscript',
+  'superscript',
+  'mark',
+  'suggestion',
+  'time',
+]);
+
+function canBeNamed(el: HTMLElement): boolean {
+  const role = el.getAttribute('role')?.trim().split(/\s+/)[0];
+  if (role) return !NAME_PROHIBITED_ROLES.has(role);
+  if (NAMEABLE_TAGS.has(el.tagName)) return true;
+  return el.tagName === 'A' && el.hasAttribute('href');
 }

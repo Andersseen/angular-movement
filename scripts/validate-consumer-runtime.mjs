@@ -796,6 +796,22 @@ async function runBrowserChecks({ distDir, major, versions, orchestration }) {
       return `${expected.length} units, hydrated + 2 remounts`;
     });
 
+    await check('moveText on a generic host: bare attribute, text exposed once', async () => {
+      await page.waitForSelector('[data-testid="text-generic"] span[aria-hidden="true"]');
+      const actual = await page.evaluate(() => {
+        const el = document.querySelector('[data-testid="text-generic"]');
+        return {
+          label: el.getAttribute('aria-label'),
+          copy: el.querySelector('[data-move-text-label]')?.textContent ?? null,
+        };
+      });
+      const tree = await page.locator('[data-testid="text-generic"]').ariaSnapshot();
+      assert(actual.label === null, `unexpected aria-label ${actual.label}`);
+      assert(actual.copy === 'Generic host text', `hidden copy: ${actual.copy}`);
+      assert(tree.split('Generic host text').length === 2, `accessibility tree: ${tree}`);
+      return tree.replace(/\n/g, ' ');
+    });
+
     await check('Bare moveDrag: 6 same-direction drags total exactly +150 / +60 px', async () => {
       const position = () =>
         page.evaluate(() => {
