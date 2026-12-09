@@ -1232,7 +1232,8 @@ export declare class MoveInViewDirective implements OnDestroy, OnInit {
  */
 export declare class MoveTextDirective implements OnDestroy {
   #private;
-  readonly moveText: import("@angular/core").InputSignal<MovePreset | MoveKeyframes>;
+  /** A preset or keyframes; the bare attribute (`<h2 moveText>`) means the default `fade-up`. */
+  readonly moveText: import("@angular/core").InputSignalWithTransform<MovePreset | MoveKeyframes, "" | MovePreset | MoveKeyframes>;
   readonly moveTextSplit: import("@angular/core").InputSignal<"chars" | "words">;
   readonly moveTextStagger: import("@angular/core").InputSignalWithTransform<number, unknown>;
   readonly moveDuration: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
@@ -1847,7 +1848,7 @@ export declare class MoveTriggerDirective implements OnDestroy {
  * Mobile:  listens to native touch scroll → lerp interpolation → synthetic scrollTop.
  *          Native scroll is prevented during touch to avoid the vibration conflict.
  *
- * The `scrollY` signal is updated on every RAF tick and can be consumed by
+ * The `scrollY` signal is updated on every frame the service scrolls (and on native scrolls), and can be consumed by
  * `MoveScrollDirective` (or any other consumer) to react to smooth scroll position
  * without relying on the native `scroll` event (which is NOT fired during smooth scroll).
  *

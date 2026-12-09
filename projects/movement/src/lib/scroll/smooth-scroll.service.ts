@@ -3,6 +3,11 @@ import { inject, Injectable, OnDestroy, PLATFORM_ID, signal } from '@angular/cor
 import { prefersReducedMotion } from '../directives/move-animation.utils';
 import { movementWarn } from '../dev-warn';
 
+const MOMENTUM_FRICTION = 0.92; // higher = more glide; lower = stops faster
+const MOMENTUM_MIN_VELOCITY = 0.05; // px/frame below which the fling stops
+/** Pixels per line for `WheelEvent.DOM_DELTA_LINE`, the browsers' usual line scroll step. */
+const WHEEL_LINE_HEIGHT = 16;
+
 /**
  * SmoothScrollService — Lenis-inspired smooth scroll for Angular.
  *
@@ -10,7 +15,7 @@ import { movementWarn } from '../dev-warn';
  * Mobile:  listens to native touch scroll → lerp interpolation → synthetic scrollTop.
  *          Native scroll is prevented during touch to avoid the vibration conflict.
  *
- * The `scrollY` signal is updated on every RAF tick and can be consumed by
+ * The `scrollY` signal is updated on every frame the service scrolls (and on native scrolls), and can be consumed by
  * `MoveScrollDirective` (or any other consumer) to react to smooth scroll position
  * without relying on the native `scroll` event (which is NOT fired during smooth scroll).
  *
@@ -35,7 +40,11 @@ export class SmoothScrollService implements OnDestroy {
 
   #targetY = 0;
   #currentY = 0;
+  /** Pending frame, or 0. The loop runs only while there is motion to apply (spec 026). */
   #rafId = 0;
+  /** Touch fling velocity in px/frame, decayed by the same loop; 0 when there is none. */
+  #momentum = 0;
+  #reducedMotionQuery: MediaQueryList | null = null;
   #isRunning = false;
   #scrollElement: HTMLElement | null = null;
   /**
@@ -62,13 +71,20 @@ export class SmoothScrollService implements OnDestroy {
   // ─── Event handlers ────────────────────────────────────────────────────────
 
   readonly #onWheel = (e: WheelEvent): void => {
+    // Left to the browser: pinch-zoom (trackpads report it as ctrl+wheel), horizontal scrolling,
+    // a reduced-motion preference turned on after init(), and nested scrollable containers.
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || this.#reducedNow()) return;
     if (this.#isInsideScrollable(e.target as HTMLElement)) return;
     e.preventDefault();
-    this.#targetY = this.#clamp(this.#targetY + e.deltaY);
+    this.#momentum = 0;
+    this.#targetY = this.#clamp(this.#targetY + this.#wheelPixels(e));
+    this.#wake();
   };
 
   readonly #onTouchStart = (e: TouchEvent): void => {
     if (this.#isInsideScrollable(e.target as HTMLElement)) return;
+    // A new touch catches the page: the previous fling stops instead of carrying on underneath.
+    this.#momentum = 0;
     this.#isTouching = true;
     this.#touchVelocity = 0;
     this.#touchStartY = e.touches[0].clientY;
@@ -79,6 +95,7 @@ export class SmoothScrollService implements OnDestroy {
   readonly #onTouchMove = (e: TouchEvent): void => {
     if (!this.#isTouching) return;
     if (this.#isInsideScrollable(e.target as HTMLElement)) return;
+    if (this.#reducedNow()) return;
 
     // Prevent native scroll on the root element — we handle it ourselves
     e.preventDefault();
@@ -94,6 +111,7 @@ export class SmoothScrollService implements OnDestroy {
 
     this.#lastTouchY = currentY;
     this.#lastTouchTimestamp = e.timeStamp;
+    this.#wake();
   };
 
   readonly #onTouchEnd = (): void => {
@@ -120,6 +138,8 @@ export class SmoothScrollService implements OnDestroy {
     this.#targetY = current;
     this.#currentY = current;
     this.#lastAppliedY = current;
+    // A keyboard, focus or programmatic scroll takes over from a fling in progress.
+    this.#momentum = 0;
     // #tick no longer writes while idle, so keep the signal in step with native scrolling here.
     this.scrollY.set(current);
   };
@@ -165,6 +185,11 @@ export class SmoothScrollService implements OnDestroy {
     }
 
     this.#lerp = options.lerp ?? 0.1;
+    const view = this.#document.defaultView;
+    this.#reducedMotionQuery =
+      typeof view?.matchMedia === 'function'
+        ? view.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
     this.#scrollElement = options.element ?? this.#document.documentElement;
     this.#currentY = this.#scrollElement.scrollTop;
     this.#targetY = this.#currentY;
@@ -186,13 +211,17 @@ export class SmoothScrollService implements OnDestroy {
     this.#scrollEventTarget.addEventListener('scroll', this.#onNativeScroll, { passive: true });
 
     this.#isRunning = true;
-    this.#tick();
+    this.#wake();
   }
 
   destroy(): void {
     if (!isPlatformBrowser(this.#platformId)) return;
     this.#isRunning = false;
     cancelAnimationFrame(this.#rafId);
+    this.#rafId = 0;
+    this.#momentum = 0;
+    this.#isTouching = false;
+    this.#reducedMotionQuery = null;
 
     const el = this.#scrollElement;
     if (el) {
@@ -210,10 +239,13 @@ export class SmoothScrollService implements OnDestroy {
   /** Scroll programmatically to a Y position */
   scrollTo(y: number, instant = false): void {
     this.#targetY = this.#clamp(y);
+    this.#momentum = 0;
     if (instant) {
       this.#currentY = this.#targetY;
       this.#applyScroll(this.#currentY);
+      return;
     }
+    this.#wake();
   }
 
   ngOnDestroy(): void {
@@ -222,8 +254,24 @@ export class SmoothScrollService implements OnDestroy {
 
   // ─── Internal ──────────────────────────────────────────────────────────────
 
+  /** Schedules the loop if it is not already pending. */
+  #wake(): void {
+    if (!this.#isRunning || this.#rafId !== 0 || typeof requestAnimationFrame !== 'function') {
+      return;
+    }
+    this.#rafId = requestAnimationFrame(() => this.#tick());
+  }
+
   #tick(): void {
+    this.#rafId = 0;
     if (!this.#isRunning) return;
+
+    // Lenis-style momentum after a finger lift: the fling decays by a fixed friction per frame.
+    if (this.#momentum !== 0) {
+      this.#momentum *= MOMENTUM_FRICTION;
+      if (Math.abs(this.#momentum) < MOMENTUM_MIN_VELOCITY) this.#momentum = 0;
+      else this.#targetY = this.#clamp(this.#targetY + this.#momentum);
+    }
 
     // Only write while this service's own lerp is moving. Writing `scrollTop` while idle — even
     // the same value — cancels a native smooth scroll in progress (WebKit animates keyboard
@@ -238,27 +286,26 @@ export class SmoothScrollService implements OnDestroy {
       this.#applyScroll(this.#currentY);
     }
 
-    this.#rafId = requestAnimationFrame(() => this.#tick());
+    // At rest nothing is scheduled; wheel, touch and scrollTo() wake the loop again.
+    if (this.#currentY !== this.#targetY || this.#momentum !== 0) this.#wake();
   }
 
-  /**
-   * After finger lift, simulate Lenis-style momentum decay.
-   * Velocity decays by a friction factor each frame until negligible.
-   */
+  /** Starts the fling recorded by the last touchmove (px/ms → px per ~16 ms frame). */
   #applyMomentum(): void {
-    const FRICTION = 0.92; // higher = more glide; lower = stops faster
-    const MIN_VELOCITY = 0.05; // px/ms threshold to stop
+    this.#momentum = this.#touchVelocity * 16;
+    if (Math.abs(this.#momentum) < MOMENTUM_MIN_VELOCITY) this.#momentum = 0;
+    this.#wake();
+  }
 
-    let v = this.#touchVelocity * 16; // convert px/ms → px/frame (~16ms)
+  /** `deltaY` in pixels; Firefox reports mouse wheels in lines (deltaMode 1). */
+  #wheelPixels(e: WheelEvent): number {
+    if (e.deltaMode === 1) return e.deltaY * WHEEL_LINE_HEIGHT;
+    if (e.deltaMode === 2) return e.deltaY * (this.#scrollElement?.clientHeight ?? 0);
+    return e.deltaY;
+  }
 
-    const step = (): void => {
-      if (!this.#isRunning || Math.abs(v) < MIN_VELOCITY) return;
-      v *= FRICTION;
-      this.#targetY = this.#clamp(this.#targetY + v);
-      requestAnimationFrame(step);
-    };
-
-    requestAnimationFrame(step);
+  #reducedNow(): boolean {
+    return this.#reducedMotionQuery?.matches === true;
   }
 
   #applyScroll(y: number): void {
