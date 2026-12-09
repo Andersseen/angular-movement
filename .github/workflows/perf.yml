@@ -1,0 +1,112 @@
+name: Extended performance
+
+# Long-running lifecycle and performance evidence (spec 026). Too slow for every PR: a 30-minute
+# session and 1,000 mount/destroy cycles per engine. The bounded invariants that must never regress
+# run on every PR in ci.yml (`runtime-lifecycle`). Reports are uploaded as artifacts; timing and heap
+# numbers are recorded, not asserted (hosted runners are not reference hardware).
+
+on:
+  schedule:
+    - cron: '17 3 * * 1' # Mondays 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Length of the sustained session in minutes'
+        required: false
+        default: '30'
+      cycles:
+        description: 'Mount/destroy cycles per engine'
+        required: false
+        default: '1000'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  versions:
+    name: Resolve Playwright image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      playwright-image: ${{ steps.playwright.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: playwright
+        run: |
+          version=$(grep -A2 "'@playwright/test':" pnpm-lock.yaml | awk '/version:/ { sub(/\(.*/, "", $2); print $2; exit }')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::cannot read @playwright/test from pnpm-lock.yaml"; exit 1; }
+          echo "image=mcr.microsoft.com/playwright:v${version}-noble" >> "$GITHUB_OUTPUT"
+
+  lifecycle:
+    name: Lifecycle · ${{ matrix.browser }}
+    needs: versions
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.versions.outputs.playwright-image }}
+      options: --user 1001
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build library
+        run: pnpm exec ng build movement
+      - name: Measure
+        env:
+          BROWSER: ${{ matrix.browser }}
+          CYCLES: ${{ inputs.cycles || '1000' }}
+        run: |
+          case "$CYCLES" in ''|*[!0-9]*) echo "::error::cycles must be a number"; exit 1 ;; esac
+          scenarios=mount,hidden,scroll
+          [ "$BROWSER" = chromium ] && scenarios=dashboard,springs,mount,hidden,scroll
+          node scripts/perf/lifecycle.mjs --browser "$BROWSER" --scenarios "$scenarios" \
+            --cycles "$CYCLES" --assert --json "lifecycle-$BROWSER.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: lifecycle-${{ matrix.browser }}
+          path: lifecycle-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  session:
+    name: Sustained session (Chromium)
+    needs: versions
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.versions.outputs.playwright-image }}
+      options: --user 1001
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build library
+        run: pnpm exec ng build movement
+      - name: Run session
+        env:
+          MINUTES: ${{ inputs.minutes || '30' }}
+        run: |
+          case "$MINUTES" in ''|*[!0-9]*) echo "::error::minutes must be a number"; exit 1 ;; esac
+          node scripts/perf/lifecycle.mjs --scenarios session --minutes "$MINUTES" \
+            --sample-seconds 60 --assert --json session-chromium.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: session-chromium
+          path: session-chromium.json
+          if-no-files-found: ignore
+          retention-days: 30
