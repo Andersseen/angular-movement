@@ -16,12 +16,8 @@ echo "branch: $(git rev-parse --abbrev-ref HEAD)   last tag: $(git describe --ta
 echo "lib version: $(node -p "require('./projects/movement/package.json').version" 2>/dev/null || echo '?')"
 
 echo ""
-echo "=== STATE.md (header + in-progress + next up + gotchas) ==="
-awk '
-  /^\*\*Last updated/ , /^## What is DONE/ { if (!/^## What is DONE/) print }
-  /^## In progress/ , /^## Known gotchas/ { print }
-  /^## Known gotchas/ , /^## How to update/ { if (!/^## How to update/ && !/^## Known gotchas/) print }
-' docs/ai/STATE.md 2>/dev/null
+echo "=== STATE.md (everything above \"How to update\") ==="
+awk '/^## How to update/ { exit } { print }' docs/ai/STATE.md 2>/dev/null
 
 echo ""
 echo "=== OPEN SPECS ==="

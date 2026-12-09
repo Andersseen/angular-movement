@@ -1,0 +1,43 @@
+{
+  "dist": "main@3e97932:dist/movement",
+  "results": {
+    "chromium": {
+      "version": "159.0.8154.6",
+      "heading": "- heading \"Heading words\" [level=2]",
+      "paragraph": "- paragraph",
+      "span": "",
+      "words": "- paragraph",
+      "emoji": "- paragraph"
+    },
+    "firefox": {
+      "version": "159.0",
+      "heading": "- heading \"Heading words\" [level=2]",
+      "paragraph": "- paragraph",
+      "span": "",
+      "words": "- paragraph",
+      "emoji": "- paragraph"
+    },
+    "webkit": {
+      "version": "27.2",
+      "heading": "- heading \"Heading words\" [level=2]",
+      "paragraph": "- paragraph",
+      "span": "",
+      "words": "- paragraph",
+      "emoji": "- paragraph"
+    }
+  },
+  "failures": [
+    "chromium paragraph: text exposed 0× — \"- paragraph\"",
+    "chromium span: text exposed 0× — \"\"",
+    "chromium words: text exposed 0× — \"- paragraph\"",
+    "chromium emoji: text exposed 0× — \"- paragraph\"",
+    "firefox paragraph: text exposed 0× — \"- paragraph\"",
+    "firefox span: text exposed 0× — \"\"",
+    "firefox words: text exposed 0× — \"- paragraph\"",
+    "firefox emoji: text exposed 0× — \"- paragraph\"",
+    "webkit paragraph: text exposed 0× — \"- paragraph\"",
+    "webkit span: text exposed 0× — \"\"",
+    "webkit words: text exposed 0× — \"- paragraph\"",
+    "webkit emoji: text exposed 0× — \"- paragraph\""
+  ]
+}

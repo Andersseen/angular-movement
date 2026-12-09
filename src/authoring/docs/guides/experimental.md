@@ -32,4 +32,6 @@ Layout transitions need real DOM measurements across a re-render, so they are sh
 
 [[api:MoveSmoothScrollDirective]] and [[api:SmoothScrollService]] interpolate wheel and touch input on a scroll container. They change a basic browser behaviour, so they are opt-in and this site does not enable them globally. See the [smooth-scroll playground](/demos/smooth-scroll).
 
+What it leaves to the browser: keyboard scrolling (arrows, Page Up/Down, Home/End), focus and anchor scrolling, programmatic `scrollTo()`, pinch-zoom (ctrl+wheel), horizontal wheels and nested scrollable containers. It does not start when `prefers-reduced-motion: reduce` is set, and hands wheel and touch back to native scrolling if that preference is turned on later. It runs frames only while it is moving and removes every listener on `destroy()`. Interpolation is per frame, so it is quicker on high-refresh displays. It has not been tested on physical touch devices. Prefer native scrolling (with `scroll-behavior: smooth` for in-page links) unless you need the interpolated feel.
+
 **Related:** [drag](/demos/drag) · [layout](/demos/layout) · [target](/demos/target) · [smooth scroll](/demos/smooth-scroll)

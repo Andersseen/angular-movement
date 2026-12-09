@@ -1,0 +1,30 @@
+{
+  "dist": "dist/movement",
+  "results": {
+    "chromium": {
+      "version": "159.0.8154.6",
+      "heading": "- heading \"Heading words\" [level=2]",
+      "paragraph": "- paragraph: Paragraph words",
+      "span": "- text: Inline words",
+      "words": "- paragraph: Split by words",
+      "emoji": "- paragraph: Family 👨‍👩‍👧 ok"
+    },
+    "firefox": {
+      "version": "159.0",
+      "heading": "- heading \"Heading words\" [level=2]",
+      "paragraph": "- paragraph: Paragraph words",
+      "span": "- text: Inline words",
+      "words": "- paragraph: Split by words",
+      "emoji": "- paragraph: Family 👨‍👩‍👧 ok"
+    },
+    "webkit": {
+      "version": "27.2",
+      "heading": "- heading \"Heading words\" [level=2]",
+      "paragraph": "- paragraph: Paragraph words",
+      "span": "- text: Inline words",
+      "words": "- paragraph: Split by words",
+      "emoji": "- paragraph: Family 👨‍👩‍👧 ok"
+    }
+  },
+  "failures": []
+}

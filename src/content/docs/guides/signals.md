@@ -44,7 +44,7 @@ export class Meter {
 
 ::playground[signals]
 
-Drag the progress control: the position is derived directly from the signal, and the spring follows it. Under reduced motion the spring jumps straight to its target. [`moveSpringValue`](/docs/reference/move-spring-value) creates an effect, so call it from an injection context (a field initialiser or constructor) or pass `injector` explicitly.
+Drag the progress control: the position is derived directly from the signal, and the spring follows it. Under reduced motion — including a preference turned on while the spring is moving — and with `provideMovement({ disabled: true })` the spring jumps straight to its target. A spring only schedules frames while it is moving; in a background tab it pauses and continues from where it was, it does not jump. A `NaN` or infinite source value is ignored (the spring holds its last finite value), and invalid coefficients fall back to the defaults with a development warning. Stiff or light springs are integrated in smaller steps, so they settle instead of diverging (the release after 1.7.0). [`moveSpringValue`](/docs/reference/move-spring-value) creates an effect, so call it from an injection context (a field initialiser or constructor) or pass `injector` explicitly.
 
 [Open the full signals playground](/demos/values).
 

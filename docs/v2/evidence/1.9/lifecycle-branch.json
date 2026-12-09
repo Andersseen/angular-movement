@@ -1,0 +1,448 @@
+{
+  "harness": "scripts/perf/lifecycle.mjs",
+  "date": "2026-12-09T15:56:22.861Z",
+  "environment": {
+    "os": "darwin 27.2.0 arm64",
+    "cpu": "Apple M4",
+    "cores": 10,
+    "memoryGB": 16,
+    "node": "v22.23.1",
+    "browser": "chromium 159.0.8154.6",
+    "headless": true,
+    "angular": "22.3.2",
+    "library": "1.7.0 (dist/movement)",
+    "viewport": "1280x800"
+  },
+  "scenarios": {
+    "dashboard": [
+      {
+        "tiles": 1,
+        "frameIntervalsMs": {
+          "frames": 240,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 16.8,
+          "over50ms": 0
+        },
+        "idleFramesIn2s": 0,
+        "finite": true,
+        "afterDestroy": {
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 7618332,
+          "nodes": 13,
+          "jsEventListeners": 14,
+          "layoutCount": 275,
+          "recalcStyleCount": 274,
+          "scriptDurationS": 0.073044,
+          "taskDurationS": 0.251727
+        }
+      },
+      {
+        "tiles": 10,
+        "frameIntervalsMs": {
+          "frames": 240,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 16.8,
+          "over50ms": 0
+        },
+        "idleFramesIn2s": 0,
+        "finite": true,
+        "afterDestroy": {
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 7866644,
+          "nodes": 31,
+          "jsEventListeners": 14,
+          "layoutCount": 552,
+          "recalcStyleCount": 550,
+          "scriptDurationS": 0.147757,
+          "taskDurationS": 0.502303
+        }
+      },
+      {
+        "tiles": 50,
+        "frameIntervalsMs": {
+          "frames": 240,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 16.8,
+          "over50ms": 0
+        },
+        "idleFramesIn2s": 0,
+        "finite": true,
+        "afterDestroy": {
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 7939312,
+          "nodes": 111,
+          "jsEventListeners": 14,
+          "layoutCount": 829,
+          "recalcStyleCount": 826,
+          "scriptDurationS": 0.281017,
+          "taskDurationS": 0.970604
+        }
+      },
+      {
+        "tiles": 100,
+        "frameIntervalsMs": {
+          "frames": 240,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 16.8,
+          "over50ms": 0
+        },
+        "idleFramesIn2s": 0,
+        "finite": true,
+        "afterDestroy": {
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 8082772,
+          "nodes": 211,
+          "jsEventListeners": 14,
+          "layoutCount": 1106,
+          "recalcStyleCount": 1102,
+          "scriptDurationS": 0.46858,
+          "taskDurationS": 1.67325
+        }
+      }
+    ],
+    "springs": [
+      {
+        "springs": 1,
+        "runs": 5,
+        "median": {
+          "springs": 1,
+          "retargetSetupMs": 0.1,
+          "frameIntervalsMs": {
+            "frames": 90,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8,
+            "over50ms": 0
+          },
+          "longTasks": 0,
+          "scriptSeconds": 0.0085,
+          "layouts": 52,
+          "styleRecalcs": 52
+        }
+      },
+      {
+        "springs": 10,
+        "runs": 5,
+        "median": {
+          "springs": 10,
+          "retargetSetupMs": 0.1,
+          "frameIntervalsMs": {
+            "frames": 90,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 16.8,
+            "over50ms": 0
+          },
+          "longTasks": 0,
+          "scriptSeconds": 0.0145,
+          "layouts": 52,
+          "styleRecalcs": 52
+        }
+      },
+      {
+        "springs": 50,
+        "runs": 5,
+        "median": {
+          "springs": 50,
+          "retargetSetupMs": 0.3,
+          "frameIntervalsMs": {
+            "frames": 91,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8,
+            "over50ms": 0
+          },
+          "longTasks": 0,
+          "scriptSeconds": 0.017,
+          "layouts": 52,
+          "styleRecalcs": 52
+        }
+      },
+      {
+        "springs": 100,
+        "runs": 5,
+        "median": {
+          "springs": 100,
+          "retargetSetupMs": 0.5,
+          "frameIntervalsMs": {
+            "frames": 90,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 16.8,
+            "over50ms": 0
+          },
+          "longTasks": 0,
+          "scriptSeconds": 0.0406,
+          "layouts": 52,
+          "styleRecalcs": 52
+        }
+      },
+      {
+        "springs": 300,
+        "runs": 5,
+        "median": {
+          "springs": 300,
+          "retargetSetupMs": 0.5,
+          "frameIntervalsMs": {
+            "frames": 90,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8,
+            "over50ms": 0
+          },
+          "longTasks": 0,
+          "scriptSeconds": 0.0593,
+          "layouts": 52,
+          "styleRecalcs": 52
+        }
+      }
+    ],
+    "mount": {
+      "cycles": 1000,
+      "durationS": 18.021,
+      "samples": [
+        {
+          "cycle": 0,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 8666348,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 2407,
+          "recalcStyleCount": 2402,
+          "scriptDurationS": 1.159623,
+          "taskDurationS": 4.441703
+        },
+        {
+          "cycle": 100,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 9905144,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 2592,
+          "recalcStyleCount": 2612,
+          "scriptDurationS": 1.185768,
+          "taskDurationS": 4.79458
+        },
+        {
+          "cycle": 200,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 9945424,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 2777,
+          "recalcStyleCount": 2827,
+          "scriptDurationS": 1.210904,
+          "taskDurationS": 5.137722
+        },
+        {
+          "cycle": 300,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10002916,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 2962,
+          "recalcStyleCount": 3045,
+          "scriptDurationS": 1.23062,
+          "taskDurationS": 5.419273
+        },
+        {
+          "cycle": 400,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10031156,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 3147,
+          "recalcStyleCount": 3265,
+          "scriptDurationS": 1.253748,
+          "taskDurationS": 5.739555
+        },
+        {
+          "cycle": 500,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10134948,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 3332,
+          "recalcStyleCount": 3483,
+          "scriptDurationS": 1.274204,
+          "taskDurationS": 6.037187
+        },
+        {
+          "cycle": 600,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10164112,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 3517,
+          "recalcStyleCount": 3699,
+          "scriptDurationS": 1.295378,
+          "taskDurationS": 6.332693
+        },
+        {
+          "cycle": 700,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10185520,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 3702,
+          "recalcStyleCount": 3919,
+          "scriptDurationS": 1.317138,
+          "taskDurationS": 6.650167
+        },
+        {
+          "cycle": 800,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10181452,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 3887,
+          "recalcStyleCount": 4139,
+          "scriptDurationS": 1.339593,
+          "taskDurationS": 6.971227
+        },
+        {
+          "cycle": 900,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10201348,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 4072,
+          "recalcStyleCount": 4355,
+          "scriptDurationS": 1.362138,
+          "taskDurationS": 7.290839
+        },
+        {
+          "cycle": 1000,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10191940,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 4257,
+          "recalcStyleCount": 4571,
+          "scriptDurationS": 1.38431,
+          "taskDurationS": 7.604435
+        }
+      ]
+    },
+    "hidden": {
+      "method": "In-page RAF suspension for 3 s (frames held, delivered on resume with real timestamps); source retargeted 100 → 40 while suspended. Playwright keeps pages visible, so a real visibilitychange is not exercised here.",
+      "valueAtSuspend": 70.279,
+      "valueOnResume": 70.279,
+      "firstFrameAfterResume": 72.732,
+      "framesToSettle": 48,
+      "settledAt": 40,
+      "finite": true,
+      "libraryFramesIn1sAfterSettle": 0
+    },
+    "scroll": {
+      "nativeWheel600": 600,
+      "smoothIdleFramesIn2s": 0,
+      "smoothSettleMsFor600px": 1365.2,
+      "framesIn1sAfterSettle": 0,
+      "wheelDefaultPrevented": {
+        "vertical": true,
+        "ctrlZoom": false,
+        "horizontal": false,
+        "lineMode": true
+      },
+      "keyboard": {
+        "afterPageDown": 760,
+        "afterEnd": 5200
+      },
+      "afterFocusFarLink": 4109,
+      "afterProgrammaticScrollTo1234": 1234,
+      "nativeWheelAfterDestroy": 500,
+      "framesAfterDestroy": 0
+    }
+  },
+  "consoleErrors": [],
+  "failures": ["mount: 1 observed targets left"]
+}

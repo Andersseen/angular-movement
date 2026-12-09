@@ -16,7 +16,7 @@ Desktop: intercepts wheel events → lerp interpolation → synthetic scrollTop.
 Mobile:  listens to native touch scroll → lerp interpolation → synthetic scrollTop.
          Native scroll is prevented during touch to avoid the vibration conflict.
 
-The `scrollY` signal is updated on every RAF tick and can be consumed by
+The `scrollY` signal is updated on every frame the service scrolls (and on native scrolls), and can be consumed by
 `MoveScrollDirective` (or any other consumer) to react to smooth scroll position
 without relying on the native `scroll` event (which is NOT fired during smooth scroll).
 

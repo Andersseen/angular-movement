@@ -1,5 +1,42 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Springs no longer diverge. `moveSpringValue()` and `moveSpring` (precomputed keyframes) took one
+  explicit integration step per frame, so a stiff or light spring — e.g.
+  `{ stiffness: 500, damping: 30, mass: 0.2 }` — grew without bound at 60 fps and reached `NaN` when
+  frames were throttled; the precomputed path produced up to ten seconds of keyframes flickering
+  between the start and end values. Both paths now sub-step when one step would be unstable.
+  Well-conditioned springs (the defaults included) take exactly the same steps as before. _(patch)_
+- `moveSpringValue()` no longer runs frames forever on a `NaN`/`Infinity` source: it holds its last
+  finite value and resumes when the source is finite again. A non-finite starting value jumps to the
+  first finite target. Invalid `stiffness`/`mass` (≤ 0 or non-finite) and `damping` (< 0 or
+  non-finite) fall back to the defaults with a development warning instead of producing `NaN`;
+  `precision`/`restSpeed` below `1e-6` are raised to it so a value always comes to rest. _(patch)_
+- `moveSpringValue()` honours `provideMovement({ disabled: true })` — documented as turning every
+  animation into an instant jump — and a reduced-motion preference turned on while a spring is moving
+  (it lands on the target on the next frame). _(patch)_
+- `moveText` on a generic host (`<p>`, `<span>`, `<div>`) hid its text from assistive technology:
+  the glyphs are `aria-hidden` and the replacement `aria-label` is not allowed on those roles. In
+  Chromium, Firefox and WebKit the accessibility tree showed an empty paragraph. Such hosts now keep
+  a visually hidden copy of the text; headings, buttons, links and elements with a nameable `role`
+  keep `aria-label`. An author's own `aria-label` is no longer overwritten or removed. _(patch)_
+- `<h2 moveText>` (bare attribute) now type-checks under `strictTemplates` and means `fade-up`. _(patch)_
+- **Experimental** `SmoothScrollService` / `moveSmoothScroll`: no longer schedules a frame every
+  ~16 ms while idle (it now runs only while there is motion); leaves pinch-zoom (ctrl+wheel) and
+  horizontal wheels to the browser; converts line- and page-mode wheel deltas (Firefox mouse wheels)
+  to pixels; a new touch, a keyboard/programmatic scroll or another wheel stops a fling instead of
+  stacking momentum loops; and wheel/touch go back to native scrolling when reduced motion is turned
+  on after `init()`. _(patch)_
+
+### Release tooling
+
+- The release workflow rejects an open Release PR whose version is not above the released one (the
+  duplicate left behind when a Release PR is merged while an earlier push's release-please is still
+  running, as with #132), before writing any release metadata.
+
 ## [1.7.0] - 2026-12-05
 
 **Full changelog:** [v1.6.1...v1.7.0](https://github.com/Andersseen/angular-movement/compare/v1.6.1...v1.7.0)
@@ -45,14 +82,13 @@
 
 #### Features
 
-* **movement:** add experimental scoped motion orchestration ([2d5d016](https://github.com/Andersseen/angular-movement/commit/2d5d0167e628277d1edb75bd6c09a9dacb213c1b))
-* **movement:** scoped motion orchestration and composition ([3a20c96](https://github.com/Andersseen/angular-movement/commit/3a20c96a17baa84092f4ba3e9ba83a2f3da83bc2))
-
+- **movement:** add experimental scoped motion orchestration ([2d5d016](https://github.com/Andersseen/angular-movement/commit/2d5d0167e628277d1edb75bd6c09a9dacb213c1b))
+- **movement:** scoped motion orchestration and composition ([3a20c96](https://github.com/Andersseen/angular-movement/commit/3a20c96a17baa84092f4ba3e9ba83a2f3da83bc2))
 
 #### Bug Fixes
 
-* **movement:** 1.7 production reliability and release integrity ([3baf7ec](https://github.com/Andersseen/angular-movement/commit/3baf7ec34b7b86cfb093228a13bfff731214ac52))
-* **movement:** keep transform units and split text by grapheme cluster ([7a8fa77](https://github.com/Andersseen/angular-movement/commit/7a8fa77cddf87550bba2104d52a114857c3097d0))
+- **movement:** 1.7 production reliability and release integrity ([3baf7ec](https://github.com/Andersseen/angular-movement/commit/3baf7ec34b7b86cfb093228a13bfff731214ac52))
+- **movement:** keep transform units and split text by grapheme cluster ([7a8fa77](https://github.com/Andersseen/angular-movement/commit/7a8fa77cddf87550bba2104d52a114857c3097d0))
 
 ## [1.6.0] - 2026-11-16
 

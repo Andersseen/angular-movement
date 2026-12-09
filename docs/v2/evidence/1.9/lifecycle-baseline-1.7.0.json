@@ -1,0 +1,454 @@
+{
+  "harness": "scripts/perf/lifecycle.mjs",
+  "date": "2026-12-09T15:58:06.598Z",
+  "environment": {
+    "os": "darwin 27.2.0 arm64",
+    "cpu": "Apple M4",
+    "cores": 10,
+    "memoryGB": 16,
+    "node": "v22.23.1",
+    "browser": "chromium 159.0.8154.6",
+    "headless": true,
+    "angular": "22.3.2",
+    "library": "1.7.0 (main@3e97932:dist/movement)",
+    "viewport": "1280x800"
+  },
+  "scenarios": {
+    "dashboard": [
+      {
+        "tiles": 1,
+        "frameIntervalsMs": {
+          "frames": 240,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 16.8,
+          "over50ms": 0
+        },
+        "idleFramesIn2s": 0,
+        "finite": true,
+        "afterDestroy": {
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 7607044,
+          "nodes": 13,
+          "jsEventListeners": 14,
+          "layoutCount": 275,
+          "recalcStyleCount": 274,
+          "scriptDurationS": 0.065629,
+          "taskDurationS": 0.234601
+        }
+      },
+      {
+        "tiles": 10,
+        "frameIntervalsMs": {
+          "frames": 240,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 16.8,
+          "over50ms": 0
+        },
+        "idleFramesIn2s": 0,
+        "finite": true,
+        "afterDestroy": {
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 7852084,
+          "nodes": 31,
+          "jsEventListeners": 14,
+          "layoutCount": 552,
+          "recalcStyleCount": 550,
+          "scriptDurationS": 0.144895,
+          "taskDurationS": 0.515529
+        }
+      },
+      {
+        "tiles": 50,
+        "frameIntervalsMs": {
+          "frames": 240,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 16.8,
+          "over50ms": 0
+        },
+        "idleFramesIn2s": 0,
+        "finite": true,
+        "afterDestroy": {
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 7926576,
+          "nodes": 111,
+          "jsEventListeners": 14,
+          "layoutCount": 829,
+          "recalcStyleCount": 826,
+          "scriptDurationS": 0.283391,
+          "taskDurationS": 0.976502
+        }
+      },
+      {
+        "tiles": 100,
+        "frameIntervalsMs": {
+          "frames": 240,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 16.8,
+          "over50ms": 0
+        },
+        "idleFramesIn2s": 0,
+        "finite": true,
+        "afterDestroy": {
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 8064916,
+          "nodes": 211,
+          "jsEventListeners": 14,
+          "layoutCount": 1106,
+          "recalcStyleCount": 1102,
+          "scriptDurationS": 0.478753,
+          "taskDurationS": 1.659735
+        }
+      }
+    ],
+    "springs": [
+      {
+        "springs": 1,
+        "runs": 5,
+        "median": {
+          "springs": 1,
+          "retargetSetupMs": 0,
+          "frameIntervalsMs": {
+            "frames": 91,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 16.8,
+            "over50ms": 0
+          },
+          "longTasks": 0,
+          "scriptSeconds": 0.0104,
+          "layouts": 51,
+          "styleRecalcs": 51
+        }
+      },
+      {
+        "springs": 10,
+        "runs": 5,
+        "median": {
+          "springs": 10,
+          "retargetSetupMs": 0.1,
+          "frameIntervalsMs": {
+            "frames": 90,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8,
+            "over50ms": 0
+          },
+          "longTasks": 0,
+          "scriptSeconds": 0.0113,
+          "layouts": 52,
+          "styleRecalcs": 52
+        }
+      },
+      {
+        "springs": 50,
+        "runs": 5,
+        "median": {
+          "springs": 50,
+          "retargetSetupMs": 0.3,
+          "frameIntervalsMs": {
+            "frames": 90,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8,
+            "over50ms": 0
+          },
+          "longTasks": 0,
+          "scriptSeconds": 0.0198,
+          "layouts": 52,
+          "styleRecalcs": 52
+        }
+      },
+      {
+        "springs": 100,
+        "runs": 5,
+        "median": {
+          "springs": 100,
+          "retargetSetupMs": 0.3,
+          "frameIntervalsMs": {
+            "frames": 90,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8,
+            "over50ms": 0
+          },
+          "longTasks": 0,
+          "scriptSeconds": 0.0248,
+          "layouts": 52,
+          "styleRecalcs": 52
+        }
+      },
+      {
+        "springs": 300,
+        "runs": 5,
+        "median": {
+          "springs": 300,
+          "retargetSetupMs": 0.5,
+          "frameIntervalsMs": {
+            "frames": 90,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8,
+            "over50ms": 0
+          },
+          "longTasks": 0,
+          "scriptSeconds": 0.0562,
+          "layouts": 52,
+          "styleRecalcs": 52
+        }
+      }
+    ],
+    "mount": {
+      "cycles": 1000,
+      "durationS": 18.029,
+      "samples": [
+        {
+          "cycle": 0,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 8650556,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 2407,
+          "recalcStyleCount": 2402,
+          "scriptDurationS": 1.037188,
+          "taskDurationS": 3.966581
+        },
+        {
+          "cycle": 100,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 9883116,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 2592,
+          "recalcStyleCount": 2616,
+          "scriptDurationS": 1.062966,
+          "taskDurationS": 4.328909
+        },
+        {
+          "cycle": 200,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 9924592,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 2777,
+          "recalcStyleCount": 2834,
+          "scriptDurationS": 1.084746,
+          "taskDurationS": 4.64055
+        },
+        {
+          "cycle": 300,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 9982972,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 2962,
+          "recalcStyleCount": 3052,
+          "scriptDurationS": 1.106583,
+          "taskDurationS": 4.947595
+        },
+        {
+          "cycle": 400,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10012328,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 3147,
+          "recalcStyleCount": 3264,
+          "scriptDurationS": 1.128561,
+          "taskDurationS": 5.248217
+        },
+        {
+          "cycle": 500,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10116300,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 3332,
+          "recalcStyleCount": 3481,
+          "scriptDurationS": 1.151639,
+          "taskDurationS": 5.559758
+        },
+        {
+          "cycle": 600,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10145796,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 3517,
+          "recalcStyleCount": 3697,
+          "scriptDurationS": 1.172479,
+          "taskDurationS": 5.837312
+        },
+        {
+          "cycle": 700,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10166856,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 3702,
+          "recalcStyleCount": 3918,
+          "scriptDurationS": 1.194186,
+          "taskDurationS": 6.136766
+        },
+        {
+          "cycle": 800,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10161972,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 3887,
+          "recalcStyleCount": 4138,
+          "scriptDurationS": 1.216987,
+          "taskDurationS": 6.452496
+        },
+        {
+          "cycle": 900,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10181676,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 4072,
+          "recalcStyleCount": 4352,
+          "scriptDurationS": 1.23974,
+          "taskDurationS": 6.759644
+        },
+        {
+          "cycle": 1000,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "animations": 0,
+          "domElements": 5,
+          "heapUsedBytes": 10173780,
+          "nodes": 611,
+          "jsEventListeners": 14,
+          "layoutCount": 4257,
+          "recalcStyleCount": 4567,
+          "scriptDurationS": 1.261911,
+          "taskDurationS": 7.072235
+        }
+      ]
+    },
+    "hidden": {
+      "method": "In-page RAF suspension for 3 s (frames held, delivered on resume with real timestamps); source retargeted 100 → 40 while suspended. Playwright keeps pages visible, so a real visibilitychange is not exercised here.",
+      "valueAtSuspend": 70.203,
+      "valueOnResume": 70.203,
+      "firstFrameAfterResume": 72.668,
+      "framesToSettle": 48,
+      "settledAt": 40,
+      "finite": true,
+      "libraryFramesIn1sAfterSettle": 0
+    },
+    "scroll": {
+      "nativeWheel600": 600,
+      "smoothIdleFramesIn2s": 120,
+      "smoothSettleMsFor600px": null,
+      "framesIn1sAfterSettle": 60,
+      "wheelDefaultPrevented": {
+        "vertical": true,
+        "ctrlZoom": true,
+        "horizontal": true,
+        "lineMode": true
+      },
+      "keyboard": {
+        "afterPageDown": 760,
+        "afterEnd": 5200
+      },
+      "afterFocusFarLink": 4109,
+      "afterProgrammaticScrollTo1234": 1234,
+      "nativeWheelAfterDestroy": 500,
+      "framesAfterDestroy": 0
+    }
+  },
+  "consoleErrors": [],
+  "failures": [
+    "mount: 1 observed targets left",
+    "scroll: 120 frames in 2 s idle",
+    "scroll: 60 frames after settling",
+    "scroll: ctrl+wheel (pinch zoom) was prevented",
+    "scroll: horizontal wheel was prevented"
+  ]
+}

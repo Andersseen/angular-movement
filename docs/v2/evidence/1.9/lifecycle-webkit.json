@@ -1,0 +1,166 @@
+{
+  "harness": "scripts/perf/lifecycle.mjs",
+  "date": "2026-12-09T19:50:47.030Z",
+  "environment": {
+    "os": "darwin 27.2.0 arm64",
+    "cpu": "Apple M4",
+    "cores": 10,
+    "memoryGB": 16,
+    "node": "v22.23.1",
+    "browser": "webkit 27.2",
+    "headless": true,
+    "angular": "22.3.2",
+    "library": "1.7.0 (dist/movement)",
+    "viewport": "1280x800"
+  },
+  "scenarios": {
+    "mount": {
+      "cycles": 1000,
+      "durationS": 12.406,
+      "samples": [
+        {
+          "cycle": 0,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "observers": ["MutationObserver:#document"],
+          "animations": 0,
+          "domElements": 5
+        },
+        {
+          "cycle": 100,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "observers": ["MutationObserver:#document"],
+          "animations": 0,
+          "domElements": 5
+        },
+        {
+          "cycle": 200,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "observers": ["MutationObserver:#document"],
+          "animations": 0,
+          "domElements": 5
+        },
+        {
+          "cycle": 300,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "observers": ["MutationObserver:#document"],
+          "animations": 0,
+          "domElements": 5
+        },
+        {
+          "cycle": 400,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "observers": ["MutationObserver:#document"],
+          "animations": 0,
+          "domElements": 5
+        },
+        {
+          "cycle": 500,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "observers": ["MutationObserver:#document"],
+          "animations": 0,
+          "domElements": 5
+        },
+        {
+          "cycle": 600,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "observers": ["MutationObserver:#document"],
+          "animations": 0,
+          "domElements": 5
+        },
+        {
+          "cycle": 700,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "observers": ["MutationObserver:#document"],
+          "animations": 0,
+          "domElements": 5
+        },
+        {
+          "cycle": 800,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "observers": ["MutationObserver:#document"],
+          "animations": 0,
+          "domElements": 5
+        },
+        {
+          "cycle": 900,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "observers": ["MutationObserver:#document"],
+          "animations": 0,
+          "domElements": 5
+        },
+        {
+          "cycle": 1000,
+          "rafPending": 0,
+          "timeouts": 0,
+          "intervals": 0,
+          "observedTargets": 1,
+          "observers": ["MutationObserver:#document"],
+          "animations": 0,
+          "domElements": 5
+        }
+      ]
+    },
+    "hidden": {
+      "method": "In-page RAF suspension for 3 s (frames held, delivered on resume with real timestamps); source retargeted 100 → 40 while suspended. Playwright keeps pages visible, so a real visibilitychange is not exercised here.",
+      "valueAtSuspend": 71.404,
+      "valueOnResume": 71.404,
+      "firstFrameAfterResume": 73.633,
+      "framesToSettle": 81,
+      "settledAt": 40,
+      "finite": true,
+      "libraryFramesIn1sAfterSettle": 0
+    },
+    "scroll": {
+      "nativeWheel600": 600,
+      "smoothIdleFramesIn2s": 0,
+      "smoothSettleMsFor600px": 824,
+      "framesIn1sAfterSettle": 0,
+      "wheelDefaultPrevented": {
+        "vertical": true,
+        "ctrlZoom": false,
+        "horizontal": false,
+        "lineMode": true
+      },
+      "keyboard": {
+        "afterPageDown": 760,
+        "afterEnd": 5200
+      },
+      "afterFocusFarLink": 4109,
+      "afterProgrammaticScrollTo1234": 1234,
+      "nativeWheelAfterDestroy": 500,
+      "framesAfterDestroy": 0
+    }
+  },
+  "consoleErrors": [],
+  "failures": []
+}
