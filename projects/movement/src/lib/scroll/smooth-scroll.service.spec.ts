@@ -278,11 +278,10 @@ describe('SmoothScrollService', () => {
     el.dispatchEvent(touchEvent('touchstart', 500, 0));
     el.dispatchEvent(touchEvent('touchmove', 400, 16));
 
-    const scheduledBeforeLift = rafCallbacks.length;
     el.dispatchEvent(touchEvent('touchend', 400, 32));
 
-    // touchend schedules a momentum step in addition to the running tick loop.
-    expect(rafCallbacks.length).toBeGreaterThan(scheduledBeforeLift);
+    // Momentum is decayed by the one loop (spec 026): never more than one pending frame.
+    expect(rafCallbacks.length).toBe(1);
 
     const beforeMomentum = el.scrollTop;
     // Drain a few momentum + tick frames.
@@ -428,6 +427,145 @@ describe('SmoothScrollService', () => {
     }
 
     expect(el.scrollTop).toBe(100);
+  });
+
+  // ─── Spec 026: lifecycle and native input ────────────────────────────────────
+
+  const drain = (frames: number) => {
+    let ran = 0;
+    for (let i = 0; i < frames && rafCallbacks.length > 0; i += 1) {
+      rafCallbacks.splice(0).forEach((callback) => callback(16));
+      ran += 1;
+    }
+    return ran;
+  };
+
+  it('schedules no frames while idle and wakes on input', () => {
+    const el = makeTrackedScrollEl();
+    service.init({ element: el, lerp: 0.5 });
+    drain(1);
+    expect(rafCallbacks.length).toBe(0);
+
+    el.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 100 }));
+    expect(rafCallbacks.length).toBe(1);
+    const frames = drain(500);
+    expect(frames).toBeLessThan(500);
+    expect(el.scrollTop).toBe(100);
+    expect(rafCallbacks.length).toBe(0);
+
+    service.scrollTo(300);
+    expect(rafCallbacks.length).toBe(1);
+    drain(500);
+    expect(el.scrollTop).toBe(300);
+    expect(rafCallbacks.length).toBe(0);
+  });
+
+  it('leaves pinch-zoom (ctrl+wheel) and horizontal wheels to the browser', () => {
+    const el = makeTrackedScrollEl();
+    service.init({ element: el });
+    const zoom = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      deltaY: 30,
+      ctrlKey: true,
+    });
+    const sideways = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      deltaX: 80,
+      deltaY: 5,
+    });
+    el.dispatchEvent(zoom);
+    el.dispatchEvent(sideways);
+    expect(zoom.defaultPrevented).toBe(false);
+    expect(sideways.defaultPrevented).toBe(false);
+    drain(100);
+    expect(el.scrollTop).toBe(0);
+  });
+
+  it('converts line- and page-mode wheel deltas to pixels', () => {
+    const el = makeTrackedScrollEl(4000, 800);
+    service.init({ element: el, lerp: 1 });
+    el.dispatchEvent(
+      new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 3, deltaMode: 1 }),
+    );
+    drain(5);
+    expect(el.scrollTop).toBe(48);
+    el.dispatchEvent(
+      new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 1, deltaMode: 2 }),
+    );
+    drain(5);
+    expect(el.scrollTop).toBe(848);
+  });
+
+  it('stops a fling when a new touch begins', () => {
+    const el = makeTrackedScrollEl(10000, 800);
+    service.init({ element: el, lerp: 1 });
+    el.dispatchEvent(touchEvent('touchstart', 500, 0));
+    el.dispatchEvent(touchEvent('touchmove', 300, 16));
+    el.dispatchEvent(touchEvent('touchend', 300, 32));
+    drain(3);
+    el.dispatchEvent(touchEvent('touchstart', 300, 80));
+    const caught = el.scrollTop;
+    drain(50);
+    expect(el.scrollTop).toBe(caught);
+    expect(rafCallbacks.length).toBe(0);
+  });
+
+  it('does not stack momentum loops across repeated flings', () => {
+    const el = makeTrackedScrollEl(100000, 800);
+    service.init({ element: el, lerp: 1 });
+    for (let i = 0; i < 5; i += 1) {
+      el.dispatchEvent(touchEvent('touchstart', 500, i * 100));
+      el.dispatchEvent(touchEvent('touchmove', 400, i * 100 + 16));
+      el.dispatchEvent(touchEvent('touchend', 400, i * 100 + 32));
+      expect(rafCallbacks.length).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('a native scroll cancels a fling in progress', () => {
+    const el = makeTrackedScrollEl(10000, 800);
+    service.init({ element: el, lerp: 1 });
+    el.dispatchEvent(touchEvent('touchstart', 500, 0));
+    el.dispatchEvent(touchEvent('touchmove', 300, 16));
+    el.dispatchEvent(touchEvent('touchend', 300, 32));
+    drain(2);
+    el.scrollTop = 5000;
+    el.dispatchEvent(new Event('scroll'));
+    drain(100);
+    expect(el.scrollTop).toBe(5000);
+  });
+
+  it('hands wheel and touch back to the browser when reduced motion turns on after init', () => {
+    const query = { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue(query));
+    const el = makeTrackedScrollEl();
+    service.init({ element: el });
+    query.matches = true;
+
+    const wheel = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 100 });
+    el.dispatchEvent(wheel);
+    el.dispatchEvent(touchEvent('touchstart', 500, 0));
+    const move = touchEvent('touchmove', 300, 16);
+    el.dispatchEvent(move);
+    expect(wheel.defaultPrevented).toBe(false);
+    expect(move.defaultPrevented).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it('can be re-initialised after destroy with no frame or listener left from before', () => {
+    const el = makeTrackedScrollEl();
+    const add = vi.spyOn(el, 'addEventListener');
+    const remove = vi.spyOn(el, 'removeEventListener');
+    for (let i = 0; i < 20; i += 1) {
+      service.init({ element: el, lerp: 0.5 });
+      el.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 50 }));
+      service.destroy();
+    }
+    expect(add.mock.calls.length).toBe(remove.mock.calls.length);
+    const before = el.scrollTop;
+    rafCallbacks.splice(0).forEach((callback) => callback(16));
+    expect(el.scrollTop).toBe(before);
   });
 
   it('does not init on server (non-browser platform)', () => {

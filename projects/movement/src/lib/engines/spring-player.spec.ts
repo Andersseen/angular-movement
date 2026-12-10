@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import { SpringPlayer } from './spring-player';
+import { MoveSpring } from '../presets/presets.types';
 
 function createAnimationMock(): Animation {
   const listeners = new Map<string, EventListener>();
@@ -84,4 +85,62 @@ describe('SpringPlayer', () => {
     expect(animate).not.toHaveBeenCalled();
     expect(onDone).toHaveBeenCalledOnce();
   });
+});
+
+// Spec 026: a stiff or light spring diverged in the fixed 60 fps simulation, producing up to 600
+// keyframes that flicker between the clamped endpoints before the final snap.
+describe('SpringPlayer stability (spec 026)', () => {
+  function keyframesFor(config: MoveSpring): Keyframe[] {
+    const host = document.createElement('div');
+    const animate = vi.fn(() => createAnimationMock());
+    Object.defineProperty(host, 'animate', { value: animate });
+    new SpringPlayer(host, { opacity: [0, 1] }, config, 0, 1);
+    return (animate.mock.calls[0] as unknown as [Keyframe[]])[0];
+  }
+
+  it.each([
+    { stiffness: 500, damping: 30, mass: 0.2 },
+    { stiffness: 300, damping: 60, mass: 0.5 },
+    { stiffness: 5000, damping: 200, mass: 1 },
+  ])('settles %o without flickering between endpoints', (config) => {
+    const opacities = keyframesFor(config).map((frame) => Number(frame['opacity']));
+    expect(opacities.every(Number.isFinite)).toBe(true);
+    expect(opacities.at(-1)).toBe(1);
+    // A settling spring reaches the end well inside the 10 s simulation cap.
+    expect(opacities.length).toBeLessThan(300);
+    let reversals = 0;
+    for (let i = 2; i < opacities.length; i += 1) {
+      const a = opacities[i - 1] - opacities[i - 2];
+      const b = opacities[i] - opacities[i - 1];
+      if (a * b < 0) reversals += 1;
+    }
+    expect(reversals).toBeLessThan(10);
+  });
+
+  it('keeps the keyframes of a well-conditioned spring unchanged', () => {
+    // Defaults (100/10/1) need one sub-step per frame, so the output equals the plain Euler step.
+    const frames = keyframesFor({});
+    let x = 0;
+    let v = 0;
+    const expected: number[] = [];
+    for (let i = 0; i < 600; i += 1) {
+      expected.push(Math.min(Math.max(x, 0), 1));
+      const d = x - 1;
+      v += ((-100 * d - 10 * v) / 1) * (1 / 60);
+      x += v * (1 / 60);
+      if (Math.abs(d) < 0.001 && Math.abs(v) < 0.001) break;
+    }
+    expected.push(1);
+    expect(frames.map((f) => Number(f['opacity']))).toEqual(expected);
+  });
+
+  it.each([{ mass: 0 }, { stiffness: -1 }, { damping: Number.NaN }, { velocity: Number.NaN }])(
+    'falls back to defaults for invalid %o instead of emitting NaN',
+    (config) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const opacities = keyframesFor(config).map((frame) => Number(frame['opacity']));
+      expect(opacities.every(Number.isFinite)).toBe(true);
+      expect(opacities.at(-1)).toBe(1);
+    },
+  );
 });

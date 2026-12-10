@@ -64,9 +64,12 @@ String values for `x` and `y` need version 1.7.0 or later.
 `moveText` with `moveTextSplit="chars"` animates user-perceived characters (grapheme clusters, via
 `Intl.Segmenter`): joined emoji, skin tones, flags and combining accents stay whole. Where
 `Intl.Segmenter` is missing it animates whole words rather than splitting characters apart. The
-server renders the text unsplit. The original text is exposed through `aria-label` and the pieces are
-`aria-hidden`; use it on elements that may be named, such as headings. Screen-reader behaviour has not
-been tested.
+server renders the text unsplit. The animated pieces are `aria-hidden`, and the text stays exposed
+once: as `aria-label` on hosts that may be named (headings, buttons, links, elements with a nameable
+`role`), and as a visually hidden copy on generic hosts such as `<p>` or `<span>`, where ARIA does not
+allow a name. An `aria-label` you set yourself is kept. Verified in the Chromium, Firefox and WebKit
+accessibility trees; no screen reader has been tested. The visually hidden copy needs the release
+after 1.7.0; before it, a `<p moveText>` exposed an empty paragraph.
 
 ## Timing units
 

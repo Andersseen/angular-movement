@@ -1,7 +1,8 @@
-import { Component, inject, Injector, signal } from '@angular/core';
+import { Component, computed, inject, Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { moveSpringValue, moveTransform, moveValue } from './move-values';
+import { moveSpringValue, MoveSpringValueConfig, moveTransform, moveValue } from './move-values';
+import { MOVEMENT_CONFIG, MOVEMENT_DEFAULTS } from '../tokens/movement.tokens';
 
 @Component({
   selector: 'move-spring-host',
@@ -390,6 +391,227 @@ describe('move values', () => {
   });
 });
 
+// Spec 026: reactive motion under sustained and hostile input. Each case reproduced a defect on
+// the 1.7.0 implementation (or pins an invariant no earlier test covered).
+describe('moveSpringValue hardening (spec 026)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  function spring(config: MoveSpringValueConfig, initial = 0) {
+    const source = signal(initial);
+    const value = TestBed.runInInjectionContext(() => moveSpringValue(source, config));
+    TestBed.tick();
+    const set = (next: number) => {
+      source.set(next);
+      TestBed.tick();
+    };
+    return { source, value, set };
+  }
+
+  function stubReducedMotion(initial: boolean) {
+    const query = { matches: initial, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue(query));
+    return query;
+  }
+
+  it.each([
+    { stiffness: 500, damping: 30, mass: 0.2, stepMs: 16 },
+    { stiffness: 300, damping: 60, mass: 0.5, stepMs: 16 },
+    { stiffness: 300, damping: 60, mass: 0.5, stepMs: 33 },
+    { stiffness: 2000, damping: 80, mass: 1, stepMs: 40 },
+  ])('stays finite and settles for a stiff/light spring at $stepMs ms frames (%o)', (cfg) => {
+    const raf = createRafMock();
+    const { value, set } = spring({ ...cfg, injector: TestBed.inject(Injector) });
+    set(100);
+
+    let maxAbs = 0;
+    for (let i = 0; i < 600 && raf.pendingCount() > 0; i += 1) {
+      raf.flushFrames(1, cfg.stepMs);
+      expect(Number.isFinite(value())).toBe(true);
+      maxAbs = Math.max(maxAbs, Math.abs(value()));
+    }
+    expect(raf.pendingCount()).toBe(0);
+    expect(value()).toBe(100);
+    // Overshoot is physics; growth without bound (the 1.7.0 behavior, 1e156 here) is not.
+    expect(maxAbs).toBeLessThan(250);
+  });
+
+  it('holds its last finite value on a NaN source, schedules no frames, and recovers', () => {
+    const raf = createRafMock();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { value, set } = spring({ injector: TestBed.inject(Injector) });
+    set(50);
+    raf.flushFrames(5);
+    const held = value();
+
+    set(Number.NaN);
+    raf.flushFrames(5);
+    expect(value()).toBe(held);
+    expect(raf.pendingCount()).toBe(0);
+
+    set(Number.POSITIVE_INFINITY);
+    expect(raf.pendingCount()).toBe(0);
+    expect(value()).toBe(held);
+
+    set(20);
+    raf.flushFrames(400);
+    expect(value()).toBe(20);
+    expect(raf.pendingCount()).toBe(0);
+    expect(
+      warn.mock.calls.filter(([m]) => String(m).includes('non-finite')).length,
+    ).toBeLessThanOrEqual(1);
+  });
+
+  it('jumps to the first finite target when it starts from a non-finite value', () => {
+    const raf = createRafMock();
+    const { value, set } = spring({ injector: TestBed.inject(Injector) }, Number.NaN);
+    set(30);
+    expect(value()).toBe(30);
+    expect(raf.pendingCount()).toBe(0);
+  });
+
+  it.each([
+    { mass: 0 },
+    { mass: -1 },
+    { stiffness: 0 },
+    { stiffness: Number.NaN },
+    { damping: -5 },
+    { damping: Number.POSITIVE_INFINITY },
+    { velocity: Number.NaN },
+  ])('replaces invalid coefficient %o with the default and still settles', (cfg) => {
+    const raf = createRafMock();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { value, set } = spring({ ...cfg, injector: TestBed.inject(Injector) });
+    set(10);
+    raf.flushFrames(600);
+    expect(value()).toBe(10);
+    expect(raf.pendingCount()).toBe(0);
+  });
+
+  it.each([0, -1, 1e-15])('settles in bounded frames with precision/restSpeed %s', (tiny) => {
+    const raf = createRafMock();
+    const { value, set } = spring({
+      precision: tiny,
+      restSpeed: tiny,
+      injector: TestBed.inject(Injector),
+    });
+    set(100);
+    raf.flushFrames(2000);
+    expect(raf.pendingCount()).toBe(0);
+    expect(value()).toBe(100);
+  });
+
+  it('continues from where it paused after a hidden-tab gap instead of jumping', () => {
+    const raf = createRafMock();
+    const { value, set } = spring({ injector: TestBed.inject(Injector) });
+    set(100);
+    raf.flushFrames(3);
+    const before = value();
+    // One frame 60 s later, as when a background tab becomes visible again.
+    raf.flushFrames(1, 60_000);
+    const after = value();
+    expect(Number.isFinite(after)).toBe(true);
+    // A 40 ms simulated step at most: from ~16 % of the way the value cannot reach the target.
+    expect(after).toBeGreaterThan(before);
+    expect(after).toBeLessThan(90);
+    raf.flushFrames(400);
+    expect(value()).toBe(100);
+  });
+
+  it('snaps to the target on the next frame when reduced motion turns on mid-flight', () => {
+    const raf = createRafMock();
+    const query = stubReducedMotion(false);
+    const { value, set } = spring({ injector: TestBed.inject(Injector) });
+    set(100);
+    raf.flushFrames(2);
+    expect(value()).toBeLessThan(100);
+
+    query.matches = true;
+    raf.flushFrames(1);
+    expect(value()).toBe(100);
+    expect(raf.pendingCount()).toBe(0);
+
+    // And back off: later changes animate again.
+    query.matches = false;
+    set(0);
+    raf.flushFrames(1);
+    expect(value()).toBeGreaterThan(0);
+    expect(query.addEventListener).not.toHaveBeenCalled();
+  });
+
+  it('honours the MOVEMENT_CONFIG kill switch (provideMovement({ disabled: true }))', () => {
+    const raf = createRafMock();
+    TestBed.configureTestingModule({
+      providers: [{ provide: MOVEMENT_CONFIG, useValue: { ...MOVEMENT_DEFAULTS, disabled: true } }],
+    });
+    const { value, set } = spring({ injector: TestBed.inject(Injector) });
+    set(42);
+    expect(value()).toBe(42);
+    expect(raf.pendingCount()).toBe(0);
+  });
+
+  it('keeps one pending frame under 1,000 rapid retargets and settles on the last target', () => {
+    const raf = createRafMock();
+    const { value, set } = spring({ injector: TestBed.inject(Injector) });
+    for (let i = 1; i <= 1000; i += 1) {
+      set(i % 2 === 0 ? i : -i);
+      expect(raf.pendingCount()).toBeLessThanOrEqual(1);
+      if (i % 7 === 0) raf.flushFrames(1);
+    }
+    raf.flushFrames(1000);
+    expect(value()).toBe(1000);
+    expect(raf.pendingCount()).toBe(0);
+  });
+
+  it('settles a chain of derived springs and computeds with no frames left', () => {
+    const raf = createRafMock();
+    const injector = TestBed.inject(Injector);
+    const source = signal(0);
+    const first = TestBed.runInInjectionContext(() => moveSpringValue(source, { injector }));
+    const derived = moveTransform(first, [0, 100], [0, 1]);
+    const second = TestBed.runInInjectionContext(() =>
+      moveSpringValue(
+        computed(() => derived() * 10),
+        { injector },
+      ),
+    );
+    TestBed.tick();
+    source.set(100);
+    TestBed.tick();
+    for (let i = 0; i < 600 && raf.pendingCount() > 0; i += 1) {
+      raf.flushFrames(1);
+      TestBed.tick();
+    }
+    expect(first()).toBe(100);
+    expect(second()).toBe(10);
+    expect(raf.pendingCount()).toBe(0);
+  });
+
+  it('stops only the destroyed owner when two components share one source', () => {
+    const raf = createRafMock();
+    TestBed.configureTestingModule({ imports: [SpringHostComponent] });
+    const a = TestBed.createComponent(SpringHostComponent);
+    const b = TestBed.createComponent(SpringHostComponent);
+    a.detectChanges();
+    b.detectChanges();
+    a.componentInstance.source.set(100);
+    b.componentInstance.source.set(100);
+    a.detectChanges();
+    b.detectChanges();
+    TestBed.tick();
+    raf.flushFrames(2);
+    a.destroy();
+    const frozen = a.componentInstance.spring();
+    raf.flushFrames(600);
+    expect(a.componentInstance.spring()).toBe(frozen);
+    expect(b.componentInstance.spring()).toBe(100);
+    expect(raf.pendingCount()).toBe(0);
+  });
+});
+
 function createRafMock() {
   let frame = 0;
   let nextId = 1;
@@ -413,14 +635,18 @@ function createRafMock() {
   return {
     requestAnimationFrame,
     cancelAnimationFrame,
-    flushFrames(count: number) {
+    pendingCount: () => pending.size,
+    flushFrames(count: number, stepMs = 16) {
       for (let i = 0; i < count; i += 1) {
-        const next = pending.entries().next().value;
-        if (!next) return;
-        const [id, callback] = next;
-        pending.delete(id);
-        frame += 16;
-        callback(frame);
+        // Only the frames pending at the start of this tick run in it, like a browser frame.
+        const due = [...pending.entries()];
+        if (due.length === 0) return;
+        frame += stepMs;
+        for (const [id, callback] of due) {
+          if (!pending.has(id)) continue;
+          pending.delete(id);
+          callback(frame);
+        }
       }
     },
   };

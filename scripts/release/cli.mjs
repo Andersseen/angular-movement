@@ -5,8 +5,8 @@
  *
  *   node scripts/release/cli.mjs <command> [--flag value]...
  *
- * Commands: fold-changelog | resolve | pack | verify-dist | publish | verify-registry | finalize
- *           | report
+ * Commands: check-release-pr | fold-changelog | resolve | pack | verify-dist | publish
+ *           | verify-registry | finalize | report
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
@@ -24,6 +24,7 @@ import {
   releaseExpected,
   renderReport,
 } from './stages.mjs';
+import { checkReleasePr } from './release-pr.mjs';
 import { validateTarget } from './target.mjs';
 import { versionFromTag } from './semver.mjs';
 
@@ -43,6 +44,16 @@ const summary = (markdown) => {
 
 async function main() {
   switch (command) {
+    case 'check-release-pr': {
+      const manifest = JSON.parse(readFileSync(resolve(flags.manifest), 'utf8'));
+      const result = checkReleasePr({
+        title: flags.title,
+        releasedVersion: manifest['projects/movement'],
+      });
+      if (!result.ok) throw new ReleaseError('preparation', result.reason);
+      output('version', result.version);
+      return;
+    }
     case 'fold-changelog': {
       const repo = resolve(flags.repo ?? '.');
       const manifest = JSON.parse(readFileSync(`${repo}/.release-please-manifest.json`, 'utf8'));

@@ -324,3 +324,17 @@ describe('release metadata normalization', () => {
     assert.doesNotMatch(prepare, /git push.*--force/);
   });
 });
+
+describe('stale Release PR guard (spec 026)', () => {
+  it('rejects a duplicate Release PR before any release metadata is written', () => {
+    const names = stepsOf('prepare').map((s) => s.name);
+    const guard = names.indexOf('Reject a stale duplicate Release PR');
+    const fold = names.indexOf('Prepare changelog and normalize release manifest');
+    assert.ok(guard > 0, 'guard step missing');
+    assert.ok(guard < fold, 'guard must run before the changelog/manifest push');
+    const step = stepsOf('prepare')[guard];
+    assert.match(step.run, /cli\.mjs check-release-pr/);
+    assert.match(step.run, /trusted\/\.release-please-manifest\.json/);
+    assert.doesNotMatch(step.run, /\$\{\{/);
+  });
+});

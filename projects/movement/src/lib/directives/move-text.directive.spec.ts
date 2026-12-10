@@ -65,7 +65,9 @@ describe('MoveTextDirective', () => {
     const el = fixture.nativeElement.querySelector('div');
     const spans = el.querySelectorAll('span[aria-hidden="true"]');
     expect(spans.length).toBe(5); // H,e,l,l,o
-    expect(el.getAttribute('aria-label')).toBe('Hello');
+    // A <div> is generic: ARIA prohibits naming it, so the text is kept as a visually hidden copy.
+    expect(el.getAttribute('aria-label')).toBeNull();
+    expect(el.querySelector('[data-move-text-label]')?.textContent).toBe('Hello');
   });
 
   it('should play animation when intersecting', async () => {
@@ -152,5 +154,70 @@ describe('MoveTextDirective word split', () => {
     const el = fixture.nativeElement.querySelector('div');
     const spans = el.querySelectorAll('span[aria-hidden="true"]');
     expect(spans.length).toBe(2); // Hello, world
+  });
+});
+
+// Spec 026: accessible name strategy per host role, author labels, and the bare attribute.
+@Component({
+  selector: 'move-text-a11y-host',
+  template: `
+    <h2 moveText>Heading text</h2>
+    <p moveText="fade-up">Paragraph text</p>
+    <span moveText="fade-up" aria-label="Author label">Visible text</span>
+    <div moveText="fade-up" role="status">Status text</div>
+  `,
+  imports: [MoveTextDirective],
+})
+class A11yHostComponent {}
+
+describe('MoveTextDirective accessible text (spec 026)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    TestBed.resetTestingModule();
+  });
+
+  async function render() {
+    mockIntersectionObserver(true);
+    TestBed.configureTestingModule({
+      imports: [A11yHostComponent],
+      providers: [provideMovement()],
+    });
+    const fixture = TestBed.createComponent(A11yHostComponent);
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r, 50));
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('accepts the bare attribute as the default preset and names a heading with aria-label', async () => {
+    const root = await render();
+    const h2 = root.querySelector('h2')!;
+    expect(h2.getAttribute('aria-label')).toBe('Heading text');
+    expect(h2.querySelector('[data-move-text-label]')).toBeNull();
+    expect(h2.querySelectorAll('span[aria-hidden="true"]').length).toBeGreaterThan(0);
+  });
+
+  it('keeps paragraph text readable with a visually hidden copy instead of a prohibited name', async () => {
+    const p = (await render()).querySelector('p')!;
+    expect(p.hasAttribute('aria-label')).toBe(false);
+    const copy = p.querySelector<HTMLElement>('[data-move-text-label]')!;
+    expect(copy.textContent).toBe('Paragraph text');
+    expect(copy.getAttribute('aria-hidden')).toBeNull();
+    expect(copy.style.position).toBe('absolute');
+    // Exactly one readable copy: every animated glyph is hidden.
+    const readable = [...p.childNodes].filter(
+      (n) => n.nodeType === 1 && (n as Element).getAttribute('aria-hidden') !== 'true',
+    );
+    expect(readable).toEqual([copy]);
+  });
+
+  it('never replaces an author aria-label', async () => {
+    const span = (await render()).querySelector('span[aria-label]')!;
+    expect(span.getAttribute('aria-label')).toBe('Author label');
+    expect(span.querySelector('[data-move-text-label]')).toBeNull();
+  });
+
+  it('names an element whose explicit role allows it', async () => {
+    const status = (await render()).querySelector('[role="status"]')!;
+    expect(status.getAttribute('aria-label')).toBe('Status text');
   });
 });

@@ -129,6 +129,9 @@ interface Row {
       <h2 data-testid="unicode" moveText="fade-up">A 👨‍👩‍👧‍👦 é 東京</h2>
     }
 
+    <!-- Bare attribute (strictTemplates) on a generic host: text must stay exposed (spec 026). -->
+    <p data-testid="text-generic" moveText>Generic host text</p>
+
     <div
       data-testid="bare-drag"
       moveDrag

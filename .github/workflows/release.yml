@@ -86,7 +86,7 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
         run: |
           prs=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --base main \
-            --label 'autorelease: pending' --json number,headRefName)
+            --label 'autorelease: pending' --json number,headRefName,title)
           count=$(jq length <<<"$prs")
           if [ "$count" -gt 1 ]; then
             echo "::error::Expected at most one open Release PR, found $count."
@@ -95,6 +95,7 @@ jobs:
           if [ "$count" -eq 1 ]; then
             echo "number=$(jq -r '.[0].number' <<<"$prs")" >> "$GITHUB_OUTPUT"
             echo "branch=$(jq -r '.[0].headRefName' <<<"$prs")" >> "$GITHUB_OUTPUT"
+            jq -r '.[0].title' <<<"$prs" > "$RUNNER_TEMP/pr-title.txt"
             gh pr view "$(jq -r '.[0].number' <<<"$prs")" --repo "$GITHUB_REPOSITORY" \
               --json body --jq .body > "$RUNNER_TEMP/pr-body.md"
           fi
@@ -131,6 +132,15 @@ jobs:
       - name: Install trusted formatting tooling
         if: steps.pr.outputs.number
         run: pnpm --dir trusted install --frozen-lockfile --ignore-scripts
+
+      # A Release PR that does not propose a version above main's released one is a duplicate left
+      # by a release-please run racing a Release PR merge (#132). Never prepare it; fail loudly.
+      - name: Reject a stale duplicate Release PR
+        if: steps.pr.outputs.number
+        run: |
+          node trusted/scripts/release/cli.mjs check-release-pr \
+            --title "$(cat "$RUNNER_TEMP/pr-title.txt")" \
+            --manifest trusted/.release-please-manifest.json
 
       # release-please cannot address the root CHANGELOG.md from the projects/movement package
       # path, so this writes the section (folding any hand-written `## Unreleased` notes in).

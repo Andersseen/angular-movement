@@ -11,8 +11,15 @@ import {
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { MoveSpring } from '../presets/presets.types';
-import { prefersReducedMotion } from '../directives/move-animation.utils';
 import { movementWarn } from '../dev-warn';
+import { MOVEMENT_CONFIG } from '../tokens/movement.tokens';
+import {
+  finiteOr,
+  resolveSpringParams,
+  SpringParams,
+  SpringState,
+  stepSpring,
+} from '../engines/spring-step';
 
 /**
  * Stable API — covered by semantic-versioning guarantees.
@@ -140,9 +147,22 @@ export function moveSpringValue(
 
   const injector = config.injector ?? inject(Injector);
   const documentRef = injector.get(DOCUMENT, null, { optional: true });
+  const globalConfig = injector.get(MOVEMENT_CONFIG, null, { optional: true });
+  // One live MediaQueryList per value: `.matches` follows the preference without a listener, so a
+  // spring in flight sees a change on its next frame and nothing is registered while idle.
+  const reducedMotionQuery =
+    typeof documentRef?.defaultView?.matchMedia === 'function'
+      ? documentRef.defaultView.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+  const reduced = () => reducedMotionQuery?.matches === true;
 
-  const value = signal(config.initial ?? source());
-  let velocity = config.velocity ?? 0;
+  const initial = config.initial ?? untracked(source);
+  const value = signal(initial);
+  // Position/velocity integrated off-signal; `value` mirrors `state.position` once per frame.
+  const state: SpringState = {
+    position: initial,
+    velocity: finiteOr(config.velocity, 0),
+  };
   let rafId: number | null = null;
   let lastTime: number | null = null;
 
@@ -154,61 +174,79 @@ export function moveSpringValue(
     lastTime = null;
   };
 
+  const settle = (target: number) => {
+    state.position = target;
+    state.velocity = 0;
+    value.set(target);
+  };
+
   effect(
     (onCleanup) => {
       const target = source();
-      const stiffness = config.stiffness ?? 170;
-      const damping = config.damping ?? 26;
-      const mass = config.mass ?? 1;
-      const precision = config.precision ?? 0.01;
-      const restSpeed = config.restSpeed ?? 0.01;
+      const params = resolveSpringParams(config, LIVE_SPRING_DEFAULTS, 'moveSpringValue');
+      const precision = positiveOr(config.precision, 0.01, MIN_REST_THRESHOLD);
+      const restSpeed = positiveOr(config.restSpeed, 0.01, MIN_REST_THRESHOLD);
 
       cancelRaf();
 
-      const isReduced = documentRef ? prefersReducedMotion(documentRef) : false;
-
-      if (
-        config.disabled ||
-        isReduced ||
-        typeof requestAnimationFrame !== 'function' ||
-        typeof cancelAnimationFrame !== 'function'
-      ) {
-        velocity = 0;
-        value.set(target);
+      // A non-finite target cannot be approached: hold the last finite value, run no frames, and
+      // resume from it once the source is finite again.
+      if (!Number.isFinite(target)) {
+        warnNonFiniteTarget(target);
+        state.velocity = 0;
         return;
       }
 
-      const currentValue = untracked(value);
+      if (
+        config.disabled ||
+        globalConfig?.disabled ||
+        reduced() ||
+        typeof requestAnimationFrame !== 'function' ||
+        typeof cancelAnimationFrame !== 'function'
+      ) {
+        settle(target);
+        return;
+      }
 
-      if (Math.abs(target - currentValue) <= precision && Math.abs(velocity) <= restSpeed) {
-        velocity = 0;
-        value.set(target);
+      if (!Number.isFinite(state.position) || !Number.isFinite(state.velocity)) {
+        settle(target);
+        return;
+      }
+
+      if (Math.abs(target - state.position) <= precision && Math.abs(state.velocity) <= restSpeed) {
+        settle(target);
         return;
       }
 
       const tick = (time: number) => {
+        rafId = null;
+        // Frames do not run in a hidden tab; the first one after resuming sees a long gap. Capping
+        // the step continues the motion where it paused instead of jumping by the time away.
         const dt =
-          lastTime === null ? 1 / 60 : Math.min(0.04, Math.max(0.001, (time - lastTime) / 1000));
+          lastTime === null
+            ? 1 / 60
+            : Math.min(MAX_FRAME_STEP, Math.max(0.001, (time - lastTime) / 1000));
         lastTime = time;
 
-        const current = value();
-        const displacement = current - target;
-        const springForce = -stiffness * displacement;
-        const dampingForce = -damping * velocity;
-        const acceleration = (springForce + dampingForce) / mass;
-        velocity += acceleration * dt;
-
-        const next = current + velocity * dt;
-        value.set(next);
-
-        if (Math.abs(target - next) <= precision && Math.abs(velocity) <= restSpeed) {
-          velocity = 0;
-          value.set(target);
-          rafId = null;
+        if (reduced()) {
           lastTime = null;
+          settle(target);
           return;
         }
 
+        stepSpring(state, target, params, dt);
+
+        if (
+          !Number.isFinite(state.position) ||
+          !Number.isFinite(state.velocity) ||
+          (Math.abs(target - state.position) <= precision && Math.abs(state.velocity) <= restSpeed)
+        ) {
+          lastTime = null;
+          settle(target);
+          return;
+        }
+
+        value.set(state.position);
         rafId = requestAnimationFrame(tick);
       };
 
@@ -219,6 +257,33 @@ export function moveSpringValue(
   );
 
   return value.asReadonly();
+}
+
+const LIVE_SPRING_DEFAULTS: SpringParams = { stiffness: 170, damping: 26, mass: 1 };
+
+/** Longest simulated step per frame, in seconds (see the hidden-tab note in `moveSpringValue`). */
+const MAX_FRAME_STEP = 0.04;
+
+/**
+ * Smallest accepted `precision` / `restSpeed`. Below this a value can sit a floating-point unit
+ * away from its target and keep scheduling frames that change nothing.
+ */
+const MIN_REST_THRESHOLD = 1e-6;
+
+function positiveOr(value: number | undefined, fallback: number, min: number): number {
+  if (typeof value !== 'number' || Number.isNaN(value)) return fallback;
+  return Math.max(min, value);
+}
+
+let warnedNonFinite = false;
+
+function warnNonFiniteTarget(target: number): void {
+  if (warnedNonFinite) return;
+  warnedNonFinite = true;
+  movementWarn(
+    `moveSpringValue() received a non-finite source value (${target}). The spring holds its last ` +
+      'finite value and resumes when the source is finite again.',
+  );
 }
 
 function validateRanges(

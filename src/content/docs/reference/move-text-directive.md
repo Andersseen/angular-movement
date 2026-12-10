@@ -30,7 +30,7 @@ Stable API — covered by semantic-versioning guarantees.
 
 | Input | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `moveText` | `MovePreset \| MoveKeyframes` | `'fade-up'` |  |  |
+| `moveText` | `"" \| MovePreset \| MoveKeyframes` | `'fade-up'` |  | A preset or keyframes; the bare attribute (`<h2 moveText>`) means the default `fade-up`. Transform `(value) => (value === '' ? 'fade-up' : value)`; reads as `MovePreset \| MoveKeyframes`. |
 | `moveTextSplit` | `"chars" \| "words"` | `'chars'` |  |  |
 | `moveTextStagger` | `unknown` | `30` |  | Transform `timeAttribute('moveTextStagger', 30)`; reads as `number`. |
 | `moveDuration` | `unknown` | `undefined` |  | Transform `optionalTimeAttribute('moveDuration')`; reads as `number \| undefined`. |

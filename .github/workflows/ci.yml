@@ -320,6 +320,53 @@ jobs:
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/914e7df21a07ef503a81201c76d2b11c789d3fca/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color
 
+  # Spec 026: bounded runtime invariants on the built library in real engines (no fake timers):
+  # zero idle frames, nothing pending after teardown, finite springs across a suspended frame
+  # source, native scroll input left alone, and moveText text exposed once in each engine's
+  # accessibility tree. The 30-minute session and 1,000-cycle runs live in perf.yml.
+  runtime-lifecycle:
+    name: Runtime lifecycle and accessibility tree (built library)
+    needs: versions
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.versions.outputs.playwright-image }}
+      options: --user 1001
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+
+      - name: Build library
+        run: pnpm exec ng build movement
+
+      - name: Lifecycle invariants (Chromium)
+        run: >-
+          node scripts/perf/lifecycle.mjs --scenarios dashboard,mount,hidden,scroll --cycles 200
+          --assert --json lifecycle-chromium.json
+
+      - name: Lifecycle invariants (Firefox, WebKit)
+        run: |
+          for browser in firefox webkit; do
+            node scripts/perf/lifecycle.mjs --browser "$browser" --scenarios mount,hidden,scroll \
+              --cycles 100 --assert --json "lifecycle-$browser.json"
+          done
+
+      - name: moveText accessibility tree (Chromium, Firefox, WebKit)
+        run: node scripts/a11y-move-text.mjs --assert --json a11y-move-text.json
+
+      - name: Upload measurements
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runtime-lifecycle
+          path: |
+            lifecycle-*.json
+            a11y-move-text.json
+          if-no-files-found: ignore
+          retention-days: 14
+
   # One required check, whatever the number of jobs above. Keeps the name of the old single job.
   build-and-test:
     name: build-and-test
@@ -337,6 +384,7 @@ jobs:
       - consumer-runtime
       - mcp
       - workflow-lint
+      - runtime-lifecycle
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

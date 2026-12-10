@@ -96,7 +96,7 @@ test('reduced motion keeps enter target usable', async ({ page }) => {
   await expect(page.getByText('Fade Up', { exact: true })).toBeVisible();
 });
 
-test('leaving smooth scroll destroys its animation-frame loop', async ({ page }) => {
+test('smooth scroll runs no frames at rest, and leaving it destroys its loop', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
     const pending = new Set<number>();
@@ -124,6 +124,12 @@ test('leaving smooth scroll destroys its animation-frame loop', async ({ page })
     );
   await page.goto('/demos/smooth-scroll');
   await waitForHydration(page);
+  // At rest the loop schedules nothing (spec 026); a wheel wakes it.
+  await expect.poll(pendingFrames).toBe(0);
+  const container = page.getByTestId('smooth-scroll-container');
+  await container.evaluate((el) =>
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY: 400, bubbles: true, cancelable: true })),
+  );
   await expect.poll(pendingFrames).toBeGreaterThan(0);
   await page.locator('.demo-sidebar a[href="/demos/enter"]').click();
   await expect(page.locator('h1')).toHaveText('moveEnter');

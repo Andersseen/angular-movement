@@ -8,6 +8,9 @@ import {
 } from '../constants';
 import { BaseAnimationPlayer } from './base-player';
 import { movementWarn } from '../dev-warn';
+import { finiteOr, resolveSpringParams, SpringParams, stepSpring } from './spring-step';
+
+const SPRING_PLAYER_DEFAULTS: SpringParams = { stiffness: 100, damping: 10, mass: 1 };
 
 export class SpringPlayer extends BaseAnimationPlayer implements AnimationControls {
   constructor(
@@ -32,15 +35,11 @@ export class SpringPlayer extends BaseAnimationPlayer implements AnimationContro
       );
     }
 
-    const config: MoveSpring = {
-      stiffness: 100,
-      damping: 10,
-      mass: 1,
-      velocity: 0,
-      ...userConfig,
-    };
-
-    const generatedKeyframes = this.#generateSpringKeyframes(frames, config);
+    const generatedKeyframes = this.#generateSpringKeyframes(
+      frames,
+      resolveSpringParams(userConfig, SPRING_PLAYER_DEFAULTS, 'moveSpring'),
+      finiteOr(userConfig.velocity, 0),
+    );
     const keyframes = composeKeyframesWithBase(this.host, generatedKeyframes);
 
     if (keyframes.length === 0) {
@@ -70,7 +69,11 @@ export class SpringPlayer extends BaseAnimationPlayer implements AnimationContro
     this.attachAnimation(animation, onDone);
   }
 
-  #generateSpringKeyframes(frames: MoveKeyframes, config: MoveSpring): Keyframe[] {
+  #generateSpringKeyframes(
+    frames: MoveKeyframes,
+    params: SpringParams,
+    initialVelocity: number,
+  ): Keyframe[] {
     let maxSteps = 0;
     for (const key in frames) {
       const arr = frames[key as keyof MoveKeyframes];
@@ -84,14 +87,9 @@ export class SpringPlayer extends BaseAnimationPlayer implements AnimationContro
     const keyframes: Keyframe[] = [];
     const dt = 1 / 60; // Simulate at 60fps (16.66ms per tick)
 
-    const stiffness = config.stiffness!;
-    const damping = config.damping!;
-    const mass = config.mass!;
-
     // We will simulate segments between keyframes based on physics
     for (let step = 0; step < maxSteps - 1; step++) {
-      let progress = 0;
-      let velocity = step === 0 ? (config.velocity ?? 0) : 0;
+      const state = { position: 0, velocity: step === 0 ? initialVelocity : 0 };
       let isSettled = false;
 
       // Simulate the spring for this intermediate segment
@@ -101,20 +99,16 @@ export class SpringPlayer extends BaseAnimationPlayer implements AnimationContro
 
       while (!isSettled && iterations < maxIterations) {
         // Evaluate frame
-        const p = Math.min(Math.max(progress, 0), 1);
+        const p = Math.min(Math.max(state.position, 0), 1);
         keyframes.push(this.#composeFrame(frames, step, step + 1, p));
 
-        // Advance physics F = -k*x - c*v
-        const displacement = progress - 1;
-        const force = -stiffness * displacement - damping * velocity;
-        const acceleration = force / mass;
-
-        velocity += acceleration * dt;
-        progress += velocity * dt;
+        // Advance physics F = -k*x - c*v (sub-stepped when one 60 fps step would be unstable).
+        const displacement = state.position - 1;
+        stepSpring(state, 1, params, dt);
 
         if (
           Math.abs(displacement) < SIMULATION_SETTLED_THRESHOLD &&
-          Math.abs(velocity) < SIMULATION_SETTLED_THRESHOLD
+          Math.abs(state.velocity) < SIMULATION_SETTLED_THRESHOLD
         ) {
           isSettled = true;
         }

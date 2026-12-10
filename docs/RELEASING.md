@@ -171,8 +171,13 @@ The repository side is done in code. These need account ownership:
       the automation token on npmjs.com (Access Tokens). `release-mcp.yml` still reads it until you
       switch MCP to OIDC — revoke after that.
 
-**Status:** this repository has _not_ verified that the trusted publisher exists; only npm account
-owners can see it. Until it does, `publish` fails with an actionable message and publishes nothing.
+**Status (verified 2026-12-09):** working. Attempt 1 of run
+[47798162221](https://github.com/Andersseen/angular-movement/actions/runs/47798162221) failed with
+`ENEEDAUTH` (no trusted publisher yet); after the maintainer configured it and created `npm-publish`,
+attempt 3 published `angular-movement@1.7.0` with SLSA provenance, registry acceptance passed on
+Angular 21 and 22, and GitHub Release v1.7.0 was published as Latest. `npm-publish` currently has no
+protection rules: restricting it to `main` (and optionally a required reviewer) is still recommended.
+`NPM_TOKEN` still exists because `release-mcp.yml` reads it in token mode.
 
 ## 5. Failure stages
 
@@ -211,7 +216,34 @@ All recovery is idempotent and never needs a hand-made tag or version edit.
   deleted with `gh release delete vX.Y.Z`.
 - **Published to npm, GitHub Release missing or still draft:** dispatch the tag as above.
 
-### The v1.3.0 to v1.6.1 backlog (state verified 2026-12-04)
+### Stale duplicate Release PR
+
+**Cause (found in spec 026).** The `release-main` concurrency group serialises release _runs_, but it
+cannot stop a person merging the Release PR while the run of an _earlier_ push is still inside
+release-please. On 2026-12-07 #126 merged at 10:14:13; its run's release-please was rebuilding the
+release branch when #121 (the 1.7.0 Release PR) was merged at 10:14:38. It force-pushed the branch
+(empty commit `99a5f4a`, 10:14:39), failed with _"The pull request cannot be reopened"_ and the
+branch surfaced as #132, a second `v1.7.0` proposal with no diff. Merging #132 later released nothing
+and turned the report red until #133.
+
+**Prevention.** Before merging a Release PR, check `gh run list --workflow release.yml --limit 3`
+shows no run in progress. Since spec 026, `prepare` also fails with _Release preparation failed_ (and
+writes nothing) when the open Release PR does not propose a version above the manifest on `main`.
+
+**Reconciliation (maintainer, if it happens again).** Do not merge it. Close it and delete its branch;
+the next push to `main` with releasable commits opens a correct one:
+
+```bash
+gh pr close <number> --comment "Stale duplicate of an already released version" --delete-branch
+```
+
+Never delete or move the tag, the published GitHub Release or npm versions.
+
+### The v1.3.0 to v1.6.1 backlog (resolved by 1.7.0; state verified 2026-12-09)
+
+1.7.0 is on npm as `latest` (it contains everything listed under 1.3.0 to 1.6.1). The five drafts
+v1.3.0–v1.6.1 are still drafts and must **not** be published. Optional cleanup is step 3 below. The
+table is the state found on 2026-12-04, kept as history.
 
 | Fact                            | Value                                                                                                         |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -275,10 +307,26 @@ first. npm dist-tag management additionally needs npm ≥ 11.21.
 tags. It is **not** in `release-please-config.json`, and a library release never bumps or publishes
 it.
 
-**State (2026-12-04):** source is 0.2.0, npm `latest` is 0.1.0 (four tools, no `get_guidelines`,
-no import metadata). 0.2.0 was merged but `mcp-v0.2.0` was never tagged. To publish, after checking
-that `NPM_TOKEN` is still valid or that OIDC is configured: `git tag mcp-v0.2.0 <main commit>` and
-`git push origin mcp-v0.2.0`.
+**State (verified 2026-12-09):** source is 0.2.0, npm `latest` is 0.1.0 (four tools, no
+`get_guidelines`, no import metadata). `mcp-v0.2.0` was never tagged. Repository variable
+`MCP_NPM_AUTH` is not set and the `npm-publish-mcp` environment does not exist, so a tag pushed today
+would publish through the legacy `NPM_TOKEN` path (if that token is still valid). Local checks on the
+spec 026 branch: snapshot regenerates identically, build, 31 tests (stdio protocol included) and
+`pnpm pack --dry-run` pass.
+
+Recommended maintainer sequence for 0.2.0 (nothing here is done by an implementation PR):
+
+1. npmjs.com → `angular-movement-mcp` → Settings → Trusted Publisher → GitHub Actions: Organization
+   or user `Andersseen`, Repository `angular-movement`, Workflow filename `release-mcp.yml`,
+   Environment name `npm-publish-mcp`. Values are case-sensitive; the first publish must happen
+   within 2 days.
+2. GitHub → Settings → Environments → `npm-publish-mcp`, deployment branches/tags limited to `mcp-v*`.
+3. GitHub → Settings → Variables → `MCP_NPM_AUTH` = `oidc`.
+4. `git tag mcp-v0.2.0 <main commit that has 0.2.0> && git push origin mcp-v0.2.0`.
+5. Verify: `npm view angular-movement-mcp@0.2.0 dist.attestations`, then
+   `npx angular-movement-mcp@0.2.0` lists `get_guidelines`.
+6. Then delete `NPM_TOKEN` and revoke the token on npmjs.com; optionally set both packages to
+   _Require two-factor authentication and disallow tokens_ (Settings → Publishing access).
 
 Release it as before: bump `projects/movement-mcp/package.json`, merge to `main`, then tag the merged
 commit `mcp-vX.Y.Z` and push the tag. `release-mcp.yml` verifies the tag is on `main` and matches

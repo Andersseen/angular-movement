@@ -58,7 +58,7 @@
     "move-step-options.md": "5e0e1d5e12f1307f10af4b1cba7007f86c2872f5c80b95f0ffcdece2ff2e804a",
     "move-tap-directive.md": "26ce0527f02dfdc5a8606ffcf96608c7246ae2b959f56ea0eb590d8410f88fe7",
     "move-target-directive.md": "18cebf520bc4f4c0d1556eb84ab203bb6ba7496d90c6a21d88c99230db62cfd0",
-    "move-text-directive.md": "f66421faa6b50675400c0aac1428e5e4aa259c72c933dcd506d74591884a7d69",
+    "move-text-directive.md": "069cfa11255df1154fd54d438e45e089fa76c43e1f35df6d417a3e1c458fb702",
     "move-time-to-ms.md": "dd0c702acff851920e663d18b6764a04c1e4014d37b352e0aa4d4241c38eee08",
     "move-time.md": "627aa74f7b1672f13bc2b41727642d0272e19607a7839fa408cfc94e257f4f1b",
     "move-transform-options.md": "f58e0b47057790ce6e872abeb774b7d0108127c95aad28101a1f4b8a8f0e7981",
@@ -81,7 +81,7 @@
     "movement-experimental-directives.md": "33c04a11e6892d268bc8159479fbdaed582246976014ced85457e6495ad6b658",
     "movement-stable-directives.md": "56154eb70400c34a6295e5c1db2f71a94d71402021ff86dde0a2d8b65b7b2f97",
     "provide-movement.md": "7d655ff0f323817f9f7b81f97734b240dd5437e4e26b79ba5fb7a4a7185c3239",
-    "smooth-scroll-service.md": "4907b3df5a275299279eef51499052f81a68071892fecae874e1a8b18cf01204"
+    "smooth-scroll-service.md": "0506072614b932dea248776da189895a76e5262841e969ef9c724c2d344b2dc3"
   },
   "symbols": {
     "AnimationControls": "/docs/reference/animation-controls",
