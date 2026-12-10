@@ -3,7 +3,7 @@
 > **Living document.** Whoever finishes a task MUST update this file (see "How to update" at the bottom).
 > It describes the present only; finished milestones move to `docs/ai/STATE-HISTORY.md`.
 
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-10
 
 ## Current state (verified 2026-12-09)
 
@@ -40,6 +40,9 @@ directories count milestones, not releases). Fixes are `fix:` commits, so releas
 
 ## Known gotchas / open issues (do not "fix" these blindly — they are known)
 
+- **Static prerender on Angular's Vite plugin 2.9.1** can lose compiled output when the client
+  build ends before SSR. Run 48494260211 caught the malformed `/demos/orchestration` page.
+  Spec 027 tracks updating Analog and validating HTML during the production build.
 - **A Release PR merged while an earlier push's release run is inside release-please leaves a stale
   duplicate PR** (#121 → #132). `prepare` now rejects it; close it, never merge it (`docs/RELEASING.md`).
 - **Playwright keeps every page `visible`.** CDP `Page.setWebLifecycleState`, minimising and covering
