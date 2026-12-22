@@ -2,7 +2,34 @@
 
 ## Unreleased
 
+### Added
+
+- **Designer spring parameters.** `moveSpring = { dampingRatio: 1, response: 0.4 }` (response in
+  seconds) everywhere a spring is accepted, converting to `stiffness = mass·(2π/response)²` and
+  `damping = mass·4π·ratio/response`. It wins over `stiffness`/`damping`, with a development warning
+  when both are given. Current defaults are unchanged: keyframes 100/10, `moveSpringValue` 170/26,
+  `moveDrag` release 500/30. _(minor)_
+- **`moveSpringValue()` can be grabbed.** It now returns `MoveSpringSignal` (still a
+  `Signal<number>`) with `jump(value)` and `setVelocity(unitsPerSecond)`. _(minor)_
+- **`MoveAnimator.animate(el, { y: 0 })`** — a target-only form that starts from the rendered value
+  and, with a spring, keeps the velocity of a running library spring or drag release. _(minor)_
+- **`MoveSpring.restThreshold`** — opt in to let a precomputed spring finish (and `finished`
+  resolve) sooner. _(minor)_
+- **`provideMovement({ reducedMotion: 'fade' })`** — under OS reduced motion, entrance and exit
+  animations become a 150 ms opacity change instead of an instant jump. `'instant'` stays the
+  default. _(minor)_
+- `moveWhileTap` also plays on Enter/Space for buttons, `summary` and button-like inputs, and on
+  Enter for links. It never prevents the default action. _(minor)_
+- `moveDrag` (experimental): `moveDragThreshold` input (default 3 px), and `velocityX`/`velocityY`
+  (px/s) on its events. A new bottom sheet demo at `/demos/sheet`. _(minor)_
+
 ### Changed
+
+- **`moveDrag` release (experimental).** Velocity is measured over the last 100 ms (0 after a pause)
+  and handed to independent X and Y springs, run frame by frame instead of through WAAPI.
+  `pointercancel` and lost capture settle without flinging. A press that moves less than the
+  threshold is a tap: no drag events, and the click reaches its target. `touch-action` is set from
+  the axis before any gesture (`x` → `pan-y`, `y` → `pan-x`); an authored value is kept. _(minor)_
 
 - **Underdamped springs now overshoot.** `moveSpring` stopped translation, rotation and scale at
   their target, held them there and then let them dip back; `moveSpringValue()` already overshot with

@@ -5,6 +5,9 @@ import { AnimationControls } from './animation-controls';
 import { cancelActivePlayer } from './active-player-registry';
 import { clearComposedStyle } from './keyframe-composer';
 import { animateWithOptions } from './animate-with-options';
+import { animateToState } from './animate-to-state';
+import { playReducedFade, usesReducedFade } from './reduced-fade';
+import { normalizeTime } from '../move-time';
 import {
   MoveKeyframes,
   MoveKeyframeState,
@@ -99,14 +102,57 @@ export class MoveAnimator {
   animate(
     target: MoveAnimationTarget,
     keyframes: MoveKeyframes,
+    options?: MoveAnimateOptions,
+  ): AnimationControls | null;
+  /**
+   * Target-only form: every named channel starts from the value rendered right now, a running
+   * animation included. With a `spring`, a channel moved by a running library spring or
+   * `moveDrag` release also keeps its velocity, so it can be redirected without a seam.
+   *
+   * ```ts
+   * animator.animate(sheet, { y: 0 }, { spring: { dampingRatio: 1, response: 0.4 } });
+   * ```
+   */
+  animate(
+    target: MoveAnimationTarget,
+    state: MoveKeyframeState,
+    options?: MoveAnimateOptions,
+  ): AnimationControls | null;
+  animate(
+    target: MoveAnimationTarget,
+    keyframes: MoveKeyframes | MoveKeyframeState,
     options: MoveAnimateOptions = {},
   ): AnimationControls | null {
+    const element = unwrap(target);
+    const values = Object.values(keyframes).filter((value) => value !== undefined);
+
+    if (values.length > 0 && !values.some(Array.isArray)) {
+      return animateToState(
+        this.#engine,
+        this.#documentRef,
+        this.#defaults,
+        element,
+        keyframes as MoveKeyframeState,
+        options,
+      );
+    }
+
+    const frames = keyframes as MoveKeyframes;
+    if (
+      frames.opacity &&
+      !options.pseudoElement &&
+      usesReducedFade(this.#defaults, this.#documentRef, options.disabled)
+    ) {
+      const delay = normalizeTime('delay', options.delay) ?? this.#defaults.delay;
+      return playReducedFade(this.#engine, element, frames, 'other', delay, options.onDone);
+    }
+
     return animateWithOptions(
       this.#engine,
       this.#documentRef,
       this.#defaults,
-      unwrap(target),
-      keyframes,
+      element,
+      frames,
       options,
     );
   }

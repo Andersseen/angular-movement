@@ -23,6 +23,7 @@ export const DEMO_ROUTES = [
   'presence',
   'presence-list',
   'scroll',
+  'sheet',
   'smooth-scroll',
   'stagger',
   'tap',

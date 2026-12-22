@@ -3,7 +3,7 @@
 title: MoveStepOptions
 description: "Options of one scoped step: MoveAnimateOptions without onDone, because code after the awaited step is the completion callback and cannot run for a cancelled on…"
 group: Reference
-order: 1065
+order: 1066
 generated: doq-api
 category: type
 ---

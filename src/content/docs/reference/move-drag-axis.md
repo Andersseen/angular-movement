@@ -3,7 +3,7 @@
 title: MoveDragAxis
 description: "Experimental API — may change significantly between minor versions."
 group: Reference
-order: 1054
+order: 1055
 generated: doq-api
 category: type
 ---

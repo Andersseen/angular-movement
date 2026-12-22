@@ -8,6 +8,33 @@ import { AnimationEngine } from '../engines/animation-engine.service';
 import { AnimationControls } from '../engines/animation-controls';
 import { registerActivePlayer } from '../engines/active-player-registry';
 
+/** Queued animation frames, so a release can be stepped and settled deterministically. */
+function fakeFrames() {
+  let queue = new Map<number, FrameRequestCallback>();
+  let id = 0;
+  let time = 0;
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    queue.set(++id, cb);
+    return id;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (handle: number) => queue.delete(handle));
+  const step = () => {
+    const current = [...queue.values()];
+    queue = new Map();
+    time += 1000 / 60;
+    current.forEach((cb) => cb(time));
+  };
+  return {
+    step,
+    settle() {
+      for (let i = 0; i < 600 && queue.size; i += 1) step();
+    },
+    get pending() {
+      return queue.size;
+    },
+  };
+}
+
 @Component({
   selector: 'move-drag-host',
   template: `
@@ -138,8 +165,9 @@ describe('MoveDragDirective', () => {
       clientY: 100,
     });
     el.dispatchEvent(event);
+    expect(el.style.userSelect).toBe('');
 
-    expect(el.style.touchAction).toBe('none');
+    el.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 110, clientY: 100 }));
     expect(el.style.userSelect).toBe('none');
   });
 
@@ -152,8 +180,9 @@ describe('MoveDragDirective', () => {
       clientY: 100,
     });
     el.dispatchEvent(event);
+    el.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 140, clientY: 100 }));
 
-    expect(el.style.touchAction).not.toBe('none');
+    expect(el.style.transform).toBe('');
   });
 
   it('should update position on pointermove', () => {
@@ -173,7 +202,6 @@ describe('MoveDragDirective', () => {
     );
     el.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 120, clientY: 130 }));
 
-    expect(el.style.touchAction).toBe('');
     expect(el.style.userSelect).toBe('');
   });
 
@@ -190,17 +218,8 @@ describe('MoveDragDirective', () => {
     expect(transform).toContain('75px');
   });
 
-  it('should cancel player and cleanup on destroy', () => {
-    const mockPlayer: AnimationControls = {
-      play: vi.fn(),
-      pause: vi.fn(),
-      cancel: vi.fn(),
-      currentTime: 0,
-      finished: Promise.resolve(),
-    };
-    const engine = TestBed.inject(AnimationEngine);
-    vi.spyOn(engine, 'play').mockReturnValue(mockPlayer);
-
+  it('should stop the release and clean up on destroy', () => {
+    const frames = fakeFrames();
     const el = debugElement.nativeElement as HTMLElement;
     // Drag beyond right bound (50) to trigger snap animation
     el.dispatchEvent(
@@ -208,13 +227,13 @@ describe('MoveDragDirective', () => {
     );
     el.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 300, clientY: 100 }));
     el.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 300, clientY: 100 }));
-
-    expect(mockPlayer.cancel).not.toHaveBeenCalled(); // player created on snap, not cancelled yet
+    expect(frames.pending).toBe(1);
 
     fixture.destroy();
-    expect(mockPlayer.cancel).toHaveBeenCalled();
+    expect(frames.pending).toBe(0);
     expect(el.style.touchAction).toBe('');
     expect(el.style.userSelect).toBe('');
+    vi.unstubAllGlobals();
   });
 
   it('preempts an active engine-driven player on the same host at pointerdown', () => {
@@ -236,6 +255,9 @@ describe('MoveDragDirective', () => {
       new PointerEvent('pointerdown', { button: 0, pointerId: 1, clientX: 100, clientY: 100 }),
     );
 
+    // A press alone leaves it running: it may only be a tap.
+    expect(mockPlayer.cancel).not.toHaveBeenCalled();
+    el.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 140, clientY: 100 }));
     expect(mockPlayer.cancel).toHaveBeenCalledTimes(1);
   });
 
@@ -265,8 +287,7 @@ describe('MoveDragDirective', () => {
     });
     const localFixture = TestBed.createComponent(SnapHostComponent);
     localFixture.detectChanges();
-    const engine = TestBed.inject(AnimationEngine);
-    const playSpy = vi.spyOn(engine, 'play').mockReturnValue(null as unknown as AnimationControls);
+    const frames = fakeFrames();
 
     const el = localFixture.nativeElement.querySelector('div') as HTMLElement;
     el.dispatchEvent(
@@ -275,11 +296,9 @@ describe('MoveDragDirective', () => {
     el.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 140, clientY: 130 }));
     el.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 140, clientY: 130 }));
 
-    expect(playSpy).toHaveBeenCalledWith(
-      expect.any(HTMLElement),
-      expect.objectContaining({ x: [40, 0], y: [30, 0] }),
-      expect.any(Object),
-    );
+    frames.settle();
+    expect(el.style.transform).toBe('none');
+    vi.unstubAllGlobals();
   });
 
   it('should project release position when momentum is enabled', () => {
@@ -290,8 +309,7 @@ describe('MoveDragDirective', () => {
     });
     const localFixture = TestBed.createComponent(MomentumHostComponent);
     localFixture.detectChanges();
-    const engine = TestBed.inject(AnimationEngine);
-    const playSpy = vi.spyOn(engine, 'play').mockReturnValue(null as unknown as AnimationControls);
+    const frames = fakeFrames();
 
     const el = localFixture.nativeElement.querySelector('div') as HTMLElement;
     el.dispatchEvent(
@@ -315,9 +333,9 @@ describe('MoveDragDirective', () => {
       pointerEvent('pointerup', { pointerId: 1, clientX: 120, clientY: 100, timeStamp: 121 }),
     );
 
-    const frames = playSpy.mock.calls[0][1] as { x: number[]; y: number[] };
-    expect(frames.x[0]).toBe(20);
-    expect(frames.x[1]).toBe(200);
+    frames.settle();
+    expect(el.style.transform).toBe('translate(200px, 0px)');
+    vi.unstubAllGlobals();
   });
 
   it('should clamp momentum to constraints on release', () => {
@@ -328,8 +346,7 @@ describe('MoveDragDirective', () => {
     });
     const localFixture = TestBed.createComponent(ConstrainedMomentumHostComponent);
     localFixture.detectChanges();
-    const engine = TestBed.inject(AnimationEngine);
-    const playSpy = vi.spyOn(engine, 'play').mockReturnValue(null as unknown as AnimationControls);
+    const frames = fakeFrames();
 
     const el = localFixture.nativeElement.querySelector('div') as HTMLElement;
     el.dispatchEvent(
@@ -353,11 +370,9 @@ describe('MoveDragDirective', () => {
       pointerEvent('pointerup', { pointerId: 1, clientX: 130, clientY: 100, timeStamp: 111 }),
     );
 
-    expect(playSpy).toHaveBeenCalledWith(
-      expect.any(HTMLElement),
-      expect.objectContaining({ x: [30, 50], y: [0, 0] }),
-      expect.any(Object),
-    );
+    frames.settle();
+    expect(el.style.transform).toBe('translate(50px, 0px)');
+    vi.unstubAllGlobals();
   });
 
   it('should snap to the nearest configured snap point', () => {
@@ -368,8 +383,7 @@ describe('MoveDragDirective', () => {
     });
     const localFixture = TestBed.createComponent(SnapPointsHostComponent);
     localFixture.detectChanges();
-    const engine = TestBed.inject(AnimationEngine);
-    const playSpy = vi.spyOn(engine, 'play').mockReturnValue(null as unknown as AnimationControls);
+    const frames = fakeFrames();
 
     const el = localFixture.nativeElement.querySelector('div') as HTMLElement;
     el.dispatchEvent(
@@ -378,11 +392,9 @@ describe('MoveDragDirective', () => {
     el.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 165, clientY: 112 }));
     el.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 165, clientY: 112 }));
 
-    expect(playSpy).toHaveBeenCalledWith(
-      expect.any(HTMLElement),
-      expect.objectContaining({ x: [65, 80], y: [12, 0] }),
-      expect.any(Object),
-    );
+    frames.settle();
+    expect(el.style.transform).toBe('translate(80px, 0px)');
+    vi.unstubAllGlobals();
   });
 
   it('should keep locked axes at zero when snapping to configured points', () => {
@@ -393,8 +405,7 @@ describe('MoveDragDirective', () => {
     });
     const localFixture = TestBed.createComponent(AxisSnapPointsHostComponent);
     localFixture.detectChanges();
-    const engine = TestBed.inject(AnimationEngine);
-    const playSpy = vi.spyOn(engine, 'play').mockReturnValue(null as unknown as AnimationControls);
+    const frames = fakeFrames();
 
     const el = localFixture.nativeElement.querySelector('div') as HTMLElement;
     el.dispatchEvent(
@@ -403,11 +414,9 @@ describe('MoveDragDirective', () => {
     el.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 165, clientY: 180 }));
     el.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 165, clientY: 180 }));
 
-    expect(playSpy).toHaveBeenCalledWith(
-      expect.any(HTMLElement),
-      expect.objectContaining({ x: [65, 80], y: [0, 0] }),
-      expect.any(Object),
-    );
+    frames.settle();
+    expect(el.style.transform).toBe('translate(80px, 0px)');
+    vi.unstubAllGlobals();
   });
 
   it('should emit start, move, and end events', () => {
@@ -536,30 +545,28 @@ describe('MoveDragDirective whileDrag', () => {
     expect(el.style.transform).not.toContain('rotate(');
   });
 
-  it('releases the gesture through the same engine play as the snap-back', () => {
+  it('releases the gesture together with the position', () => {
     el = mount(WhileDragHostComponent);
     drag(el, 40, 25);
-    playSpy.mockClear();
+    const frames = fakeFrames();
 
     el.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 140, clientY: 125 }));
+    frames.step();
+    expect(el.style.transform).toContain('scale(1.');
+    frames.settle();
 
-    expect(playSpy).toHaveBeenCalledTimes(1);
-    const frames = playSpy.mock.calls[0][1] as Record<string, number[]>;
-    // One play, so translate and scale settle together rather than through two writers.
-    expect(frames['scaleX']).toEqual([1.2, 1]);
-    expect(frames['scaleY']).toEqual([1.2, 1]);
-    expect(frames['rotate']).toEqual([4, 0]);
-    expect(frames['x']).toBeDefined();
+    expect(el.style.transform).toBe('translate(40px, 25px)');
   });
 
   it('does not start a release animation when there is nothing to release', () => {
     el = mount(PlainDragHostComponent);
     drag(el, 40, 25);
-    playSpy.mockClear();
+    const frames = fakeFrames();
 
     el.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 140, clientY: 125 }));
 
     // No constraints, no snap, no gesture — an unconstrained drag should just stay put.
+    expect(frames.pending).toBe(0);
     expect(playSpy).not.toHaveBeenCalled();
   });
 

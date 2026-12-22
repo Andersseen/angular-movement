@@ -3,7 +3,7 @@
 title: MoveValuePair
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1070
+order: 1071
 generated: doq-api
 category: type
 ---

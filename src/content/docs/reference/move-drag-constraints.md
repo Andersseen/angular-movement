@@ -3,7 +3,7 @@
 title: MoveDragConstraints
 description: "Experimental API — may change significantly between minor versions."
 group: Reference
-order: 1055
+order: 1056
 generated: doq-api
 category: type
 ---

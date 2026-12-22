@@ -27,6 +27,13 @@ export interface MovementConfig {
    */
   disabled: boolean;
   iterations?: number;
+  /**
+   * What happens under the OS reduced-motion preference. `'instant'` (default) jumps to the end
+   * state. `'fade'` turns entrance and exit animations (`move`, `moveEnter`, `moveLeave`,
+   * `[moveAnimation]`, presence and `MoveAnimator`) into a 150 ms opacity change, with movement
+   * applied instantly. Gestures, scroll, loops and text stay instant, and so does `disabled`.
+   */
+  reducedMotion?: 'instant' | 'fade';
 }
 
 /**

@@ -21,7 +21,7 @@ Stable API — covered by semantic-versioning guarantees.
 ## Signature
 
 ```ts
-function moveSpringValue(source: Signal<number>, config?: MoveSpringValueConfig): Signal<number>
+function moveSpringValue(source: Signal<number>, config?: MoveSpringValueConfig): MoveSpringSignal
 ```
 
 | Parameter | Type | Optional | Description |
@@ -29,8 +29,9 @@ function moveSpringValue(source: Signal<number>, config?: MoveSpringValueConfig)
 | `source` | `Signal<number>` |  |  |
 | `config` | [`MoveSpringValueConfig`](/docs/reference/move-spring-value-config) | Yes |  |
 
-**Returns** `Signal<number>`
+**Returns** [`MoveSpringSignal`](/docs/reference/move-spring-signal)
 
 ## Related types
 
+- [`MoveSpringSignal`](/docs/reference/move-spring-signal)
 - [`MoveSpringValueConfig`](/docs/reference/move-spring-value-config)

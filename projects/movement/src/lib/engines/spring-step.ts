@@ -76,10 +76,67 @@ export function resolveSpringParams(
     }
     return defaults[key];
   };
+  const mass = pick('mass', (v) => Number.isFinite(v) && v > 0);
+  if (config.dampingRatio !== undefined || config.response !== undefined) {
+    return designerParams(config, defaults, mass, context);
+  }
   return {
     stiffness: pick('stiffness', (v) => Number.isFinite(v) && v > 0),
     damping: pick('damping', (v) => Number.isFinite(v) && v >= 0),
-    mass: pick('mass', (v) => Number.isFinite(v) && v > 0),
+    mass,
+  };
+}
+
+function warnOnce(message: string): void {
+  if (warned.has(message)) return;
+  warned.add(message);
+  movementWarn(message);
+}
+
+/**
+ * `stiffness = m·(2π/response)²`, `damping = m·4π·dampingRatio/response`. A missing one of the pair
+ * is derived from the call site's default spring.
+ */
+function designerParams(
+  config: MoveSpring,
+  defaults: SpringParams,
+  mass: number,
+  context: string,
+): SpringParams {
+  if (config.stiffness !== undefined || config.damping !== undefined) {
+    warnOnce(
+      `${context}: dampingRatio/response and stiffness/damping were both given; ` +
+        'using dampingRatio/response.',
+    );
+  }
+
+  const pick = (
+    key: 'dampingRatio' | 'response',
+    valid: (value: number) => boolean,
+    fallback: number,
+  ): number => {
+    const value = config[key];
+    if (value === undefined) return fallback;
+    if (Number.isFinite(value) && valid(value)) return value;
+    warnOnce(`${context}: spring ${key} ${String(value)} is not valid; using the default.`);
+    return fallback;
+  };
+
+  const ratio = pick(
+    'dampingRatio',
+    (v) => v >= 0,
+    defaults.damping / (2 * Math.sqrt(defaults.stiffness * defaults.mass)),
+  );
+  const response = pick(
+    'response',
+    (v) => v > 0,
+    2 * Math.PI * Math.sqrt(defaults.mass / defaults.stiffness),
+  );
+
+  return {
+    stiffness: mass * ((2 * Math.PI) / response) ** 2,
+    damping: (mass * 4 * Math.PI * ratio) / response,
+    mass,
   };
 }
 

@@ -293,6 +293,9 @@ Retain WritableSignal from moveValue and pure computed from moveTransform. No cu
 object or React-style lifecycle. Injector-owned effects/DestroyRef own active spring work. Introduce
 shared scheduling only if browser metrics show meaningful gains without destroying independent cleanup.
 
+`reducedMotion: 'fade'` (spec 028, approved) is the one opt-in exception to instant reduced motion:
+entrance and exit only, opacity over 150 ms, movement applied instantly.
+
 Maintain numeric/same-unit interpolation and discrete warning fallback; new color/velocity helpers
 must answer a consumer need, units and finite-value rules. A velocity experiment needs monotonic sample
 time, zero/reset policy when idle, hidden-tab resumption and owner cleanup; it cannot rely on how often

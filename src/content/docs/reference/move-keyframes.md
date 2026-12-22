@@ -3,7 +3,7 @@
 title: MoveKeyframes
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1056
+order: 1057
 generated: doq-api
 category: type
 ---

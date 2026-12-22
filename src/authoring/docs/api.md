@@ -31,6 +31,12 @@ A spring is simulated up front and handed to WAAPI as a keyframe list with `line
 
 An underdamped spring goes past its target and comes back: translation, rotation and scale follow it, while `opacity` stays between 0 and 1 and `blur` and `scale` never drop below zero. The default (stiffness 100, damping 10) overshoots by about 15 %; raise `damping` to 20 to stop at the target.
 
+## Springs you can redirect
+
+Every spring also takes a designer form, `{ dampingRatio, response }`: a ratio of 1 settles without overshoot and `response` is how quickly it answers, in seconds. `restThreshold` (a fraction of the travel) lets a precomputed spring finish sooner.
+
+`moveSpringValue()` returns a signal you can take over: `jump(value)` follows a pointer one to one, and `setVelocity(unitsPerSecond)` lets go. `MoveAnimator.animate(element, { y: 0 }, { spring })` starts from wherever the element is rendered and keeps the velocity of the spring or drag release it interrupts. See the [bottom sheet demo](/demos/sheet).
+
 ## First API to reach for
 
 For app UI, `moveInitial`, `moveAnimate` and `moveExit` map directly onto initial state, target state and exit state:

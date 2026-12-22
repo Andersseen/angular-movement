@@ -10,6 +10,7 @@ import {
 } from './move-animation.utils';
 import { optionalTimeAttribute } from '../move-time';
 import { AnimationEngine } from '../engines/animation-engine.service';
+import { playReducedFade, usesReducedFade } from '../engines/reduced-fade';
 import { AnimationControls } from '../engines/animation-controls';
 import { MOVE_STAGGER_PARENT } from '../tokens/stagger.tokens';
 import { warnOnChangeAfterPlay } from '../dev-warn';
@@ -68,15 +69,18 @@ export class MoveEnterDirective implements OnDestroy, OnInit {
         prefersReducedMotion(this.#documentRef),
       );
 
-      this.#player = this.#engine.play(
-        this.#host.nativeElement,
-        resolveMoveFrames(this.moveEnter(), 'enter'),
-        {
-          config: config,
-          spring: this.moveSpring(),
-          disabled: config.disabled,
-        },
-      );
+      const frames = resolveMoveFrames(this.moveEnter(), 'enter');
+      if (usesReducedFade(this.#defaults, this.#documentRef, this.moveDisabled())) {
+        const host = this.#host.nativeElement;
+        this.#player = playReducedFade(this.#engine, host, frames, 'enter', config.delay);
+        return;
+      }
+
+      this.#player = this.#engine.play(this.#host.nativeElement, frames, {
+        config: config,
+        spring: this.moveSpring(),
+        disabled: config.disabled,
+      });
     });
   }
 

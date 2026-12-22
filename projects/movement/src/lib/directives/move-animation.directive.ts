@@ -10,6 +10,7 @@ import {
   statesToKeyframes,
 } from './move-animation.utils';
 import { AnimationEngine } from '../engines/animation-engine.service';
+import { playReducedFade, usesReducedFade } from '../engines/reduced-fade';
 import { AnimationControls } from '../engines/animation-controls';
 import { MOVE_STAGGER_PARENT } from '../tokens/stagger.tokens';
 import { MOVE_PRESENCE_PARENT, MovePresenceChild } from '../tokens/presence.tokens';
@@ -54,6 +55,7 @@ export class MoveAnimationDirective implements OnInit, OnDestroy, MovePresenceCh
   #leaveToken = 0;
   /** The last `animate` state acted on, and the origin of the next transition. */
   #previousAnimate: MoveKeyframeState | null = null;
+  #entered = false;
 
   constructor() {
     effect(() => {
@@ -95,18 +97,22 @@ export class MoveAnimationDirective implements OnInit, OnDestroy, MovePresenceCh
       if (token !== this.#leaveToken) return;
 
       const cfg = this.moveAnimation();
-      if (!cfg.exit || !cfg.animate || this.#leaveDisabled()) return;
+      const fade = usesReducedFade(this.#defaults, this.#documentRef, this.moveDisabled());
+      if (!cfg.exit || !cfg.animate || (this.#leaveDisabled() && !fade)) return;
 
       this.#enterPlayer?.cancel();
 
       const frames = statesToKeyframes(cfg.animate, cfg.exit);
       if (Object.keys(frames).length === 0) return;
 
-      this.#leavePlayer = this.#engine.play(this.#host.nativeElement, frames, {
-        config: { ...this.#config, disabled: false },
-        spring: this.moveSpring() ?? cfg.spring,
-        disabled: false,
-      });
+      const host = this.#host.nativeElement;
+      this.#leavePlayer = fade
+        ? playReducedFade(this.#engine, host, frames, 'leave', this.#config.delay)
+        : this.#engine.play(host, frames, {
+            config: { ...this.#config, disabled: false },
+            spring: this.moveSpring() ?? cfg.spring,
+            disabled: false,
+          });
 
       return this.#leavePlayer?.finished;
     });
@@ -157,6 +163,18 @@ export class MoveAnimationDirective implements OnInit, OnDestroy, MovePresenceCh
     if (Object.keys(frames).length === 0) return;
 
     this.#enterPlayer?.cancel();
+    if (usesReducedFade(this.#defaults, this.#documentRef, this.moveDisabled())) {
+      this.#enterPlayer = playReducedFade(
+        this.#engine,
+        this.#host.nativeElement,
+        frames,
+        this.#entered ? 'other' : 'enter',
+        this.#config.delay,
+      );
+      this.#entered = true;
+      return;
+    }
+    this.#entered = true;
     this.#enterPlayer = this.#engine.play(this.#host.nativeElement, frames, {
       config: this.#config,
       spring: this.moveSpring() ?? cfg.spring,

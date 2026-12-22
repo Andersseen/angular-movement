@@ -204,6 +204,11 @@ export function validateSpring(spring: MoveSpring | undefined): MoveSpring | und
     validated.velocity = spring.velocity;
   }
 
+  // Validated where the coefficients are resolved, which knows the call site's defaults.
+  if (spring.dampingRatio !== undefined) validated.dampingRatio = spring.dampingRatio;
+  if (spring.response !== undefined) validated.response = spring.response;
+  if (spring.restThreshold !== undefined) validated.restThreshold = spring.restThreshold;
+
   return validated;
 }
 

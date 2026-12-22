@@ -61,6 +61,29 @@ onPointerDown(): void
 onPointerUp(): void
 ```
 
+### onKeyDown
+
+```ts
+onKeyDown(event: KeyboardEvent): void
+```
+
+Enter and Space press a natively interactive host the way a pointer does. The event is never
+default-prevented, so the element's own activation still happens.
+
+| Parameter | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `event` | `KeyboardEvent` |  |  |
+
+### onKeyUp
+
+```ts
+onKeyUp(event: KeyboardEvent): void
+```
+
+| Parameter | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `event` | `KeyboardEvent` |  |  |
+
 ## Related types
 
 - [`MoveKeyframes`](/docs/reference/move-keyframes)
