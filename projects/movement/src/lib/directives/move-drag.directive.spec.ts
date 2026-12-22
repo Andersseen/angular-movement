@@ -218,7 +218,7 @@ describe('MoveDragDirective', () => {
     expect(transform).toContain('75px');
   });
 
-  it('should stop the release and clean up on destroy', () => {
+  it('should cancel player and cleanup on destroy', () => {
     const frames = fakeFrames();
     const el = debugElement.nativeElement as HTMLElement;
     // Drag beyond right bound (50) to trigger snap animation
