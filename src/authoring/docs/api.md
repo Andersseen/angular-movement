@@ -29,6 +29,8 @@ Angular Movement is Angular-native at the template API level and runs on the bro
 
 A spring is simulated up front and handed to WAAPI as a keyframe list with `linear` easing; reduced motion and server rendering apply the final styles without animating.
 
+An underdamped spring goes past its target and comes back: translation, rotation and scale follow it, while `opacity` stays between 0 and 1 and `blur` and `scale` never drop below zero. The default (stiffness 100, damping 10) overshoots by about 15 %; raise `damping` to 20 to stop at the target.
+
 ## First API to reach for
 
 For app UI, `moveInitial`, `moveAnimate` and `moveExit` map directly onto initial state, target state and exit state:

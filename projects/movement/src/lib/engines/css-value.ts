@@ -102,8 +102,9 @@ export function toFactor(value: Value, channel: string, neutral = 1): number | s
  * side's unit; anything else becomes a standard `calc()` the browser resolves.
  */
 export function interpolateCssValue(from: Value, to: Value, p: number, channel: string): Value {
-  if (p <= 0) return from;
-  if (p >= 1) return to;
+  // Exact endpoints keep the authored spelling. Outside [0, 1] the value is extrapolated.
+  if (p === 0) return from;
+  if (p === 1) return to;
   if (typeof from === 'number' && typeof to === 'number') return from + (to - from) * p;
 
   const angle = channel.startsWith('rotate');

@@ -78,7 +78,8 @@ Template directive (e.g. [moveWhileHover]="{ scale: [1, 1.1] }")
   → AnimationEngine.play()         engines/animation-engine.service.ts
       ├─ SSR? → no-op              (isPlatformBrowser guard)
       ├─ disabled? → apply final styles instantly
-      ├─ spring config? → SpringPlayer   (pre-computes keyframes @60fps Euler integration, then WAAPI easing:'linear')
+      ├─ spring config? → SpringPlayer   (pre-computes keyframes @60fps Euler integration, then WAAPI easing:'linear';
+      │                        overshoot is kept per channel — see getInterpolated in keyframe-composer.ts)
       └─ otherwise    → WaapiPlayer      (element.animate(); commits styles on finish, then cancels — avoids WAAPI fill leak)
   → returns AnimationControls      { play, pause, cancel, currentTime, finished }
 ```

@@ -3,7 +3,7 @@
 > **Living document.** Whoever finishes a task MUST update this file (see "How to update" at the bottom).
 > It describes the present only; finished milestones move to `docs/ai/STATE-HISTORY.md`.
 
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-22
 
 ## Current state (verified 2026-12-09)
 
@@ -17,7 +17,18 @@
 | Angular peer range     | `^21.2.0 \|\| ^22.0.0`; repo builds on Angular 22.3                                                            |
 | Site                   | Analog 2.x + Doqs 0.11 (Analog 3 blocked, see gotchas)                                                         |
 
-## In progress — Spec 026 (production quality gate), branch `fix/1.8-production-quality-gate`
+## In progress — Spec 028 (fluid motion), branch `feat/spring-overshoot`
+
+Spec: `docs/ai/specs/028-fluid-motion.md` (approved 2026-12-22, D1–D5 as recommended). Small PRs in
+spec order; PR 1 is keyframe spring overshoot. **Merge Release PR #135 (1.7.1) before any `feat:`
+from this spec**, or the spec 026 fixes ship inside 1.8.0.
+
+PR 1 local verification: unit tests, lint, build, docs:verify and pack:check pass. `api:check` fails on
+union member ordering only, identically without the change. E2E on a loaded aarch64 machine: WebKit
+could not launch (missing host libraries); Chromium/Firefox failures were rerun serially, leaving only
+a flaky `hero-flow.spec.ts:131` navigation timeout (2 of 3 repeats pass). Not tested on a phone.
+
+## Spec 026 (production quality gate), branch `fix/1.8-production-quality-gate`
 
 Spec: `docs/ai/specs/026-production-quality-gate.md`; evidence: `docs/v2/evidence/1.9/` (evidence
 directories count milestones, not releases). Fixes are `fix:` commits, so release-please will propose
