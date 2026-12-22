@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Changed
+
+- **Underdamped springs now overshoot.** `moveSpring` stopped translation, rotation and scale at
+  their target, held them there and then let them dip back; `moveSpringValue()` already overshot with
+  the same numbers. Precomputed springs now follow the simulated position, so the default 100/10
+  passes its target by about 15 % (`y: [0, 100]` peaks near 114.6 px). For motion that stops at the
+  target, raise the damping — `{ damping: 20 }` with the default stiffness. `opacity` stays in
+  [0, 1], `blur` and `scale` never go below zero on an overshoot, and other properties are unchanged.
+  Critically damped springs produce the same frames as before. _(minor)_
+
 ### Fixed
 
 - Springs no longer diverge. `moveSpringValue()` and `moveSpring` (precomputed keyframes) took one

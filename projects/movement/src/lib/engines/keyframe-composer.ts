@@ -36,26 +36,36 @@ function getInterpolated(
   if (!arr || arr.length === 0) return undefined;
   const v1 = arr[Math.min(i1, arr.length - 1)];
   const v2 = arr[Math.min(i2, arr.length - 1)];
-  if (KNOWN_KEYS.has(key)) return interpolateCssValue(v1, v2, p, key);
+  // `p` leaves [0, 1] when a spring overshoots. Only channels with no hard range may follow it.
+  if (UNBOUNDED_KEYS.has(key)) return interpolateCssValue(v1, v2, p, key);
+  if (NON_NEGATIVE_KEYS.has(key)) {
+    const value = interpolateCssValue(v1, v2, p, key);
+    // Only an overshoot is floored: an authored negative (`scaleX: [1, -1]` flips) is kept.
+    return isNegative(v1) || isNegative(v2) ? value : floorAtZero(value);
+  }
+  const bounded = Math.min(Math.max(p, 0), 1);
+  if (key === 'opacity') return interpolateCssValue(v1, v2, bounded, key);
   // Arbitrary passthrough properties have no unit contract: strings switch at the end.
   if (typeof v1 === 'string' || typeof v2 === 'string') {
-    return p >= 1 ? v2 : v1;
+    return bounded >= 1 ? v2 : v1;
   }
-  return v1 + (v2 - v1) * p;
+  return v1 + (v2 - v1) * bounded;
 }
 
-const KNOWN_KEYS = new Set([
-  'opacity',
-  'x',
-  'y',
-  'scale',
-  'scaleX',
-  'scaleY',
-  'rotate',
-  'rotateX',
-  'rotateY',
-  'blur',
-]);
+const isNegative = (value: number | string): boolean => String(value).trim().startsWith('-');
+
+/**
+ * Overshooting zero would mirror a scaled element or produce an invalid blur. A `calc()` result
+ * needs nothing: CSS clamps it to the property's valid range.
+ */
+function floorAtZero(value: number | string): number | string {
+  return isNegative(value) ? 0 : value;
+}
+
+const UNBOUNDED_KEYS = new Set(['x', 'y', 'rotate', 'rotateX', 'rotateY']);
+const NON_NEGATIVE_KEYS = new Set(['scale', 'scaleX', 'scaleY', 'blur']);
+/** Every key the composer turns into a style itself; the rest pass through to WAAPI. */
+const KNOWN_KEYS = new Set([...UNBOUNDED_KEYS, ...NON_NEGATIVE_KEYS, 'opacity']);
 
 /** `45` → `45deg`; a CSS expression is already an angle. */
 const degrees = (angle: number | string): string =>

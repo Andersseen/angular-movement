@@ -98,9 +98,9 @@ export class SpringPlayer extends BaseAnimationPlayer implements AnimationContro
       const maxIterations = SIMULATION_MAX_ITERATIONS; // max 10 seconds per step
 
       while (!isSettled && iterations < maxIterations) {
-        // Evaluate frame
-        const p = Math.min(Math.max(state.position, 0), 1);
-        keyframes.push(this.#composeFrame(frames, step, step + 1, p));
+        // The raw position: an underdamped spring goes past 1, and each channel decides in
+        // `composeInterpolatedKeyframe` how far it may follow.
+        keyframes.push(this.#composeFrame(frames, step, step + 1, state.position));
 
         // Advance physics F = -k*x - c*v (sub-stepped when one 60 fps step would be unstable).
         const displacement = state.position - 1;
