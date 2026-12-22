@@ -509,11 +509,15 @@ Use `moveTrigger` when `false` should reset instead of reversing:
   [moveDragMomentum]="true"
   [moveDragElastic]="0.35"
   [moveDragSnapPoints]="[{ x: -120, y: 0 }, { x: 0, y: 0 }, { x: 120, y: 0 }]"
+  [moveDragThreshold]="3"
   (moveDragEnd)="onDragEnd($event)"
 >
   Drag me
 </div>
 ```
+
+A release keeps the pointer's speed and can be caught mid-flight. `moveDragThreshold` is the travel,
+in px, before a press becomes a drag; under it the click goes through.
 
 Use `moveWhileTap` for temporary press feedback. Use `moveDrag` when the element should follow the
 pointer and settle into a real position with constraints, momentum, snap-to-origin, or snap points.

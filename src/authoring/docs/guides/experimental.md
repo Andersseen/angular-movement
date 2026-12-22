@@ -16,6 +16,8 @@ order: 16
 
 Drag depends on pointer capture, constraints measured from real layout and touch behaviour that a generic controls panel cannot represent. It has a dedicated surface: [open the drag playground](/demos/drag).
 
+A release keeps the pointer's speed: the element can be caught mid-flight and sent back. A press that moves less than `moveDragThreshold` (3 px) stays a click, and `moveDrag="x"` leaves vertical touch scrolling to the page. The [bottom sheet demo](/demos/sheet) puts this together.
+
 ## Layout
 
 [[api:MoveLayoutDirective]] animates an element from where it was to where it is after a layout change, with a FLIP technique, and can share an identity between elements.

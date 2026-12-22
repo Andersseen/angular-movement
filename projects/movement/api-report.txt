@@ -69,6 +69,18 @@ export interface MoveSpring {
   damping?: number;
   mass?: number;
   velocity?: number;
+  /**
+   * Designer form, with `response`: 1 settles without overshoot, lower values bounce. Wins over
+   * `stiffness` / `damping`.
+   */
+  dampingRatio?: number;
+  /** Designer form, with `dampingRatio`: how quickly the spring responds, in seconds. */
+  response?: number;
+  /**
+   * Fraction of the travel under which a precomputed spring counts as at rest, so `finished`
+   * resolves earlier. Default 0.001. Does not affect `moveSpringValue` or `moveDrag`.
+   */
+  restThreshold?: number;
 }
 /**
  * `'loop'` restarts from the first keyframe each cycle. `'reverse'` alternates direction, so the
@@ -614,6 +626,12 @@ export declare class MoveTapDirective implements OnDestroy, OnInit, MovePresence
   playLeave(): void;
   onPointerDown(): void;
   onPointerUp(): void;
+  /**
+   * Enter and Space press a natively interactive host the way a pointer does. The event is never
+   * default-prevented, so the element's own activation still happens.
+   */
+  onKeyDown(event: KeyboardEvent): void;
+  onKeyUp(event: KeyboardEvent): void;
   private play;
   ngOnDestroy(): void;
   static ɵfac: i0.ɵɵFactoryDeclaration<MoveTapDirective, never>;
@@ -1061,6 +1079,9 @@ export interface MoveDragEvent {
   deltaX: number;
   deltaY: number;
   pointerEvent: PointerEvent;
+  /** Pointer velocity over the last 100 ms, in px/s; 0 after a pause or a cancelled gesture. */
+  velocityX: number;
+  velocityY: number;
 }
 /**
  * Makes the element draggable with pointer events, with optional axis lock, constraints, snap
@@ -1078,6 +1099,8 @@ export declare class MoveDragDirective implements OnDestroy {
   readonly moveDragElastic: import("@angular/core").InputSignalWithTransform<number, unknown>;
   readonly moveDragMomentum: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
   readonly moveDragSnapToOrigin: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
+  /** Pointer travel, in px, before a press becomes a drag. Under it the click goes through. */
+  readonly moveDragThreshold: import("@angular/core").InputSignalWithTransform<number, unknown>;
   readonly moveDragSnapPoints: import("@angular/core").InputSignal<readonly MoveDragSnapPoint[] | undefined>;
   readonly moveSpring: import("@angular/core").InputSignal<MoveSpring | undefined>;
   /**
@@ -1088,9 +1111,13 @@ export declare class MoveDragDirective implements OnDestroy {
   readonly moveDragStart: import("@angular/core").OutputEmitterRef<MoveDragEvent>;
   readonly moveDragMove: import("@angular/core").OutputEmitterRef<MoveDragEvent>;
   readonly moveDragEnd: import("@angular/core").OutputEmitterRef<MoveDragEvent>;
+  constructor();
   onPointerDown(e: PointerEvent): void;
   onPointerMove(e: PointerEvent): void;
   onPointerUp(e: PointerEvent): void;
+  /** A gesture the browser took away never flings. */
+  onPointerCancel(e: PointerEvent): void;
+  onLostCapture(e: PointerEvent): void;
   private resolveBounds;
   /**
    * The single transform write while a drag is active.
@@ -1126,6 +1153,11 @@ export declare class MoveDragDirective implements OnDestroy {
     };
     "moveDragSnapToOrigin": {
       "alias": "moveDragSnapToOrigin";
+      "required": false;
+      "isSignal": true;
+    };
+    "moveDragThreshold": {
+      "alias": "moveDragThreshold";
       "required": false;
       "isSignal": true;
     };
@@ -1699,6 +1731,16 @@ export declare class MoveAnimator {
   #private;
   animate(target: MoveAnimationTarget, keyframes: MoveKeyframes, options?: MoveAnimateOptions): AnimationControls | null;
   /**
+   * Target-only form: every named channel starts from the value rendered right now, a running
+   * animation included. With a `spring`, a channel moved by a running library spring or
+   * `moveDrag` release also keeps its velocity, so it can be redirected without a seam.
+   *
+   * ```ts
+   * animator.animate(sheet, { y: 0 }, { spring: { dampingRatio: 1, response: 0.4 } });
+   * ```
+   */
+  animate(target: MoveAnimationTarget, state: MoveKeyframeState, options?: MoveAnimateOptions): AnimationControls | null;
+  /**
    * Commits a state instantly, through the same style composition the directives use — so `x`,
    * `scale`, `blur` and friends land on the right channels and compose with an existing
    * transform, instead of hand-writing `style.transform`.
@@ -2097,6 +2139,20 @@ export interface MoveSpringValueConfig extends MoveSpring {
   injector?: Injector;
 }
 /**
+ * The signal `moveSpringValue` returns: readable like any signal, with two ways to take it over —
+ * what a gesture needs to grab a value, drag it and let it go.
+ *
+ * Stable API — covered by semantic-versioning guarantees.
+ *
+ * @stability stable
+ */
+export interface MoveSpringSignal extends Signal<number> {
+  /** Sets the value now, with no velocity and no frames. A later source change springs from here. */
+  jump(value: number): void;
+  /** Sets the velocity, in units per second, and springs toward the current source value. */
+  setVelocity(unitsPerSecond: number): void;
+}
+/**
  * Creates a writable signal meant to drive motion, to bind into animation inputs or derive with
  * `moveTransform`.
  *
@@ -2131,7 +2187,7 @@ export declare function moveTransform(source: Signal<number>, inputRange: readon
  *
  * @stability stable
  */
-export declare function moveSpringValue(source: Signal<number>, config?: MoveSpringValueConfig): Signal<number>;
+export declare function moveSpringValue(source: Signal<number>, config?: MoveSpringValueConfig): MoveSpringSignal;
 /**
  * The resolved, library-wide animation defaults — what `MOVEMENT_CONFIG` injects. Every timing
  * value here is already normalized to milliseconds; `provideMovement()` is where `"320ms"` /
@@ -2159,6 +2215,13 @@ export interface MovementConfig {
    */
   disabled: boolean;
   iterations?: number;
+  /**
+   * What happens under the OS reduced-motion preference. `'instant'` (default) jumps to the end
+   * state. `'fade'` turns entrance and exit animations (`move`, `moveEnter`, `moveLeave`,
+   * `[moveAnimation]`, presence and `MoveAnimator`) into a 150 ms opacity change, with movement
+   * applied instantly. Gestures, scroll, loops and text stay instant, and so does `disabled`.
+   */
+  reducedMotion?: 'instant' | 'fade';
 }
 /**
  * The built-in timing defaults (duration, easing, delay) used when nothing is configured.

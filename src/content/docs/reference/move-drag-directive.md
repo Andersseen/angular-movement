@@ -33,6 +33,7 @@ Experimental API — may change significantly between minor versions.
 | `moveDragElastic` | `unknown` | `0.5` |  | Transform `numberAttribute`; reads as `number`. |
 | `moveDragMomentum` | `unknown` | `false` |  | Transform `booleanAttribute`; reads as `boolean`. |
 | `moveDragSnapToOrigin` | `unknown` | `false` |  | Transform `booleanAttribute`; reads as `boolean`. |
+| `moveDragThreshold` | `unknown` | `3` |  | Pointer travel, in px, before a press becomes a drag. Under it the click goes through. Transform `numberAttribute`; reads as `number`. |
 | `moveDragSnapPoints` | `readonly MoveDragSnapPoint[] \| undefined` | `undefined` |  |  |
 | `moveSpring` | `MoveSpring \| undefined` | `undefined` |  |  |
 | `moveWhileDrag` | `MoveKeyframes \| undefined` | `undefined` |  | State held while a drag is active, e.g. `{ scale: [1, 1.05] }` — the "lift the card" gesture. Only transform channels are supported; the drag owns translate. |
@@ -71,6 +72,28 @@ onPointerMove(e: PointerEvent): void
 
 ```ts
 onPointerUp(e: PointerEvent): void
+```
+
+| Parameter | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `e` | `PointerEvent` |  |  |
+
+### onPointerCancel
+
+```ts
+onPointerCancel(e: PointerEvent): void
+```
+
+A gesture the browser took away never flings.
+
+| Parameter | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `e` | `PointerEvent` |  |  |
+
+### onLostCapture
+
+```ts
+onLostCapture(e: PointerEvent): void
 ```
 
 | Parameter | Type | Optional | Description |

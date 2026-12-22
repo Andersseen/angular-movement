@@ -308,22 +308,27 @@ test.describe('moveDrag — scenario matrix, repeated', () => {
       await page.mouse.move(from.x + 5 + 120, from.y + 5 + 60, { steps: 8 });
       await page.mouse.up();
 
-      // Freeze the release mid-flight so the position is deterministic, not timing-dependent.
+      // The release runs on frames, so sample its position inside the press itself: a capture
+      // listener on the window runs before the directive sees the event.
       await card.evaluate((el) => {
-        for (const animation of el.getAnimations()) {
-          animation.pause();
-          animation.currentTime = Number(animation.effect?.getComputedTiming().endTime ?? 0) / 4;
-        }
+        window.addEventListener(
+          'pointerdown',
+          () => {
+            const box = el.getBoundingClientRect();
+            (el as HTMLElement).dataset['caughtAt'] =
+              `${box.x + box.width / 2},${box.y + box.height / 2}`;
+          },
+          { capture: true, once: true },
+        );
       });
-      const frozen = await centre(card);
-      expect(Math.hypot(frozen.x - origin.x, frozen.y - origin.y)).toBeGreaterThan(5);
-
-      await page.mouse.move(frozen.x, frozen.y);
+      const near = await centre(card);
+      await page.mouse.move(near.x, near.y);
       await page.mouse.down();
+      const [x, y] = (await card.getAttribute('data-caught-at'))!.split(',').map(Number);
       const pressed = await centre(card);
-      expect(Math.hypot(pressed.x - frozen.x, pressed.y - frozen.y), `jump ${i}`).toBeLessThan(
-        TOLERANCE,
-      );
+      expect(Math.hypot(x - origin.x, y - origin.y), `mid-flight ${i}`).toBeGreaterThan(5);
+      expect(Math.hypot(pressed.x - x, pressed.y - y), `jump ${i}`).toBeLessThan(TOLERANCE);
+      const frozen = near;
 
       // The new drag then tracks the pointer from that point and returns home on release.
       await page.mouse.move(frozen.x + 25, frozen.y + 15, { steps: 5 });

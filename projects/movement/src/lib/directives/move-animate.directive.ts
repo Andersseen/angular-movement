@@ -14,6 +14,7 @@ import {
 } from './move-animation.utils';
 import { optionalTimeAttribute } from '../move-time';
 import { AnimationEngine } from '../engines/animation-engine.service';
+import { playReducedFade, usesReducedFade } from '../engines/reduced-fade';
 import { AnimationControls } from '../engines/animation-controls';
 import { MOVE_STAGGER_PARENT } from '../tokens/stagger.tokens';
 import { MOVE_PRESENCE_PARENT, MovePresenceChild } from '../tokens/presence.tokens';
@@ -102,6 +103,18 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
       const frames = this.resolveEnterFrames();
       if (!frames) return;
 
+      if (usesReducedFade(this.#defaults, this.#documentRef, this.moveDisabled())) {
+        const host = this.#host.nativeElement;
+        this.#enterPlayer = playReducedFade(
+          this.#engine,
+          host,
+          frames,
+          'enter',
+          this.#config.delay,
+        );
+        return;
+      }
+
       this.#enterPlayer = this.#engine.play(this.#host.nativeElement, frames, {
         config: this.#config,
         spring: this.moveSpring(),
@@ -130,20 +143,24 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
     return afterLeaveBindings().then(() => {
       if (token !== this.#leaveToken) return;
 
+      const fade = usesReducedFade(this.#defaults, this.#documentRef, this.moveDisabled());
       const disabled =
         prefersReducedMotion(this.#documentRef) || (this.moveDisabled() ?? this.#defaults.disabled);
-      if (disabled) return;
+      if (disabled && !fade) return;
 
       this.#enterPlayer?.cancel();
 
       const frames = this.resolveLeaveFrames();
       if (!frames) return;
 
-      this.#leavePlayer = this.#engine.play(this.#host.nativeElement, frames, {
-        config: { ...this.#config, disabled: false },
-        spring: this.moveSpring(),
-        disabled: false,
-      });
+      const host = this.#host.nativeElement;
+      this.#leavePlayer = fade
+        ? playReducedFade(this.#engine, host, frames, 'leave', this.#config.delay)
+        : this.#engine.play(host, frames, {
+            config: { ...this.#config, disabled: false },
+            spring: this.moveSpring(),
+            disabled: false,
+          });
 
       return this.#leavePlayer?.finished;
     });

@@ -3,7 +3,7 @@
 title: MoveSpringValueConfig
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1049
+order: 1050
 generated: doq-api
 category: interface
 ---
@@ -34,6 +34,9 @@ interface MoveSpringValueConfig extends MoveSpring
 | `damping?` | `number` |  |
 | `mass?` | `number` |  |
 | `velocity?` | `number` |  |
+| `dampingRatio?` | `number` | Designer form, with `response`: 1 settles without overshoot, lower values bounce. Wins over `stiffness` / `damping`. |
+| `response?` | `number` | Designer form, with `dampingRatio`: how quickly the spring responds, in seconds. |
+| `restThreshold?` | `number` | Fraction of the travel under which a precomputed spring counts as at rest, so `finished` resolves earlier. Default 0.001. Does not affect `moveSpringValue` or `moveDrag`. |
 
 ## Related types
 

@@ -493,3 +493,14 @@ keyframe the animation started from, the end keyframe is written instead.
 5. Run `pnpm docs:sync` (regenerates the API reference), add the demo to `app/motion-examples/demo-links.ts`
    (a unit test fails otherwise) and link it from the matching guide in `src/authoring/docs`.
 6. Run the full verification suite (see SDD-WORKFLOW.md step 5).
+
+## Fluid motion (spec 028)
+
+- `engines/spring-step.ts` also resolves `dampingRatio`/`response`.
+- `engines/animate-to-state.ts` is the target-only `MoveAnimator.animate()`: one spring per channel in
+  its own units. Velocity is read through `channelVelocity()` on the host's active player
+  (`SpringPlayer`, its own result, or a `moveDrag` release).
+- `moveDrag` release runs its own frame loop and registers as the host's active player, so
+  `MoveAnimator.set()`/`clear()` cancel it. `externally-positioned.ts` tells the next drag that
+  `MoveAnimator` moved the element, so that offset is not taken for a new origin.
+- `engines/reduced-fade.ts` is the `reducedMotion: 'fade'` path.

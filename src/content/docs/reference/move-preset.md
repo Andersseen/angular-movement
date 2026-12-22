@@ -3,7 +3,7 @@
 title: MovePreset
 description: Named animation presets.
 group: Reference
-order: 1059
+order: 1060
 generated: doq-api
 category: type
 ---

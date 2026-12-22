@@ -11,6 +11,7 @@ import {
 } from './move-animation.utils';
 import { optionalTimeAttribute } from '../move-time';
 import { AnimationEngine } from '../engines/animation-engine.service';
+import { playReducedFade, usesReducedFade } from '../engines/reduced-fade';
 import { AnimationControls } from '../engines/animation-controls';
 import { MOVE_PRESENCE_PARENT, MovePresenceChild } from '../tokens/presence.tokens';
 
@@ -76,17 +77,18 @@ export class MoveLeaveDirective implements OnDestroy, OnInit, MovePresenceChild 
         },
         prefersReducedMotion(this.#documentRef),
       );
-      if (config.disabled) return;
+      const fade = usesReducedFade(this.#defaults, this.#documentRef, this.moveDisabled());
+      if (config.disabled && !fade) return;
 
-      this.#player = this.#engine.play(
-        this.#host.nativeElement,
-        resolveMoveFrames(this.moveLeave(), 'leave'),
-        {
-          config,
-          spring: this.moveSpring(),
-          disabled: false,
-        },
-      );
+      const host = this.#host.nativeElement;
+      const frames = resolveMoveFrames(this.moveLeave(), 'leave');
+      this.#player = fade
+        ? playReducedFade(this.#engine, host, frames, 'leave', config.delay)
+        : this.#engine.play(host, frames, {
+            config,
+            spring: this.moveSpring(),
+            disabled: false,
+          });
 
       return this.#player?.finished;
     });

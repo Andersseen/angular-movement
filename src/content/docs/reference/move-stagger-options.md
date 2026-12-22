@@ -3,7 +3,7 @@
 title: MoveStaggerOptions
 description: "Experimental API — may change between minor versions."
 group: Reference
-order: 1050
+order: 1051
 generated: doq-api
 category: interface
 ---

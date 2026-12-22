@@ -30,3 +30,5 @@ interface MoveDragEvent
 | `deltaX` | `number` |  |
 | `deltaY` | `number` |  |
 | `pointerEvent` | `PointerEvent` |  |
+| `velocityX` | `number` | Pointer velocity over the last 100 ms, in px/s; 0 after a pause or a cancelled gesture. |
+| `velocityY` | `number` |  |

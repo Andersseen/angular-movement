@@ -95,3 +95,18 @@ export function cancelActivePlayer(host: Element): void {
   activePlayers.delete(host);
   controls.cancel();
 }
+
+/** Whether an engine-driven player currently owns the host. */
+export function hasActivePlayer(host: Element): boolean {
+  return activePlayers.has(host);
+}
+
+/** A player that can report how fast a channel is moving (springs and drag releases). */
+export interface VelocitySource {
+  channelVelocity(key: string): number;
+}
+
+export function channelVelocity(host: Element, key: string): number | undefined {
+  const player = activePlayers.get(host) as Partial<VelocitySource> | undefined;
+  return player?.channelVelocity?.(key);
+}

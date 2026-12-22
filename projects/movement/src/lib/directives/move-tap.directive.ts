@@ -30,6 +30,9 @@ import { MOVE_PRESENCE_PARENT, MovePresenceChild } from '../tokens/presence.toke
     '(pointerup)': 'onPointerUp()',
     '(pointercancel)': 'onPointerUp()',
     '(pointerleave)': 'onPointerUp()',
+    '(keydown)': 'onKeyDown($event)',
+    '(keyup)': 'onKeyUp($event)',
+    '(blur)': 'onPointerUp()',
   },
 })
 export class MoveTapDirective implements OnDestroy, OnInit, MovePresenceChild {
@@ -111,6 +114,18 @@ export class MoveTapDirective implements OnDestroy, OnInit, MovePresenceChild {
     this.play(true);
   }
 
+  /**
+   * Enter and Space press a natively interactive host the way a pointer does. The event is never
+   * default-prevented, so the element's own activation still happens.
+   */
+  onKeyDown(event: KeyboardEvent): void {
+    if (!event.repeat && activates(event, this.#host.nativeElement)) this.onPointerDown();
+  }
+
+  onKeyUp(event: KeyboardEvent): void {
+    if (event.key === 'Enter' || event.key === ' ') this.onPointerUp();
+  }
+
   private play(reverse: boolean) {
     this.#currentPlayer?.cancel();
 
@@ -162,4 +177,15 @@ export class MoveTapDirective implements OnDestroy, OnInit, MovePresenceChild {
     this.#presence?.unregister(this);
     this.#currentPlayer?.cancel();
   }
+}
+
+/** Whether this key activates this element natively. */
+function activates(event: KeyboardEvent, host: HTMLElement): boolean {
+  if (event.target !== host || (event.key !== 'Enter' && event.key !== ' ')) return false;
+  const tag = host.tagName;
+  if (tag === 'BUTTON' || tag === 'SUMMARY') return true;
+  if (tag === 'INPUT') {
+    return ['button', 'submit', 'reset', 'image'].includes((host as HTMLInputElement).type);
+  }
+  return tag === 'A' && host.hasAttribute('href') && event.key === 'Enter';
 }

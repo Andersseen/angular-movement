@@ -3,7 +3,7 @@
 title: MoveTransitionConfig
 description: "Stable API — covered by semantic-versioning guarantees."
 group: Reference
-order: 1068
+order: 1069
 generated: doq-api
 category: type
 ---

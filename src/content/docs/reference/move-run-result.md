@@ -3,7 +3,7 @@
 title: MoveRunResult
 description: How one MoveMotionScope.run() ended.
 group: Reference
-order: 1062
+order: 1063
 generated: doq-api
 category: type
 ---

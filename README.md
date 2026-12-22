@@ -277,6 +277,7 @@ The object form `[moveAnimation]="{ initial, animate, exit }"` is also available
   [moveDragElastic]="0.35"
   [moveDragMomentum]="true"
   [moveDragSnapPoints]="[{ x: -120, y: 0 }, { x: 0, y: 0 }, { x: 120, y: 0 }]"
+  [moveDragThreshold]="3"
   (moveDragStart)="onDragStart($event)"
   (moveDragMove)="onDragMove($event)"
   (moveDragEnd)="onDragEnd($event)"
@@ -284,6 +285,9 @@ The object form `[moveAnimation]="{ initial, animate, exit }"` is also available
   Drag me
 </div>
 ```
+
+A release keeps the pointer's speed and can be caught mid-flight. `moveDragThreshold` is the travel,
+in px, before a press becomes a drag; under it the click goes through.
 
 Use `moveWhileTap` for press feedback that returns on release; use `moveDrag` when the element
 should follow the pointer and keep a real position.

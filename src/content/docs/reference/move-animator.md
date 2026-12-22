@@ -52,6 +52,24 @@ animate(target: MoveAnimationTarget, keyframes: MoveKeyframes, options?: MoveAni
 | `keyframes` | [`MoveKeyframes`](/docs/reference/move-keyframes) |  |  |
 | `options` | [`MoveAnimateOptions`](/docs/reference/move-animate-options) | Yes |  |
 
+```ts
+animate(target: MoveAnimationTarget, state: MoveKeyframeState, options?: MoveAnimateOptions): AnimationControls | null
+```
+
+Target-only form: every named channel starts from the value rendered right now, a running
+animation included. With a `spring`, a channel moved by a running library spring or
+`moveDrag` release also keeps its velocity, so it can be redirected without a seam.
+
+```ts
+animator.animate(sheet, { y: 0 }, { spring: { dampingRatio: 1, response: 0.4 } });
+```
+
+| Parameter | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `target` | [`MoveAnimationTarget`](/docs/reference/move-animation-target) |  |  |
+| `state` | [`MoveKeyframeState`](/docs/reference/move-keyframe-state) |  |  |
+| `options` | [`MoveAnimateOptions`](/docs/reference/move-animate-options) | Yes |  |
+
 ### set
 
 ```ts

@@ -1,6 +1,7 @@
 import {
   assertInInjectionContext,
   computed,
+  DestroyRef,
   effect,
   inject,
   Injector,
@@ -55,6 +56,21 @@ export interface MoveSpringValueConfig extends MoveSpring {
    * (e.g. a plain function invoked later, or a different injector than the surrounding context).
    */
   injector?: Injector;
+}
+
+/**
+ * The signal `moveSpringValue` returns: readable like any signal, with two ways to take it over —
+ * what a gesture needs to grab a value, drag it and let it go.
+ *
+ * Stable API — covered by semantic-versioning guarantees.
+ *
+ * @stability stable
+ */
+export interface MoveSpringSignal extends Signal<number> {
+  /** Sets the value now, with no velocity and no frames. A later source change springs from here. */
+  jump(value: number): void;
+  /** Sets the velocity, in units per second, and springs toward the current source value. */
+  setVelocity(unitsPerSecond: number): void;
 }
 
 /**
@@ -140,7 +156,7 @@ export function moveTransform(
 export function moveSpringValue(
   source: Signal<number>,
   config: MoveSpringValueConfig = {},
-): Signal<number> {
+): MoveSpringSignal {
   if (!config.injector) {
     assertInInjectionContext(moveSpringValue);
   }
@@ -165,6 +181,7 @@ export function moveSpringValue(
   };
   let rafId: number | null = null;
   let lastTime: number | null = null;
+  let destroyed = false;
 
   const cancelRaf = () => {
     if (rafId !== null && typeof cancelAnimationFrame === 'function') {
@@ -180,83 +197,107 @@ export function moveSpringValue(
     value.set(target);
   };
 
+  /** Runs the spring from the current position and velocity toward `target`. */
+  const start = (target: number) => {
+    const params = resolveSpringParams(config, LIVE_SPRING_DEFAULTS, 'moveSpringValue');
+    const precision = positiveOr(config.precision, 0.01, MIN_REST_THRESHOLD);
+    const restSpeed = positiveOr(config.restSpeed, 0.01, MIN_REST_THRESHOLD);
+
+    cancelRaf();
+
+    // A non-finite target cannot be approached: hold the last finite value, run no frames, and
+    // resume from it once the source is finite again.
+    if (!Number.isFinite(target)) {
+      warnNonFiniteTarget(target);
+      state.velocity = 0;
+      return;
+    }
+
+    if (
+      config.disabled ||
+      globalConfig?.disabled ||
+      reduced() ||
+      typeof requestAnimationFrame !== 'function' ||
+      typeof cancelAnimationFrame !== 'function'
+    ) {
+      settle(target);
+      return;
+    }
+
+    if (!Number.isFinite(state.position) || !Number.isFinite(state.velocity)) {
+      settle(target);
+      return;
+    }
+
+    if (Math.abs(target - state.position) <= precision && Math.abs(state.velocity) <= restSpeed) {
+      settle(target);
+      return;
+    }
+
+    const tick = (time: number) => {
+      rafId = null;
+      // Frames do not run in a hidden tab; the first one after resuming sees a long gap. Capping
+      // the step continues the motion where it paused instead of jumping by the time away.
+      const dt =
+        lastTime === null
+          ? 1 / 60
+          : Math.min(MAX_FRAME_STEP, Math.max(0.001, (time - lastTime) / 1000));
+      lastTime = time;
+
+      if (reduced()) {
+        lastTime = null;
+        settle(target);
+        return;
+      }
+
+      stepSpring(state, target, params, dt);
+
+      if (
+        !Number.isFinite(state.position) ||
+        !Number.isFinite(state.velocity) ||
+        (Math.abs(target - state.position) <= precision && Math.abs(state.velocity) <= restSpeed)
+      ) {
+        lastTime = null;
+        settle(target);
+        return;
+      }
+
+      value.set(state.position);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+  };
+
   effect(
     (onCleanup) => {
       const target = source();
-      const params = resolveSpringParams(config, LIVE_SPRING_DEFAULTS, 'moveSpringValue');
-      const precision = positiveOr(config.precision, 0.01, MIN_REST_THRESHOLD);
-      const restSpeed = positiveOr(config.restSpeed, 0.01, MIN_REST_THRESHOLD);
-
-      cancelRaf();
-
-      // A non-finite target cannot be approached: hold the last finite value, run no frames, and
-      // resume from it once the source is finite again.
-      if (!Number.isFinite(target)) {
-        warnNonFiniteTarget(target);
-        state.velocity = 0;
-        return;
-      }
-
-      if (
-        config.disabled ||
-        globalConfig?.disabled ||
-        reduced() ||
-        typeof requestAnimationFrame !== 'function' ||
-        typeof cancelAnimationFrame !== 'function'
-      ) {
-        settle(target);
-        return;
-      }
-
-      if (!Number.isFinite(state.position) || !Number.isFinite(state.velocity)) {
-        settle(target);
-        return;
-      }
-
-      if (Math.abs(target - state.position) <= precision && Math.abs(state.velocity) <= restSpeed) {
-        settle(target);
-        return;
-      }
-
-      const tick = (time: number) => {
-        rafId = null;
-        // Frames do not run in a hidden tab; the first one after resuming sees a long gap. Capping
-        // the step continues the motion where it paused instead of jumping by the time away.
-        const dt =
-          lastTime === null
-            ? 1 / 60
-            : Math.min(MAX_FRAME_STEP, Math.max(0.001, (time - lastTime) / 1000));
-        lastTime = time;
-
-        if (reduced()) {
-          lastTime = null;
-          settle(target);
-          return;
-        }
-
-        stepSpring(state, target, params, dt);
-
-        if (
-          !Number.isFinite(state.position) ||
-          !Number.isFinite(state.velocity) ||
-          (Math.abs(target - state.position) <= precision && Math.abs(state.velocity) <= restSpeed)
-        ) {
-          lastTime = null;
-          settle(target);
-          return;
-        }
-
-        value.set(state.position);
-        rafId = requestAnimationFrame(tick);
-      };
-
-      rafId = requestAnimationFrame(tick);
+      untracked(() => start(target));
       onCleanup(cancelRaf);
     },
     { injector },
   );
 
-  return value.asReadonly();
+  injector.get(DestroyRef, null, { optional: true })?.onDestroy(() => {
+    destroyed = true;
+    cancelRaf();
+  });
+
+  return Object.assign(value.asReadonly(), {
+    jump(next: number): void {
+      if (!Number.isFinite(next)) {
+        warnNonFiniteTarget(next);
+        return;
+      }
+      cancelRaf();
+      settle(next);
+    },
+    setVelocity(unitsPerSecond: number): void {
+      if (destroyed || !Number.isFinite(unitsPerSecond)) return;
+      state.velocity = unitsPerSecond;
+      untracked(() => start(source()));
+    },
+  });
 }
 
 const LIVE_SPRING_DEFAULTS: SpringParams = { stiffness: 170, damping: 26, mass: 1 };

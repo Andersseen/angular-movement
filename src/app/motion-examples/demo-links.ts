@@ -85,6 +85,11 @@ export const DEMO_LINKS: Readonly<Record<string, DemoLinks>> = {
     api: [api('move-drag-directive', 'MoveDragDirective')],
     related: ['layout', 'tap', 'hover'],
   },
+  sheet: {
+    docs: EXPERIMENTAL,
+    api: [api('move-drag-directive', 'MoveDragDirective'), api('move-animator', 'MoveAnimator')],
+    related: ['drag', 'values'],
+  },
   text: {
     docs: STAGGER,
     api: [api('move-text-directive', 'MoveTextDirective')],

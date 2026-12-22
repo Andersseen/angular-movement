@@ -41,6 +41,8 @@ export const killSwitchConfig: ApplicationConfig = {
 
 Avoid a starting style that only an animation undoes (`.card { opacity: 0 }`): users with reduced motion would never see the element.
 
+If an instant jump loses context, opt in to a fade: `provideMovement({ reducedMotion: 'fade' })` turns entrance and exit animations into a 150 ms opacity change, with movement applied instantly. Hover, tap, focus, drag, scroll, loops and text stay instant, and so does `disabled: true`.
+
 ## SSR and hydration
 
 - The server renders your HTML as written; animation APIs are no-ops on the server.
@@ -52,6 +54,8 @@ Avoid a starting style that only an animation undoes (`.card { opacity: 0 }`): u
 - Animating an element does not change its focusability. Do not animate focusable elements out with `pointer-events` alone.
 - Presence keeps an element in the DOM while it leaves. Focus inside a leaving panel stays there until removal; move focus yourself (for example back to the trigger) when you close a dialog.
 - `moveSmoothScroll` is experimental and changes how wheel and touch scrolling feel; prefer native scrolling.
+
+`moveWhileTap` gives the same press feedback from the keyboard: Enter or Space on a button, Enter on a link.
 
 ## Troubleshooting
 

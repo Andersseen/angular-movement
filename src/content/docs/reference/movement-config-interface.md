@@ -3,7 +3,7 @@
 title: MovementConfig
 description: "The resolved, library-wide animation defaults — what MOVEMENT_CONFIG injects."
 group: Reference
-order: 1052
+order: 1053
 generated: doq-api
 category: interface
 ---
@@ -34,3 +34,4 @@ interface MovementConfig
 | `delay` | `number` | Default delay, in milliseconds. |
 | `disabled` | `boolean` | Application-level kill switch: `true` turns every animation into an instant jump to its end state. **Not** the reduced-motion mechanism — the library already honours the user's `prefers-reduced-motion: reduce` preference automatically, whatever this is set to. Use it for app-owned reasons: a user-facing "disable animations" setting, visual regression tests. Precedence: OS reduced-motion preference (always wins) → this flag → per-element `moveDisabled`. |
 | `iterations?` | `number` |  |
+| `reducedMotion?` | `'instant' \| 'fade'` | What happens under the OS reduced-motion preference. `'instant'` (default) jumps to the end state. `'fade'` turns entrance and exit animations (`move`, `moveEnter`, `moveLeave`, `[moveAnimation]`, presence and `MoveAnimator`) into a 150 ms opacity change, with movement applied instantly. Gestures, scroll, loops and text stay instant, and so does `disabled`. |

@@ -3,7 +3,7 @@
 title: MoveRepeatType
 description: "'loop' restarts from the first keyframe each cycle."
 group: Reference
-order: 1060
+order: 1061
 generated: doq-api
 category: type
 ---

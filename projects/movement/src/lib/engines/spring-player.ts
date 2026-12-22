@@ -13,6 +13,9 @@ import { finiteOr, resolveSpringParams, SpringParams, stepSpring } from './sprin
 const SPRING_PLAYER_DEFAULTS: SpringParams = { stiffness: 100, damping: 10, mass: 1 };
 
 export class SpringPlayer extends BaseAnimationPlayer implements AnimationControls {
+  /** Segment and progress of every generated frame, so an interruption can read the velocity. */
+  readonly #track: { step: number; progress: number }[] = [];
+
   constructor(
     private readonly host: Element,
     private readonly frames: MoveKeyframes,
@@ -39,6 +42,7 @@ export class SpringPlayer extends BaseAnimationPlayer implements AnimationContro
       frames,
       resolveSpringParams(userConfig, SPRING_PLAYER_DEFAULTS, 'moveSpring'),
       finiteOr(userConfig.velocity, 0),
+      userConfig.restThreshold,
     );
     const keyframes = composeKeyframesWithBase(this.host, generatedKeyframes);
 
@@ -73,7 +77,12 @@ export class SpringPlayer extends BaseAnimationPlayer implements AnimationContro
     frames: MoveKeyframes,
     params: SpringParams,
     initialVelocity: number,
+    restThreshold: number | undefined,
   ): Keyframe[] {
+    const threshold =
+      restThreshold !== undefined && Number.isFinite(restThreshold) && restThreshold > 0
+        ? restThreshold
+        : undefined;
     let maxSteps = 0;
     for (const key in frames) {
       const arr = frames[key as keyof MoveKeyframes];
@@ -101,25 +110,41 @@ export class SpringPlayer extends BaseAnimationPlayer implements AnimationContro
         // The raw position: an underdamped spring goes past 1, and each channel decides in
         // `composeInterpolatedKeyframe` how far it may follow.
         keyframes.push(this.#composeFrame(frames, step, step + 1, state.position));
+        this.#track.push({ step, progress: state.position });
 
         // Advance physics F = -k*x - c*v (sub-stepped when one 60 fps step would be unstable).
         const displacement = state.position - 1;
         stepSpring(state, 1, params, dt);
 
-        if (
-          Math.abs(displacement) < SIMULATION_SETTLED_THRESHOLD &&
-          Math.abs(state.velocity) < SIMULATION_SETTLED_THRESHOLD
-        ) {
-          isSettled = true;
-        }
+        // An opted-in threshold compares the distance left and the movement per frame.
+        isSettled =
+          threshold === undefined
+            ? Math.abs(displacement) < SIMULATION_SETTLED_THRESHOLD &&
+              Math.abs(state.velocity) < SIMULATION_SETTLED_THRESHOLD
+            : Math.abs(state.position - 1) < threshold && Math.abs(state.velocity * dt) < threshold;
         iterations++;
       }
 
       // Ensure the final state of the step is exactly 1
       keyframes.push(this.#composeFrame(frames, step, step + 1, 1));
+      this.#track.push({ step, progress: 1 });
     }
 
     return keyframes;
+  }
+
+  /** Internal: units per second of one numeric channel at the current playback time. */
+  channelVelocity(key: string): number {
+    const values = this.frames[key] ?? (key.startsWith('scale') ? this.frames['scale'] : undefined);
+    if (!values) return 0;
+    const index = Math.floor((this.currentTime - this.delay) / SIMULATION_TICK_RATE);
+    const a = this.#track[index];
+    const b = this.#track[index + 1];
+    if (!a || !b || a.step !== b.step) return 0;
+    const from = Number(values[Math.min(a.step, values.length - 1)]);
+    const to = Number(values[Math.min(a.step + 1, values.length - 1)]);
+    const velocity = ((to - from) * (b.progress - a.progress) * 1000) / SIMULATION_TICK_RATE;
+    return Number.isFinite(velocity) ? velocity : 0;
   }
 
   #composeFrame(frames: MoveKeyframes, i1: number, i2: number, p: number): Keyframe {

@@ -155,17 +155,17 @@ dependencies, promoting `moveDrag`, publishing, bumping versions.
 
 ## Implementation plan
 
-One small PR each, `feat(movement):`/`fix(movement):`, in this order:
+PR 1 shipped alone; at the maintainer's request (2026-12-22) items 2–9 ship in one PR, `feat(movement):`/`fix(movement):`, in this order:
 
 - [x] 1. `engines/spring-player.ts`, `keyframe-composer.ts`, `css-value.ts` — overshoot.
-- [ ] 2. `directives/move-drag.directive.ts` — velocity, release loop, cancel, styles, threshold.
-- [ ] 3. `values/move-values.ts` — `MoveSpringSignal`.
-- [ ] 4. `presets/presets.types.ts`, `engines/spring-step.ts`, `validateSpring` — ratio/response.
-- [ ] 5. `engines/move-animator.service.ts`, `spring-player.ts` — target-only animate.
-- [ ] 6. `spring-player.ts` — `restThreshold`.
-- [ ] 7. `directives/move-tap.directive.ts` — keyboard.
-- [ ] 8. `tokens/movement.tokens.ts`, `animation-engine.service.ts`, directives — fade.
-- [ ] 9. `src/app/pages/demos/` sheet demo, e2e, docs, investigation notes.
+- [x] 2. `directives/move-drag.directive.ts` — velocity, release loop, cancel, styles, threshold.
+- [x] 3. `values/move-values.ts` — `MoveSpringSignal`.
+- [x] 4. `presets/presets.types.ts`, `engines/spring-step.ts`, `validateSpring` — ratio/response.
+- [x] 5. `engines/move-animator.service.ts`, `spring-player.ts` — target-only animate.
+- [x] 6. `spring-player.ts` — `restThreshold`.
+- [x] 7. `directives/move-tap.directive.ts` — keyboard.
+- [x] 8. `tokens/movement.tokens.ts`, `animation-engine.service.ts`, directives — fade.
+- [x] 9. `src/app/pages/demos/` sheet demo, e2e, docs, investigation notes.
 
 ## Verification notes
 
@@ -174,6 +174,14 @@ from the tree. Spring speeds and timings above are numeric simulations, not brow
 
 PR 1: the overshoot block in `spring-player.spec.ts` was seen failing (peak 100, not > 114.1) before
 the fix. An authored negative scale (`scaleX: [1, -1]`) is kept; only an overshoot is floored.
+
+Items 2–9, 2026-12-22:
+
+- Not met as written: the release-speed check (± 15 % over 32 ms) is a unit test with stepped frames,
+  not a measurement in three browsers. Not tested on a physical phone.
+- Not done: `moveDragProjection` and progressive edge resistance (nice to have).
+- Investigations: CSS-length springs still switch at the end for keyframe arrays; the target-only
+  `animate()` does interpolate px lengths. Layout distortion was not prototyped or measured.
 
 ## Follow-ups
 
