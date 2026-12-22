@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## [1.8.0] - 2026-12-22
+
+**Full changelog:** [v1.7.0...v1.8.0](https://github.com/Andersseen/angular-movement/compare/v1.7.0...v1.8.0)
 
 ### Added
 
@@ -73,6 +75,24 @@
 - The release workflow rejects an open Release PR whose version is not above the released one (the
   duplicate left behind when a Release PR is merged while an earlier push's release-please is still
   running, as with #132), before writing any release metadata.
+
+### Commits in this release
+
+#### Features
+
+* **movement:** grab, redirect and release motion without a seam ([5f3bf2a](https://github.com/Andersseen/angular-movement/commit/5f3bf2a70e2cbf5f0583a15774279ee42839a0f7))
+* **movement:** grab, redirect and release motion without a seam ([17ad3d1](https://github.com/Andersseen/angular-movement/commit/17ad3d1b3df81cdcc51fc1a83b1e613d55972fee))
+* **movement:** let underdamped keyframe springs overshoot ([7c4b71b](https://github.com/Andersseen/angular-movement/commit/7c4b71ba8d496daa0c6ee3a9f6023cc28f5012e0))
+* **movement:** let underdamped keyframe springs overshoot ([f3ed0ae](https://github.com/Andersseen/angular-movement/commit/f3ed0aedba96e4d500a7073abd57b63e9c5bd423))
+
+
+#### Bug Fixes
+
+* **movement:** keep moveText readable on generic hosts ([f64a5f1](https://github.com/Andersseen/angular-movement/commit/f64a5f152ecaf1f8498e0162ee22bb2f04b3707b))
+* **movement:** keep springs stable and finite under any input ([447bcd5](https://github.com/Andersseen/angular-movement/commit/447bcd5638bbda2c259fb63e08fc4cf6f0878267))
+* **movement:** production quality gate — stable springs, readable moveText, quiet smooth scroll ([e072a27](https://github.com/Andersseen/angular-movement/commit/e072a278e6e6338af880b4828723809dd2492a0b))
+* **movement:** record MoveSpringSignal in the contract inventory and refresh the MCP snapshot ([433d33c](https://github.com/Andersseen/angular-movement/commit/433d33c467ea7f865ef0f66b339b7bcd1ed794f1))
+* **movement:** stop smooth-scroll idle frames and leave native input alone ([6cd253f](https://github.com/Andersseen/angular-movement/commit/6cd253f14c4c8dd67ae58ce3b476e5956e0a6e22))
 
 ## [1.7.0] - 2026-12-05
 
