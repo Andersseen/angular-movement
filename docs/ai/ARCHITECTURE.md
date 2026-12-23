@@ -166,7 +166,7 @@ No secondary `angular-movement/experimental` entry point — every experimental 
 main entry point (Option A). This is the one deliberate exception to normal SemVer for this
 package. Spec 013 re-audited this for the post-1.0 hardening pass (current `ng-package.json` —
 still a single `entryFile`, no secondary entry points configured — and the current experimental
-surface) and found nothing has changed: still zero dependencies that would justify isolating
+surface) and found nothing has changed: still no dependency that would justify isolating
 consumers from, so the original decision stands unchanged. See the "Remaining risks" note at the
 bottom of spec 013 for when this would be worth revisiting.
 
@@ -488,7 +488,8 @@ keyframe the animation started from, the end keyframe is written instead.
 1. Create `projects/movement/src/lib/directives/move-<name>.directive.ts` (copy the pattern from
    `move-hover.directive.ts` — it is the canonical example).
 2. Create colocated `move-<name>.directive.spec.ts` (copy test pattern from `move-hover.directive.spec.ts`).
-3. Add the class to the `MOVEMENT_DIRECTIVES` array **and** add an `export * from` line in `lib/movement.ts`.
+3. In `lib/movement.ts` add the class to `MOVEMENT_STABLE_DIRECTIVES` or `MOVEMENT_EXPERIMENTAL_DIRECTIVES`
+   **and** to `MOVEMENT_DIRECTIVES` (written out on purpose, see its comment), plus an `export * from` line.
 4. Add a demo page: `src/app/pages/demos/<name>/` (+ register in the demos navigation if applicable).
 5. Run `pnpm docs:sync` (regenerates the API reference), add the demo to `app/motion-examples/demo-links.ts`
    (a unit test fails otherwise) and link it from the matching guide in `src/authoring/docs`.
@@ -504,3 +505,14 @@ keyframe the animation started from, the end keyframe is written instead.
   `MoveAnimator.set()`/`clear()` cancel it. `externally-positioned.ts` tells the next drag that
   `MoveAnimator` moved the element, so that offset is not taken for a new origin.
 - `engines/reduced-fade.ts` is the `reducedMotion: 'fade'` path.
+
+## Motion switches (spec 029)
+
+- Three layers, strongest first: the OS preference, `MOVEMENT_CONFIG.disabled`, `moveDisabled`.
+  `motionOff(defaults, local)` combines the last two; `resolveMovementConfig` uses it.
+- `engines/motion-preference.ts` (internal, root) is one signal over one `matchMedia` listener. Finite
+  animations read the preference when they start. Endless ones (`moveLoop`, `moveScroll`,
+  `moveParallax`) follow the signal.
+- `engines/spring-step.ts` takes one semi-implicit Euler step while that is stable and the closed-form
+  solution otherwise, so the cost per frame is constant and the energy cannot grow.
+- `moveText` keeps the author's nodes and restores them on reset and destroy.

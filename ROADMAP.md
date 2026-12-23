@@ -156,3 +156,14 @@ See [spec 016](docs/ai/specs/016-1.3-adoption-dx-site.md). Documentation correct
 block, docs navigation, a new homepage, "choose the right tool" and migration guidance, a read-only
 migration assessment package, packed-package browser/SSR/hydration validation and runtime regression
 tests. No new runtime API.
+
+## Production hardening (spec 029) — in review
+
+An independent audit of 1.7.0, re-run against 1.8.0. See
+[spec 029](docs/ai/specs/029-production-hardening.md) and its
+[evidence](docs/v2/evidence/1.10/README.md). No new runtime API.
+
+- [x] Eleven audit findings closed, each with a regression test.
+- [x] Unused directives leave the application bundle; sizes measured and budgeted in CI.
+- [x] README examples, bare attributes and a routed SSR page checked against the packed library.
+- [ ] Screen-reader and physical-device passes (need people and hardware).

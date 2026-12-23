@@ -1,0 +1,86 @@
+[
+  {
+    "name": "baseline",
+    "minified": 93365,
+    "gzip": 30943,
+    "brotli": 27992,
+    "added": {
+      "minified": 0,
+      "gzip": 0,
+      "brotli": 0
+    },
+    "budget": null
+  },
+  {
+    "name": "one directive (moveEnter)",
+    "minified": 129264,
+    "gzip": 43110,
+    "brotli": 38873,
+    "added": {
+      "minified": 35899,
+      "gzip": 12167,
+      "brotli": 10881
+    },
+    "budget": 13400
+  },
+  {
+    "name": "hover + tap",
+    "minified": 134577,
+    "gzip": 44218,
+    "brotli": 39836,
+    "added": {
+      "minified": 41212,
+      "gzip": 13275,
+      "brotli": 11844
+    },
+    "budget": 14600
+  },
+  {
+    "name": "motion values",
+    "minified": 105817,
+    "gzip": 35778,
+    "brotli": 32234,
+    "added": {
+      "minified": 12452,
+      "gzip": 4835,
+      "brotli": 4242
+    },
+    "budget": 5300
+  },
+  {
+    "name": "spring value",
+    "minified": 108293,
+    "gzip": 36527,
+    "brotli": 33012,
+    "added": {
+      "minified": 14928,
+      "gzip": 5584,
+      "brotli": 5020
+    },
+    "budget": 6200
+  },
+  {
+    "name": "combined app",
+    "minified": 161653,
+    "gzip": 53064,
+    "brotli": 47530,
+    "added": {
+      "minified": 68288,
+      "gzip": 22121,
+      "brotli": 19538
+    },
+    "budget": 24300
+  },
+  {
+    "name": "one directive, all imported",
+    "minified": 129264,
+    "gzip": 43109,
+    "brotli": 38905,
+    "added": {
+      "minified": 35899,
+      "gzip": 12166,
+      "brotli": 10913
+    },
+    "budget": 13400
+  }
+]

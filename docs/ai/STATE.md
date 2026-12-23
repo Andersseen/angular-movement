@@ -3,38 +3,30 @@
 > **Living document.** Whoever finishes a task MUST update this file (see "How to update" at the bottom).
 > It describes the present only; finished milestones move to `docs/ai/STATE-HISTORY.md`.
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-23
 
-## Current state (verified 2026-12-09)
+## Current state (verified 2026-12-23)
 
 | Item                   | State                                                                                                          |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `main`                 | `3e97932` (PR #133). Library source `angular-movement@1.7.0`, MCP source `angular-movement-mcp@0.2.0`          |
-| npm `angular-movement` | `latest` = **1.7.0** (published 2026-12-08 by `release.yml` via OIDC, SLSA provenance). 1.3–1.6 never on npm   |
-| GitHub Releases        | v1.7.0 published (Latest). v1.3.0–v1.6.1 remain drafts — never publish them                                    |
+| `main`                 | `ff9229f` (PR #135). Library source `angular-movement@1.8.0`, MCP source `angular-movement-mcp@0.2.0`          |
+| npm `angular-movement` | `latest` = **1.8.0** (published 2026-12-22 by `release.yml`). 1.3–1.6 never on npm                             |
+| GitHub Releases        | v1.8.0 published (Latest). v1.3.0–v1.6.1 remain drafts — never publish them                                    |
 | Release pipeline       | Trusted publishing works (`npm-publish` env exists, no protection rules). Registry acceptance PASSED for 1.7.0 |
 | npm MCP                | `latest` = 0.1.0. `mcp-v0.2.0` not tagged; `MCP_NPM_AUTH` unset, `npm-publish-mcp` env missing                 |
 | Angular peer range     | `^21.2.0 \|\| ^22.0.0`; repo builds on Angular 22.3                                                            |
 | Site                   | Analog 2.x + Doqs 0.11 (Analog 3 blocked, see gotchas)                                                         |
 
-## Spec 028 (fluid motion) — 1.8.0
+## Spec 029 (production hardening), branch `fix/production-hardening-1.9`
 
-Spec: `docs/ai/specs/028-fluid-motion.md`. PR 1 (#145, keyframe overshoot) merged; the rest ships in
-one PR from `feat/fluid-motion`. Release PR #135 carries 1.8.0 together with the spec 026 fixes. Open:
-phone testing, browser measurement of release speed, layout-distortion investigation.
+Spec: `docs/ai/specs/029-production-hardening.md`; evidence: `docs/v2/evidence/1.10/` (evidence
+directories count milestones, not releases). `fix:` commits only, so release-please will propose
+**1.8.1** unless the maintainer chooses `Release-As: 1.9.0`. Not published.
 
-## Spec 026 (production quality gate), branch `fix/1.8-production-quality-gate`
-
-Spec: `docs/ai/specs/026-production-quality-gate.md`; evidence: `docs/v2/evidence/1.9/` (evidence
-directories count milestones, not releases). Fixes are `fix:` commits, so release-please will propose
-**1.7.1** unless the maintainer chooses `Release-As: 1.8.0`. Not published.
-
-- Fixed: spring divergence (live + precomputed), non-finite/invalid spring input, `moveSpringValue`
-  ignoring `MOVEMENT_CONFIG.disabled` and mid-flight reduced motion, `moveText` hiding text on generic
-  hosts, bare `moveText` typing, smooth-scroll idle frames / ctrl+wheel / horizontal / deltaMode /
-  stacked momentum / late reduced motion, stale duplicate Release PR guard.
-- Added: `scripts/perf/lifecycle.mjs` (built library, real browsers), `scripts/a11y-move-text.mjs`,
-  CI job `runtime-lifecycle`, workflow `perf.yml` (weekly + dispatch).
+- Fixed: the eleven audit findings, and tree shaking (one directive cost 32 kB gzipped, now 12 kB).
+- Added: `scripts/measure-bundle.mjs` (budgets, CI job `library`), README examples compiled by
+  `validate:consumer`, a routed page and a development build in `validate:consumer:runtime`, a
+  native-twin oracle in `scripts/a11y-move-text.mjs`, `e2e-static/responsive.static.spec.ts`.
 
 ## Open limitations (recorded, not claimed)
 
@@ -53,8 +45,14 @@ directories count milestones, not releases). Fixes are `fix:` commits, so releas
   duplicate PR** (#121 → #132). `prepare` now rejects it; close it, never merge it (`docs/RELEASING.md`).
 - **Playwright keeps every page `visible`.** CDP `Page.setWebLifecycleState`, minimising and covering
   tabs do not stop `requestAnimationFrame`; the lifecycle harness emulates suspension in-page.
-- **Spring integration is sub-stepped** (`engines/spring-step.ts`). Keep both spring paths on it; a
-  single explicit step per frame diverges for stiff/light springs.
+- **Springs take one Euler step when it is stable, else the exact solution** (`engines/spring-step.ts`).
+  Keep both spring paths on it. Sub-stepping is not enough: with uneven frames a lightly damped stiff
+  spring gained energy about 2,000-fold (property test in `spring-step.spec.ts`).
+- **No array spread or other iterator at module top level in the library.** Bundlers keep it, and
+  whatever it references. `MOVEMENT_DIRECTIVES` was one, so no application ever tree-shook a directive.
+  `scripts/measure-bundle.mjs --assert` fails if it comes back.
+- **`role="status"` with `moveText` gets an `aria-label`** (pinned by a test since spec 026) although its
+  native twin has none; grouping roles get the hidden copy.
 - **`moveText` names only nameable hosts.** Generic hosts get a `[data-move-text-label]` visually
   hidden copy; do not "simplify" back to `aria-label` everywhere.
 - **Analog 3.x is blocked:** `@doqs/analog` (pinned 0.11.0; newest 0.16.0 on 2026-12-09) peers on
@@ -70,7 +68,8 @@ directories count milestones, not releases). Fixes are `fix:` commits, so releas
   `config.disabled` (folding in `moveDisabled`, OS reduced motion, and `MOVEMENT_CONFIG.disabled`)
   must pass that resolved value to `engine.play({ disabled: ... })` — not a literal `false`. This
   exact mistake has broken the `MOVEMENT_CONFIG.disabled` kill switch three separate times now
-  (`moveScroll`/`moveParallax` in 0.7, `moveLayout`/`moveText`/`moveInView` in 0.9). `AnimationEngine.play()`
+  (`moveScroll`/`moveParallax` in 0.7, `moveLayout`/`moveText`/`moveInView` in 0.9). Combine the
+  flags with `motionOff()`; anything endless also tracks `MotionPreference.reduced()`. `AnimationEngine.play()`
   keys off `options.disabled`, never `options.config.disabled`.
 - `moveLeave` on its own cannot animate elements removed by `@if` — removal happens before the
   directive can run. Correct usage pairs it with `*movePresence`.
@@ -243,7 +242,7 @@ the live service readout`, twice in a row (exhausting `retries: 1`), even single
 
 ## Next up (priority order)
 
-1. Merge spec 026, then review the Release PR it produces (1.7.1, or `Release-As: 1.8.0`).
+1. Merge spec 029, then review the Release PR it produces (1.8.1, or `Release-As: 1.9.0`).
 2. MCP 0.2.0: maintainer-only OIDC setup and `mcp-v0.2.0` tag (`docs/RELEASING.md`, "The MCP package").
 3. Restrict the `npm-publish` environment to `main`; after MCP moves to OIDC, delete `NPM_TOKEN`.
 4. Physical-device and screen-reader passes (`docs/v2/evidence/1.9/README.md` has the manual script).
