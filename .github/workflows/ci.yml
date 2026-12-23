@@ -58,7 +58,9 @@ jobs:
       matrix:
         include:
           - id: load
-            args: --project=webkit --retries=0 --workers=6 --repeat-each=60 -g "a render mid-way" layout-contract
+            args: --project=webkit --retries=0 --workers=6 --repeat-each=12 -g "a render mid-way" diag
+          - id: loadff
+            args: --project=firefox --retries=0 --workers=6 --repeat-each=40 -g "a render mid-way" layout-contract
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
