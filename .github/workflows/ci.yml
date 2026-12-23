@@ -309,6 +309,9 @@ jobs:
           pnpm run build
           pnpm run test
           npm pack --dry-run
+      # A warning, never a failure: the package is published by hand, on its own schedule.
+      - name: Warn when npm serves an older MCP snapshot
+        run: node scripts/check-mcp-freshness.mjs
 
   # The release pipeline publishes to npm; its workflow files get a static check on every PR.
   workflow-lint:
