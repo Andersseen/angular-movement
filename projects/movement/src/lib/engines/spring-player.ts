@@ -112,7 +112,7 @@ export class SpringPlayer extends BaseAnimationPlayer implements AnimationContro
         keyframes.push(this.#composeFrame(frames, step, step + 1, state.position));
         this.#track.push({ step, progress: state.position });
 
-        // Advance physics F = -k*x - c*v (sub-stepped when one 60 fps step would be unstable).
+        // Advance physics F = -k*x - c*v (solved exactly when one 60 fps step would be unstable).
         const displacement = state.position - 1;
         stepSpring(state, 1, params, dt);
 

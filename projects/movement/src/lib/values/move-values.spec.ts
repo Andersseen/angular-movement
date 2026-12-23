@@ -99,6 +99,101 @@ describe('move values', () => {
     expect(width()).toBe('10px');
   });
 
+  /** Audit AM05: every spelling of a CSS `<number>`, and nothing that merely starts like one. */
+  describe('CSS numbers', () => {
+    const at = (progress: number, from: string, to: string) =>
+      moveTransform(signal(progress), [0, 1], [from, to])();
+
+    it.each([
+      ['.2rem', '.8rem', 0.5, 'rem'],
+      ['0.2rem', '.8rem', 0.5, 'rem'],
+      ['-.5px', '.5px', 0, 'px'],
+      ['+1px', '+3px', 2, 'px'],
+      ['0px', '100px', 50, 'px'],
+      ['0%', '100%', 50, '%'],
+      ['-180deg', '180deg', 0, 'deg'],
+      ['1e2px', '1e3px', 550, 'px'],
+      ['1E-1em', '3e-1em', 0.2, 'em'],
+      ['  0px ', '10px', 5, 'px'],
+      ['10PX', '20px', 15, 'px'],
+      ['-0.5', '.5', 0, ''],
+    ])('%s → %s is %s%s halfway', (from, to, number, unit) => {
+      const value = at(0.5, from, to);
+      expect(parseFloat(value)).toBeCloseTo(number, 10);
+      expect(value.toLowerCase().endsWith(unit)).toBe(true);
+    });
+
+    it('is continuous through the midpoint', () => {
+      const values = [0.25, 0.49, 0.5, 0.51].map((p) => parseFloat(at(p, '.2rem', '.8rem')));
+      [0.35, 0.494, 0.5, 0.506].forEach((expected, i) => expect(values[i]).toBeCloseTo(expected));
+    });
+
+    it('still interpolates the leading number of a longer value', () => {
+      expect(at(0.5, '0px solid red', '10px solid red')).toBe('5px solid red');
+    });
+
+    it.each([
+      ['1.2.3px', '2.2.3px'],
+      ['1.px', '3.px'],
+      ['--1px', '--3px'],
+      ['10 px', '20 px'],
+      ['1,5px', '2,5px'],
+      ['1e999px', '2e999px'],
+      ['10px;', '20px;'],
+      ['.px', '1.5px'],
+      ['1px', '2em'],
+      ['1', '2px'],
+    ])('%s → %s is not a pair of CSS numbers and switches at the midpoint', (from, to) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      expect([0, 0.49, 0.5, 0.51, 1].map((p) => at(p, from, to))).toEqual([from, from, to, to, to]);
+      warn.mockRestore();
+    });
+  });
+
+  /** Audit AM06. */
+  describe('non-finite numbers', () => {
+    it.each([
+      [[0, NaN, 1], 'index 1 is NaN'],
+      [[-Infinity, 0, 1], 'index 0 is -Infinity'],
+      [[0, 1, Infinity], 'index 2 is Infinity'],
+    ])('rejects inputRange %s and names the entry', (input, message) => {
+      expect(() => moveTransform(signal(0.5), input, [0, 50, 100])).toThrow(message);
+    });
+
+    it('rejects non-finite outputs, duplicates and descending ranges', () => {
+      expect(() => moveTransform(signal(0), [0, 1], [0, NaN])).toThrow('outputRange');
+      expect(() => moveTransform(signal(0), [0, 1], [0, Infinity])).toThrow('outputRange');
+      expect(() => moveTransform(signal(0), [0, 0, 1], [0, 1, 2])).toThrow('ascending');
+      expect(() => moveTransform(signal(0), [1, 0], [0, 1])).toThrow('ascending');
+    });
+
+    it('keeps the last output while the source is NaN, then follows it again', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const source = signal(NaN);
+      const x = moveTransform(source, [0, 1], ['0px', '10px']);
+      expect(x()).toBe('0px');
+      source.set(0.5);
+      expect(x()).toBe('5px');
+      source.set(NaN);
+      expect(x()).toBe('5px');
+      source.set(1);
+      expect(x()).toBe('10px');
+      expect(warn).toHaveBeenCalledTimes(1);
+      warn.mockRestore();
+    });
+
+    it('clamps an infinite source, and holds it when extrapolating', () => {
+      const source = signal(0.5);
+      const clamped = moveTransform(source, [0, 1], [0, 10]);
+      const open = moveTransform(source, [0, 1], [0, 10], { clamp: false });
+      expect([clamped(), open()]).toEqual([5, 5]);
+      source.set(Infinity);
+      expect([clamped(), open()]).toEqual([10, 5]);
+      source.set(-Infinity);
+      expect([clamped(), open()]).toEqual([0, 5]);
+    });
+  });
+
   it('falls back to discrete string output when units cannot be interpolated', () => {
     const progress = signal(0.75);
     const display = moveTransform(progress, [0, 1], ['none', 'block']);
