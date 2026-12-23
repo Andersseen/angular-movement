@@ -2,6 +2,7 @@ import { Component, DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
+import { MoveStaggerDirective } from './move-stagger.directive';
 import { MoveInViewDirective } from './move-in-view.directive';
 import { provideMovement } from '../providers/provide-movement';
 import { AnimationEngine } from '../engines/animation-engine.service';
@@ -146,5 +147,86 @@ describe('MoveInViewDirective', () => {
       expect.anything(),
       expect.objectContaining({ disabled: true }),
     );
+  });
+});
+
+describe('MoveInViewDirective inside moveStagger', () => {
+  @Component({
+    template: `
+      <ul moveStagger moveStaggerStep="80ms">
+        <li moveInView="fade-up" moveDelay="10ms" [moveInViewOnce]="false">A</li>
+        <li moveInView="fade-up" moveDelay="10ms" [moveInViewOnce]="false">B</li>
+      </ul>
+    `,
+    imports: [MoveInViewDirective, MoveStaggerDirective],
+  })
+  class ListHost {}
+
+  let see: ((isIntersecting: boolean) => void)[];
+  let frames: FrameRequestCallback[];
+
+  function render() {
+    see = [];
+    frames = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          see.push((isIntersecting) =>
+            callback([{ isIntersecting } as IntersectionObserverEntry], this as never),
+          );
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    TestBed.configureTestingModule({ imports: [ListHost], providers: [provideMovement()] });
+    const fixture = TestBed.createComponent(ListHost);
+    fixture.detectChanges();
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((frame) => frames.push(frame));
+    const play = vi
+      .spyOn(TestBed.inject(AnimationEngine), 'play')
+      .mockReturnValue(null as unknown as AnimationControls);
+    const nextFrame = () => frames.splice(0).forEach((frame) => frame(0));
+    const delays = () => play.mock.calls.map((call) => call[2]?.config?.delay);
+    return { fixture, nextFrame, delays };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    TestBed.resetTestingModule();
+  });
+
+  it('orders a group by the DOM, whichever child is reported first', () => {
+    const { nextFrame, delays } = render();
+    see[1](true);
+    see[0](true);
+    expect(delays()).toEqual([]);
+    nextFrame();
+    expect(delays()).toEqual([10, 90]);
+  });
+
+  it('starts a new group for a child that appears later', () => {
+    const { nextFrame, delays } = render();
+    see[0](true);
+    nextFrame();
+    see[1](true);
+    nextFrame();
+    expect(delays()).toEqual([10, 10]);
+  });
+
+  it('withdraws a child that leaves the viewport, or is destroyed, before its group plays', () => {
+    const { fixture, nextFrame, delays } = render();
+    see[0](true);
+    see[1](true);
+    see[0](false);
+    nextFrame();
+    expect(delays()).toEqual([10]);
+
+    see[0](true);
+    fixture.destroy();
+    nextFrame();
+    expect(delays()).toEqual([10]);
   });
 });

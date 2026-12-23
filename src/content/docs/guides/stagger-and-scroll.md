@@ -29,7 +29,7 @@ export class Features {
 }
 ```
 
-[View source](https://github.com/Andersseen/angular-movement/blob/main/src/docs-snippets/stagger-and-scroll.ts#L11-L24)
+[View source](https://github.com/Andersseen/angular-movement/blob/main/src/docs-snippets/stagger-and-scroll.ts#L12-L25)
 
 `moveStaggerDirection` orders the delays from the `first` child, the `last`, or the `center`.
 
@@ -37,7 +37,7 @@ export class Features {
 
 The children use `moveEnter`, which is one-shot, so the playground recreates the list when a setting changes. [Open the full stagger playground](/demos/stagger).
 
-Combine it with `moveInView` to reveal sections one after another as they scroll into view:
+Combine it with `moveInView` to reveal sections one after another as they scroll into view. Only the children that appear together are staggered, and the delay is added to their `moveDelay`: a row of a grid cascades, while the twentieth item of a long list starts as soon as it is seen.
 
 :::code sections.ts
 
@@ -56,7 +56,29 @@ Combine it with `moveInView` to reveal sections one after another as they scroll
 export class Sections {}
 ```
 
-[View source](https://github.com/Andersseen/angular-movement/blob/main/src/docs-snippets/stagger-and-scroll.ts#L28-L39)
+[View source](https://github.com/Andersseen/angular-movement/blob/main/src/docs-snippets/stagger-and-scroll.ts#L29-L40)
+
+## Animate text
+
+[`MoveTextDirective`](/docs/reference/move-text-directive) splits static text into characters or words and staggers them. Words are never divided at the end of a line, and assistive technology reads the text once.
+
+:::code headline.ts
+
+```ts
+@Component({
+  selector: 'app-headline',
+  imports: [MoveTextDirective],
+  template: `
+    <h2 moveText="fade-up" moveTextStagger="20ms">Motion that keeps every word whole</h2>
+    <p moveText="fade-up" moveTextSplit="words" moveTextStagger="40ms">
+      Split by words when the text is longer than a headline.
+    </p>
+  `,
+})
+export class Headline {}
+```
+
+[View source](https://github.com/Andersseen/angular-movement/blob/main/src/docs-snippets/stagger-and-scroll.ts#L44-L54)
 
 ## Scroll-linked motion
 
@@ -78,7 +100,7 @@ export class Sections {}
 export class ScrollHero {}
 ```
 
-[View source](https://github.com/Andersseen/angular-movement/blob/main/src/docs-snippets/stagger-and-scroll.ts#L43-L53)
+[View source](https://github.com/Andersseen/angular-movement/blob/main/src/docs-snippets/stagger-and-scroll.ts#L58-L68)
 
 Both read the native scroll position (smoothed with a short interpolation) and fall back to the end state under reduced motion. Point `moveScrollContainer` or `moveParallaxContainer` at a selector for an inner scroll container.
 
@@ -100,7 +122,7 @@ Both read the native scroll position (smoothed with a short interpolation) and f
 export class Spinner {}
 ```
 
-[View source](https://github.com/Andersseen/angular-movement/blob/main/src/docs-snippets/stagger-and-scroll.ts#L57-L62)
+[View source](https://github.com/Andersseen/angular-movement/blob/main/src/docs-snippets/stagger-and-scroll.ts#L72-L77)
 
 > [!TIP]
 > **SVG elements.** `scale`, `rotate` and `opacity` loops work on SVG shapes, but a transform is measured from the SVG view box, not from the shape, unless you set `transform-box: fill-box` (with `transform-origin: center`) on the shape. Prefer `scale` over animating geometry attributes such as `r`: Web Animations support for SVG attributes is not consistent across browsers.

@@ -91,7 +91,7 @@ the same unit, zero included: write `'0px'`, not `'0'`.
 `moveText` with `moveTextSplit="chars"` animates user-perceived characters (grapheme clusters, via
 `Intl.Segmenter`): joined emoji, skin tones, flags and combining accents stay whole. Where
 `Intl.Segmenter` is missing it animates whole words rather than splitting characters apart. The
-server renders the text unsplit. The animated pieces are `aria-hidden`, and the text stays exposed
+server renders the text unsplit. Everything visible sits in one `aria-hidden` container, and the text stays exposed
 once: as `aria-label` on hosts that may be named (headings, buttons, links, elements with a nameable
 `role`), and as a visually hidden copy everywhere else: on generic hosts such as `<p>` or `<span>`,
 where ARIA does not allow a name, on grouping roles such as `region`, and on any host you named
