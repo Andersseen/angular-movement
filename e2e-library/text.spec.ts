@@ -50,7 +50,8 @@ for (const split of ['chars', 'words']) {
     const [animated, native] = await Promise.all(
       ['#a', '#b'].map(async (id) => (await page.locator(id).boundingBox())!.height),
     );
-    expect(animated).toBe(native);
+    // Engines round boxes to a fraction of a pixel; a different line break is a whole line, 40 px.
+    expect(Math.abs(animated - native)).toBeLessThan(1);
   });
 
   for (const [name, css] of [
@@ -126,5 +127,5 @@ test('text without spaces still breaks between its characters', async ({ page })
   const heights = await page
     .locator('p')
     .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height));
-  expect(heights[0]).toBe(heights[1]);
+  expect(Math.abs(heights[0] - heights[1])).toBeLessThan(1);
 });
