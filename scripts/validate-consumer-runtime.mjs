@@ -6,7 +6,8 @@
  * anything. This script does: it builds a small Angular app from `validation/consumer-runtime/`
  * against the **packed tarball**, prerenders it on the server, then loads it in a real Chromium and
  * checks what actually happens — SSR output, hydration, event replay, animations really running,
- * presence, reduced motion, teardown and no-JS rendering — once per supported Angular major.
+ * presence, reduced motion, teardown and no-JS rendering — once per supported Angular major. A second,
+ * development build of the same app is loaded too: only there does Angular report hydration problems.
  *
  * What this is NOT: Firefox/WebKit coverage (the demo site's e2e covers those against the source
  * alias), a real third-party app, or a performance benchmark. Results are labelled accordingly.
@@ -20,7 +21,15 @@
  */
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,7 +78,8 @@ const MIME = {
 function serve(dir, { delayMainMs = 0 } = {}) {
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
-    let file = join(dir, url.pathname === '/' ? 'index.html' : url.pathname);
+    let file = join(dir, url.pathname);
+    if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
     if (!existsSync(file)) file = join(dir, 'index.html');
     const body = readFileSync(file);
     const send = () => {
@@ -295,7 +305,139 @@ async function orchestrationChecks({ page, check, click, errors }) {
   });
 }
 
-async function runBrowserChecks({ distDir, major, versions, orchestration }) {
+/**
+ * The routed catalog page: prerendered on its own URL, reached by client navigation, left again, and
+ * with the whole library disabled. `devUrl` serves the development build.
+ */
+async function routeChecks({ browser, check, url, devUrl, distDir }) {
+  const html = readFileSync(join(distDir, 'catalog/index.html'), 'utf8');
+  const hydrated = (page) => textIs(page, 'hydrated', 'client');
+  const click = (page, id) => page.locator(`[data-testid="${id}"]`).click();
+  const open = async (context, target) => {
+    const page = await context.newPage();
+    const problems = [];
+    const log = [];
+    page.on('pageerror', (e) => problems.push(e.message));
+    page.on('console', (m) => {
+      log.push(m.text());
+      if (m.type() === 'error' || m.type() === 'warning') problems.push(m.text());
+    });
+    await page.goto(target);
+    await hydrated(page);
+    return { page, problems, log };
+  };
+  const once = (tree, text) => tree.split(text).length === 2;
+  const context = await browser.newContext();
+
+  await check('Route SSR: /catalog is prerendered with its text once and nothing hidden', () => {
+    for (const text of ['Autumn catalog', 'Everything ships tomorrow', 'Pick Item 4'])
+      assert(once(html, text), `"${text}" appears ${html.split(text).length - 1} times`);
+    const page = html.slice(html.indexOf('data-testid="catalog"'));
+    assert(!/style="[^"]*opacity:\s*0[;"]/.test(page), 'an element is server-rendered invisible');
+  });
+
+  await check('Route hydration (development build): nothing skipped, no warnings', async () => {
+    const summaries = [];
+    for (const path of ['/', '/catalog']) {
+      const { page, problems, log } = await open(context, devUrl + path);
+      await page.waitForTimeout(500);
+      const summary = log.find((line) => /Angular hydrated \d+ component/.test(line));
+      assert(summary, `${path}: Angular reported no hydration: ${log.join(' | ')}`);
+      assert(/\b0 component\(s\) were skipped/.test(summary), `${path}: ${summary}`);
+      assert(problems.length === 0, `${path}: ${problems.join(' | ')}`);
+      summaries.push(`${path} ${summary.match(/hydrated \d+ component\(s\)/)[0]}`);
+      await page.close();
+    }
+    return summaries.join(', ');
+  });
+
+  const { page, problems } = await open(context, `${url}/catalog`);
+  await check('Route hydration: text exposed once, content visible, directives alive', async () => {
+    await page.waitForSelector('[data-testid="cat-title"] span[aria-hidden="true"]');
+    const tree = await page.locator('[data-testid="catalog"]').ariaSnapshot();
+    assert(once(tree, 'Autumn catalog'), tree);
+    assert(once(tree, 'Everything ships tomorrow'), tree);
+    assert((await page.locator('[data-testid="cat-item"]').count()) === 4, 'items duplicated');
+    await click(page, 'cat-pick-3');
+    await textIs(page, 'cat-meter', '3');
+    await page.waitForSelector('[data-testid="cat-aside"]');
+    // Mapped from the spring by moveTransform over ['0.5rem', '+4rem'], once it is at rest.
+    await poll(
+      page,
+      () => document.querySelector('[data-testid="cat-meter"]').style.width === '3.125rem',
+    );
+  });
+
+  await check('Keyed list under rapid filtering keeps one element per item', async () => {
+    for (let i = 0; i < 7; i += 1) await click(page, 'cat-filter');
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-testid="cat-item"]').length === 2,
+    );
+    await click(page, 'cat-filter');
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-testid="cat-item"]').length === 4,
+    );
+  });
+
+  await check(
+    'Route transitions: 10 round trips leave no element, animation or frame',
+    async () => {
+      await page.evaluate(() => {
+        const native = window.requestAnimationFrame.bind(window);
+        window.__frames = 0;
+        window.requestAnimationFrame = (callback) => {
+          window.__frames += 1;
+          return native(callback);
+        };
+      });
+      for (let i = 0; i < 10; i += 1) {
+        // Leaves while entrances, the loop, a spring and a dynamically created component are running.
+        await click(page, 'cat-toast');
+        await click(page, `cat-pick-${(i % 4) + 1}`);
+        await click(page, 'nav-home');
+        await page.waitForSelector('[data-testid="catalog"]', { state: 'detached' });
+        await click(page, 'nav-catalog');
+        await page.waitForSelector('[data-testid="cat-title"] span[aria-hidden="true"]');
+        assert((await page.locator('[data-testid="catalog"]').count()) === 1, 'page duplicated');
+      }
+      await click(page, 'nav-home');
+      await page.waitForSelector('[data-testid="catalog"]', { state: 'detached' });
+      await page.waitForFunction(() => document.getAnimations().length === 0);
+      await page.waitForTimeout(200);
+      const frames = await page.evaluate(async () => {
+        const before = window.__frames;
+        await new Promise((done) => setTimeout(done, 400));
+        return window.__frames - before;
+      });
+      assert(frames === 0, `${frames} frame(s) requested after leaving the route`);
+      assert(problems.length === 0, problems.join(' | '));
+    },
+  );
+  await context.close();
+
+  await check('Kill switch: /catalog works, shows everything and never animates', async () => {
+    const off = await browser.newContext();
+    const { page: still, problems: found } = await open(off, `${url}/catalog?motion=off`);
+    await click(still, 'cat-pick-2');
+    await textIs(still, 'cat-meter', '2');
+    await click(still, 'cat-toast');
+    await still.waitForSelector('[data-testid="toast"]');
+    const state = await still.evaluate(() => ({
+      running: document.getAnimations().length,
+      hidden: Array.from(document.querySelectorAll('[data-testid="catalog"] *'))
+        .filter((el) => getComputedStyle(el).opacity === '0')
+        .map((el) => el.outerHTML.slice(0, 80)),
+    }));
+    assert(state.running === 0, `${state.running} animation(s) running`);
+    assert(state.hidden.length === 0, `hidden: ${state.hidden.join(' ')}`);
+    await click(still, 'nav-home');
+    await still.waitForSelector('[data-testid="catalog"]', { state: 'detached' });
+    assert(found.length === 0, found.join(' | '));
+    await off.close();
+  });
+}
+
+async function runBrowserChecks({ distDir, devDir, major, versions, orchestration }) {
   const { check, rows } = createChecks();
   const browser = await chromium.launch();
   const { server, url } = await serve(distDir);
@@ -867,6 +1009,14 @@ async function runBrowserChecks({ distDir, major, versions, orchestration }) {
     });
     await context.close();
 
+    // --- A second route: hydration warnings, navigation, teardown, kill switch (spec 029) -------
+    const dev = await serve(devDir);
+    try {
+      await routeChecks({ browser, check, url, devUrl: dev.url, distDir });
+    } finally {
+      dev.server.close();
+    }
+
     // --- prefers-reduced-motion ----------------------------------------------------------------
     const CARD_SEL = '[data-testid="dash-card"]';
     const reduced = await browser.newContext({ reducedMotion: 'reduce' });
@@ -988,11 +1138,14 @@ async function runBrowserChecks({ distDir, major, versions, orchestration }) {
     slow.server.close();
 
     // --- Measurements --------------------------------------------------------------------------
-    const main = readFileSync(join(distDir, 'main.js'));
+    const initial = [...new Set(html.match(/(?:main|chunk-\w+)\.js/g))].map((name) =>
+      readFileSync(join(distDir, name)),
+    );
+    const kB = (sizes) => (sizes.reduce((sum, size) => sum + size, 0) / 1024).toFixed(1);
     rows.push({
-      name: 'Measured: narrow-import production bundle (main.js, includes Angular + router + hydration)',
+      name: 'Measured: initial JavaScript of this fixture (Angular, router and hydration included)',
       passed: true,
-      detail: `${(main.length / 1024).toFixed(1)} kB raw, ${(gzipSync(main).length / 1024).toFixed(1)} kB gzip`,
+      detail: `${kB(initial.map((f) => f.length))} kB raw, ${kB(initial.map((f) => gzipSync(f).length))} kB gzip`,
     });
 
     return { major, versions, chromium: browser.version(), checks: rows };
@@ -1081,6 +1234,9 @@ for (const major of majors) {
     }
     info('  building + prerendering (AOT, production)…');
     run('npx', ['ng', 'build'], dir);
+    info('  building the development variant (Angular only reports hydration problems there)…');
+    const devBuild = ['--optimization=false', '--output-path=dist-dev'];
+    run('npx', ['ng', 'build', ...devBuild], dir);
 
     const tree = JSON.parse(
       run('npm', ['ls', '--json', '--depth=0', '--all'], dir).toString() || '{}',
@@ -1100,6 +1256,7 @@ for (const major of majors) {
     info('  running in Chromium…');
     const result = await runBrowserChecks({
       distDir: join(dir, 'dist/browser'),
+      devDir: join(dir, 'dist-dev/browser'),
       major,
       versions,
       orchestration,
