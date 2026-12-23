@@ -46,8 +46,9 @@ If an instant jump loses context, opt in to a fade: `provideMovement({ reducedMo
 ## SSR and hydration
 
 - The server renders your HTML as written; animation APIs are no-ops on the server.
-- Movement does not hide content before hydration. Prefer CSS for critical above-the-fold motion.
-- Elements that animate in from `opacity: 0` start once the app has booted. Content below the fold is a good fit for `moveInView`.
+- Movement does not hide content before hydration, so an entrance on content that is already visible makes it disappear and enter again once the app has booted. Use a [CSS animation](/docs/get-started#3-import-the-directive-each-component-uses) for content above the fold.
+- Content below the fold is a good fit for `moveInView`.
+- When the same element must animate later, turn its first entrance off with `moveDisabled`, as the carousel in the [presence guide](/docs/guides/presence) does.
 
 ## Keyboard and focus
 

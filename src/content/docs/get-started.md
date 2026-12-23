@@ -83,6 +83,24 @@ export class Welcome {}
 > [!NOTE]
 > That is the whole setup: no triggers to declare and no state to manage. The element animates when Angular creates it.
 
+> [!WARNING]
+> **With server rendering, do not use this on content that is visible at first.** The browser shows the server's HTML, and when Angular starts the element disappears and enters again. For a heading or anything else above the fold, use a CSS animation: it runs once, on the first paint, and hydration does not restart it. Set [`moveDisabled` on the first render](/docs/accessibility#ssr-and-hydration) when the same element must animate later.
+
+```css title="styles.css"
+@media (prefers-reduced-motion: no-preference) {
+  .hero-title {
+    animation: hero-title-in 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+}
+
+@keyframes hero-title-in {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+```
+
 ## Try it
 
 Change the settings of the real `moveEnter` directive. Because `moveEnter` plays once when its element is created, each change recreates the element so you can watch the new settings play.

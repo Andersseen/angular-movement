@@ -1,11 +1,11 @@
 {
   "generator": "doq content",
   "files": {
-    "accessibility.md": "48c1b7bfb5959c2bdd4b2d2e45c6e1f7a528ef9bed9f4c48c7446c9203bd0f80",
+    "accessibility.md": "57bda0191b18c340e597790c955e624c7a86a4b2c59d2d770cf6d54b89863db2",
     "api-selection.md": "7940a41764b452b6ed45ef9b76028499e8f4770a78648c66b9d320cad1923128",
     "api.md": "76123580cd12da726152566f21c16c94480cb9d7063ae817f82f7ade8ca596e2",
     "choose-a-tool.md": "b37d6e233b8d54db938d3516245babf81e322abf9e7f614b164f4c3d1500d90e",
-    "get-started.md": "af3a21cf88087a52091c5f6ed3b7918be3585538152e1835857efeb808abb8ec",
+    "get-started.md": "78f51d145a24810d3704ae5d6212c7e9c65a6d02779dc10fcb09d7e1700e2e33",
     "guides/enter.md": "53199cd349c8ed8e31940aee63842dedabefb43432c3318b8abe918226382bf5",
     "guides/experimental.md": "c28557eaf8b3043bb2ceb8bf16c301c40f04115fbb155b3a76eab76a7fce9e5c",
     "guides/interactions.md": "96c9dca7c8f5c38675a4d7779db4ceed395f3550ff53bd68d524c2edea11dafe",
