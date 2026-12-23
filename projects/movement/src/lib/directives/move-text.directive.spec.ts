@@ -213,7 +213,9 @@ describe('MoveTextDirective accessible text (spec 026)', () => {
   it('never replaces an author aria-label', async () => {
     const span = (await render()).querySelector('span[aria-label]')!;
     expect(span.getAttribute('aria-label')).toBe('Author label');
-    expect(span.querySelector('[data-move-text-label]')).toBeNull();
+    // A span cannot be named, so its text has to stay readable (audit AM07). This used to assert the
+    // opposite and pinned the defect.
+    expect(span.querySelector('[data-move-text-label]')?.textContent).toBe('Visible text');
   });
 
   it('names an element whose explicit role allows it', async () => {
