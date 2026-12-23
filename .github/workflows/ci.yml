@@ -57,12 +57,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - id: flakes
-            args: --project=webkit --retries=0 --repeat-each=30 -g "call-to-action links|explore tabs" home
-          - id: diag
-            args: --project=webkit --retries=0 --repeat-each=30 diag
-          - id: drag
-            args: --project=webkit --retries=0 --repeat-each=15 -g "every one of 20 cycles" drag-repeat
+          - id: load
+            args: --project=webkit --retries=0 --workers=6 --repeat-each=60 -g "a render mid-way" layout-contract
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
