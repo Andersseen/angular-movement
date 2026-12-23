@@ -62,9 +62,9 @@ jobs:
           - id: full-firefox
             args: --project=firefox --retries=0
           - id: flakes
-            args: --project=webkit --retries=0 --repeat-each=12 -g "call-to-action links|explore tabs|the detail starts on the card" home layout-contract
+            args: --project=webkit --retries=0 --repeat-each=12 -g "call-to-action links|explore tabs|a render mid-way" home layout-contract
           - id: flakes-old
-            args: --project=webkit --retries=0 --repeat-each=12 -g "call-to-action links|explore tabs|the detail starts on the card" home layout-contract
+            args: --project=webkit --retries=0 --repeat-each=12 -g "call-to-action links|explore tabs|a render mid-way" home layout-contract
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
