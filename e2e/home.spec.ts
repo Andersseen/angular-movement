@@ -131,7 +131,10 @@ test('the explore tabs run real directives and switch with the keyboard', async 
   await page.goto('/');
   await waitForHydration(page);
   const section = page.locator('app-explore');
-  await section.scrollIntoViewIfNeeded();
+  // The middle of the screen decides the step, so go to the first one and not to "the section".
+  await section
+    .locator('[data-step="interaction"]')
+    .evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await expect(section.getByTestId('interaction-target')).toBeVisible();
 
   await expect(async () => {
@@ -163,6 +166,55 @@ test('scrolling the story swaps the sticky window to the matching example', asyn
     await expect(section.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
   }
   await expect(section.getByTestId('presence-target')).toBeVisible();
+});
+
+test('a tab stays selected however long its scroll takes', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await waitForHydration(page);
+  const section = page.locator('app-explore');
+  await section
+    .locator('[data-step="interaction"]')
+    .evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(section.getByRole('tab', { name: 'Hover & press' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  // A browser that needs three seconds for the smooth scroll, crossing every step on the way.
+  await page.evaluate(() => {
+    Element.prototype.scrollIntoView = function () {
+      const { top, height } = this.getBoundingClientRect();
+      const from = scrollY;
+      const distance = top + height / 2 - innerHeight / 2;
+      const start = performance.now();
+      const step = () => {
+        const progress = Math.min(1, (performance.now() - start) / 3000);
+        scrollTo({ top: from + distance * progress, behavior: 'instant' });
+        if (progress < 1) requestAnimationFrame(step);
+      };
+      step();
+    };
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    const tabs = document.querySelector('app-explore [role="tablist"]')!;
+    new MutationObserver(() => {
+      const name = tabs.querySelector('[aria-selected="true"]')?.textContent?.trim();
+      if (name && seen.at(-1) !== name) seen.push(name);
+    }).observe(tabs, { attributes: true, subtree: true, attributeFilter: ['aria-selected'] });
+  });
+  await section.getByRole('tab', { name: 'Stagger' }).click();
+  await expect
+    .poll(() =>
+      section.locator('[data-step="stagger"]').evaluate((el) => {
+        const { top, height } = el.getBoundingClientRect();
+        return Math.abs(top + height / 2 - innerHeight / 2);
+      }),
+    )
+    .toBeLessThan(5);
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([
+    'Stagger',
+  ]);
 });
 
 test('the "why" carousel moves between reasons with Volt buttons', async ({ page }) => {
@@ -249,4 +301,41 @@ test('the navbar and the hero name the version, nothing else', async ({ page }) 
   await page.goto('/');
   await expect(page.locator('.hero-pill')).toHaveText(/^\s*v\d+\.\d+\.\d+ · Angular 21 and 22\s*$/);
   await expect(page.locator('app-navbar volt-badge').first()).toHaveText(/^\s*v\d+\.\d+\.\d+\s*$/);
+});
+
+test('the first screen shows an interface the library animates, and it can be replayed', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await waitForHydration(page);
+  const demo = page.getByTestId('hero-demo');
+  await expect(demo).toBeInViewport({ ratio: 1 });
+
+  // It runs once on its own, then waits.
+  await expect(demo).toHaveAttribute('data-completed', '3');
+  await expect(demo.getByText('Live', { exact: true })).toBeVisible();
+
+  await demo.getByRole('button', { name: 'Publish again' }).click();
+  await expect(demo).toHaveAttribute('data-completed', '0');
+  await expect(demo.getByText('Live', { exact: true })).toBeHidden();
+  await expect(demo).toHaveAttribute('data-completed', '3');
+});
+
+test('the first screen waits to be asked under reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await waitForHydration(page);
+  const demo = page.getByTestId('hero-demo');
+  await expect(demo).toHaveAttribute('data-completed', '0');
+  await demo.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(demo).toHaveAttribute('data-completed', '3');
+});
+
+test('the "four things" story takes at most half of the 2,900 px it used to', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await waitForHydration(page);
+  const box = await page.locator('app-explore section').boundingBox();
+  expect(box?.height).toBeLessThanOrEqual(1450);
 });

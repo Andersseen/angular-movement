@@ -1427,7 +1427,8 @@ app-demo-workbench {
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 72vh;
+  /* Short enough for the whole story to fit in about a screen and a half. */
+  min-height: 13rem;
   padding-left: 32px;
 }
 /* A marker on the rail beside the active step. */
@@ -1455,8 +1456,8 @@ app-demo-workbench {
 }
 .story-rail {
   position: absolute;
-  top: 12vh;
-  bottom: 12vh;
+  top: 6.5rem;
+  bottom: 6.5rem;
   left: 0;
   width: 2px;
   border-radius: 2px;
