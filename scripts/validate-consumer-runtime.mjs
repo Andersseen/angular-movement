@@ -923,7 +923,8 @@ async function runBrowserChecks({ distDir, devDir, major, versions, orchestratio
         const actual = await page.evaluate(() => {
           const el = document.querySelector('[data-testid="unicode"]');
           return {
-            units: Array.from(el.querySelectorAll('span'), (s) => s.textContent),
+            // The innermost boxes: each grapheme sits in its word, inside one hidden container.
+            units: Array.from(el.querySelectorAll('span:not(:has(*))'), (s) => s.textContent),
             label: el.getAttribute('aria-label'),
             text: el.textContent,
           };
