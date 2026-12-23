@@ -152,24 +152,28 @@ export class MovePresenceForDirective<T> implements OnDestroy {
     if (this.#destroyed) return;
 
     const keys = items.map((item, index) => trackBy(index, item));
-    const liveKeys = new Set(keys);
+    // Counted, not just collected: the same item may appear twice, and each occurrence is a row.
+    const wanted = new Map<unknown, number>();
+    for (const key of keys) wanted.set(key, (wanted.get(key) ?? 0) + 1);
+    const claim = (key: unknown): boolean => {
+      const left = wanted.get(key) ?? 0;
+      if (left > 0) wanted.set(key, left - 1);
+      return left > 0;
+    };
+    const surplus = this.#entries.filter((entry) => !entry.leaving && !claim(entry.key));
 
     // 1. A key that came back cancels its leave *before* placement runs, so the loop below only
     //    ever has to step over entries that are genuinely on their way out. Reviving inside the
     //    placement loop instead would make it skip the very entry it is about to place, and the
     //    resulting index could run past the end of the container.
     for (const entry of this.#entries) {
-      if (entry.leaving && liveKeys.has(entry.key)) {
+      if (entry.leaving && claim(entry.key)) {
         this.#reviveEntry(entry);
       }
     }
 
     // 2. Anything no longer in the source array starts leaving. Its view stays in the container.
-    for (const entry of [...this.#entries]) {
-      if (!entry.leaving && !liveKeys.has(entry.key)) {
-        this.#startLeave(entry);
-      }
-    }
+    for (const entry of surplus) this.#startLeave(entry);
 
     // 3. `wait` holds new views back until the container has no leaving entry left.
     const holdNewViews =
@@ -185,7 +189,8 @@ export class MovePresenceForDirective<T> implements OnDestroy {
       }
 
       const key = keys[i];
-      const existing = this.#entries.findIndex((entry) => entry.key === key);
+      // Everything before the cursor is already placed, so a repeated key finds its own row.
+      const existing = this.#entries.findIndex((entry, at) => at >= cursor && entry.key === key);
 
       if (existing === -1) {
         if (holdNewViews) continue;

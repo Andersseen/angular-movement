@@ -239,6 +239,47 @@ for (const page of EDITORIAL_PAGES.filter((f) => f.endsWith('.md') && f.startsWi
   }
 }
 
+/**
+ * Claims that name a number or a dependency (audit AM10, AM11). The Motion Lab prints its count from
+ * the catalog; the READMEs are Markdown, so theirs are compared with it here.
+ */
+const catalog = readFileSync('src/app/shared/components/demo-workbench/demo-navigation.ts', 'utf8');
+const catalogPaths = [...catalog.matchAll(/\bpath: '([^']+)'/g)].map((match) => match[1]);
+for (const slug of demoSlugs)
+  if (slug !== 'index' && !catalogPaths.includes(slug))
+    errors.push(`/demos/${slug} is a demo page missing from the Motion Lab catalog`);
+for (const slug of catalogPaths)
+  if (!demoSlugs.has(slug)) errors.push(`the Motion Lab catalog lists ${slug}, which has no page`);
+
+const DEMO_CLAIM = /\b(\d+)\s+(?:live\s+|interactive\s+)?(?:demos|playgrounds|experiments)\b/gi;
+for (const page of [...EDITORIAL_PAGES, 'src/app/pages/demos.page.ts']) {
+  for (const [claim, count] of readFileSync(page, 'utf8').matchAll(DEMO_CLAIM))
+    if (Number(count) !== catalogPaths.length)
+      errors.push(`${page}: says "${claim}", the Motion Lab has ${catalogPaths.length}`);
+}
+
+const libraryPackage = JSON.parse(readFileSync('projects/movement/package.json', 'utf8'));
+const dependencies = Object.keys(libraryPackage.dependencies ?? {});
+if (dependencies.join() !== 'tslib')
+  errors.push(
+    `the library depends on ${dependencies.join(', ') || 'nothing'}, but the home page says tslib is the only one`,
+  );
+for (const page of [...EDITORIAL_PAGES, 'projects/movement/package.json'])
+  if (
+    /\b(?:zero|no|0)[\s-]+(?:runtime[\s-]+)?(?:deps|dependencies)\b/i.test(
+      readFileSync(page, 'utf8'),
+    )
+  )
+    errors.push(`${page}: claims to have no dependencies, but the library depends on tslib`);
+
+for (const page of ['SECURITY.md', 'SUPPORT.md']) {
+  const pinned = readFileSync(page, 'utf8').match(/\bv?\d+\.\d+(?:\.(?:\d+|x))?\b/);
+  if (pinned)
+    errors.push(
+      `${page}: names version ${pinned[0]}; the policy is "latest minor" so it cannot go stale`,
+    );
+}
+
 if (errors.length) {
   console.error(`✗ docs drift — ${errors.length} problem(s) against the library source:\n`);
   for (const error of errors) console.error(`  • ${error}`);

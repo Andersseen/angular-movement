@@ -6,12 +6,21 @@ behavior.
 
 ## Supported versions
 
-Security fixes are handled for the latest published minor version.
+| Version of `angular-movement`                  | Security fixes |
+| ---------------------------------------------- | -------------- |
+| The latest published minor of the latest major | Yes            |
+| Anything older                                 | No, upgrade    |
 
-| Version | Supported |
-| ------- | --------- |
-| 0.5.x   | Yes       |
-| < 0.5   | No        |
+The latest version is the one npm serves by default:
+
+```bash
+npm view angular-movement version
+```
+
+Fixes ship as a new release on that line and are not backported. Within a major version, upgrading to
+the latest minor is backwards compatible (see
+[API stability](README.md#-api-stability)). This table names no version on purpose, so it cannot go out
+of date.
 
 ## Reporting a vulnerability
 

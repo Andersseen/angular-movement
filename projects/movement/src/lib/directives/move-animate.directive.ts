@@ -6,6 +6,7 @@ import {
   afterLeaveBindings,
   isMovePresetOrKeyframes,
   isMoveState,
+  motionOff,
   optionalBooleanAttribute,
   prefersReducedMotion,
   resolveMovementConfig,
@@ -65,6 +66,7 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
   /** Bumped by every leave, cancel and destroy so a deferred leave can tell it is stale. */
   #leaveToken = 0;
   #played = false;
+  #destroyed = false;
 
   ngOnInit(): void {
     // Only the entrance is one-shot. `moveDisabled` and the exit inputs are read when the element
@@ -86,6 +88,9 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
     this.#presence?.register(this);
 
     Promise.resolve().then(() => {
+      // Created and destroyed in one tick: nothing would ever cancel what starts here.
+      if (this.#destroyed) return;
+
       const staggerDelay = this.#stagger?.getDelay(this.#host.nativeElement) ?? 0;
       this.#played = true;
 
@@ -124,6 +129,7 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
   }
 
   ngOnDestroy(): void {
+    this.#destroyed = true;
     this.#leaveToken += 1;
     this.#stagger?.unregister(this.#host.nativeElement);
     this.#presence?.unregister(this);
@@ -145,7 +151,7 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
 
       const fade = usesReducedFade(this.#defaults, this.#documentRef, this.moveDisabled());
       const disabled =
-        prefersReducedMotion(this.#documentRef) || (this.moveDisabled() ?? this.#defaults.disabled);
+        prefersReducedMotion(this.#documentRef) || motionOff(this.#defaults, this.moveDisabled());
       if (disabled && !fade) return;
 
       this.#enterPlayer?.cancel();

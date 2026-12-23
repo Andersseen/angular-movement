@@ -165,7 +165,15 @@ export class MoveHoverDirective implements OnDestroy, OnInit, MovePresenceChild 
       isReduced,
     );
 
-    if (config.disabled) return;
+    if (config.disabled) {
+      // Motion was turned off while the state was held: release what the gesture left inline.
+      if (this.#currentPlayer) {
+        this.#currentPlayer = null;
+        const held = resolveMoveFrames(this.moveWhileHover(), 'enter');
+        clearComposedStyle(this.#host.nativeElement, Object.keys(held));
+      }
+      return;
+    }
 
     let frames = resolveMoveFrames(this.moveWhileHover(), 'enter');
 

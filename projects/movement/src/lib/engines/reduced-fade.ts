@@ -2,7 +2,7 @@ import { AnimationControls } from './animation-controls';
 import { AnimationEngine } from './animation-engine.service';
 import { MoveKeyframes, MoveValuePair } from '../presets/presets.types';
 import { MovementConfig } from '../tokens/movement.tokens';
-import { prefersReducedMotion } from '../directives/move-animation.utils';
+import { motionOff, prefersReducedMotion } from '../directives/move-animation.utils';
 
 /** Internal: the `reducedMotion: 'fade'` path shared by entrance and exit animations. */
 const FADE_DURATION = 150;
@@ -17,7 +17,7 @@ export function usesReducedFade(
 ): boolean {
   return (
     defaults.reducedMotion === 'fade' &&
-    !(disabledOverride ?? defaults.disabled) &&
+    !motionOff(defaults, disabledOverride) &&
     prefersReducedMotion(documentRef)
   );
 }

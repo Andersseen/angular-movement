@@ -13,6 +13,11 @@ category: function
 Derives a signal by mapping another signal's value from one range onto another (clamped by
 default), like Framer Motion's `useTransform`.
 
+String outputs are CSS numbers with the same unit (`'.2rem'` → `'.8rem'`, `'-180deg'` → `'180deg'`);
+other pairs switch at the midpoint. Throws when the ranges differ in length, when `inputRange` is not
+finite and strictly ascending, or when a numeric output is not finite. While the source is `NaN`, the
+last output is kept.
+
 Stable API — covered by semantic-versioning guarantees.
 
 - **Kind:** Function
@@ -28,6 +33,11 @@ function moveTransform(source: Signal<number>, inputRange: readonly number[], ou
 
 Derives a signal by mapping another signal's value from one range onto another (clamped by
 default), like Framer Motion's `useTransform`.
+
+String outputs are CSS numbers with the same unit (`'.2rem'` → `'.8rem'`, `'-180deg'` → `'180deg'`);
+other pairs switch at the midpoint. Throws when the ranges differ in length, when `inputRange` is not
+finite and strictly ascending, or when a numeric output is not finite. While the source is `NaN`, the
+last output is kept.
 
 Stable API — covered by semantic-versioning guarantees.
 
@@ -48,6 +58,11 @@ function moveTransform(source: Signal<number>, inputRange: readonly number[], ou
 
 Derives a signal by mapping another signal's value from one range onto another (clamped by
 default), like Framer Motion's `useTransform`.
+
+String outputs are CSS numbers with the same unit (`'.2rem'` → `'.8rem'`, `'-180deg'` → `'180deg'`);
+other pairs switch at the midpoint. Throws when the ranges differ in length, when `inputRange` is not
+finite and strictly ascending, or when a numeric output is not finite. While the source is `NaN`, the
+last output is kept.
 
 Stable API — covered by semantic-versioning guarantees.
 

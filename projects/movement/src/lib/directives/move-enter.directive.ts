@@ -48,6 +48,7 @@ export class MoveEnterDirective implements OnDestroy, OnInit {
 
   #player: AnimationControls | null = null;
   #played = false;
+  #destroyed = false;
 
   ngOnInit(): void {
     warnOnChangeAfterPlay(this.#injector, 'moveEnter', this.moveEnter, () => this.#played);
@@ -55,6 +56,9 @@ export class MoveEnterDirective implements OnDestroy, OnInit {
     this.#stagger?.register(this.#host.nativeElement);
 
     Promise.resolve().then(() => {
+      // Created and destroyed in one tick: nothing would ever cancel what starts here.
+      if (this.#destroyed) return;
+
       const staggerDelay = this.#stagger?.getDelay(this.#host.nativeElement) ?? 0;
       this.#played = true;
 
@@ -85,6 +89,7 @@ export class MoveEnterDirective implements OnDestroy, OnInit {
   }
 
   ngOnDestroy(): void {
+    this.#destroyed = true;
     this.#stagger?.unregister(this.#host.nativeElement);
     this.#player?.cancel();
   }

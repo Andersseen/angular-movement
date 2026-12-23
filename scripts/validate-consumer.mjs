@@ -12,7 +12,8 @@
  * peer range still said `^21.2.0` only.
  *
  * Covers: peer resolution under a plain `npm install`, the `exports` map, the shipped `.d.ts`, and
- * AOT template type-checking of every directive and signal helper.
+ * AOT template type-checking of every directive and signal helper, of the bare attributes
+ * (`strict-templates.ts`) and of the code blocks in both READMEs.
  * Does not cover: executing the package. Prerender, hydration and real browser behaviour of the
  * packed tarball are covered by `validate-consumer-runtime.mjs` (`pnpm validate:consumer:runtime`).
  *
@@ -23,12 +24,13 @@
  *   node scripts/validate-consumer.mjs --registry 1.7.0   # compile against the published package
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertRegistryInstall, parseConsumerArgs, supportedMajors } from './lib/consumer-args.mjs';
 import { installWithPeerCheck } from './lib/install-with-peer-check.mjs';
+import { readmeIndex, readmeModules } from './lib/readme-examples.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURE = join(ROOT, 'validation/consumer');
@@ -73,6 +75,23 @@ if (!registry && !tarball) {
 const spec = registry ?? `file:${tarball}`;
 info(`Source under test: ${registry ? 'REGISTRY' : 'PACKED'} — ${spec}`);
 
+/** The README blocks, compiled from the Markdown itself. An older published package may lack an API. */
+const readmeFiles = {};
+if (registry) info('README examples describe this checkout, so they are not compiled here');
+else {
+  for (const [prefix, file] of [
+    ['root', 'README.md'],
+    ['package', 'projects/movement/README.md'],
+  ]) {
+    const { files, complete, templates } = readmeModules(
+      readFileSync(join(ROOT, file), 'utf8'),
+      prefix,
+    );
+    Object.assign(readmeFiles, files);
+    info(`${file}: ${complete} complete example(s) and ${templates} template(s) to compile`);
+  }
+}
+
 const failures = [];
 
 for (const major of majors) {
@@ -82,6 +101,10 @@ for (const major of majors) {
   cpSync(FIXTURE, dir, { recursive: true });
   // The workflows the docs and the Motion Lab show, compiled against the packed types too.
   cpSync(join(ROOT, 'src/docs-snippets/orchestration.ts'), join(dir, 'src/orchestration.ts'));
+  mkdirSync(join(dir, 'src/readme'));
+  for (const [name, source] of Object.entries(readmeFiles))
+    writeFileSync(join(dir, 'src/readme', name), source);
+  writeFileSync(join(dir, 'src/readme/index.ts'), readmeIndex(Object.keys(readmeFiles)));
 
   writeFileSync(
     join(dir, 'package.json'),

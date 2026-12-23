@@ -6,6 +6,25 @@
 > since merged, and 1.7.0 (published 2026-12-08) contains all library work listed. Newest first.
 > For what is true now, read `STATE.md`; for evidence, `docs/v2/evidence/`.
 
+## Spec 028 (fluid motion) — released in 1.8.0 (2026-12-22)
+
+Spec: `docs/ai/specs/028-fluid-motion.md`. PR 1 (#145, keyframe overshoot) merged; the rest ships in
+one PR from `feat/fluid-motion`. Release PR #135 carries 1.8.0 together with the spec 026 fixes. Open:
+phone testing, browser measurement of release speed, layout-distortion investigation.
+
+## Spec 026 (production quality gate) — released in 1.8.0 (2026-12-22)
+
+Spec: `docs/ai/specs/026-production-quality-gate.md`; evidence: `docs/v2/evidence/1.9/` (evidence
+directories count milestones, not releases). Fixes are `fix:` commits, so release-please will propose
+**1.7.1** unless the maintainer chooses `Release-As: 1.8.0`. Not published.
+
+- Fixed: spring divergence (live + precomputed), non-finite/invalid spring input, `moveSpringValue`
+  ignoring `MOVEMENT_CONFIG.disabled` and mid-flight reduced motion, `moveText` hiding text on generic
+  hosts, bare `moveText` typing, smooth-scroll idle frames / ctrl+wheel / horizontal / deltaMode /
+  stacked momentum / late reduced motion, stale duplicate Release PR guard.
+- Added: `scripts/perf/lifecycle.mjs` (built library, real browsers), `scripts/a11y-move-text.mjs`,
+  CI job `runtime-lifecycle`, workflow `perf.yml` (weekly + dispatch).
+
 ## Dependency batch (2026-12-05), branch `chore/deps-batch`
 
 - Dependabot #90, #92–94, #117, #119, #122–124 applied in one PR (Angular 22.3, tooling, Playwright 1.65, Actions).

@@ -71,7 +71,8 @@ export class MoveTextDirective implements OnDestroy {
   #spans: HTMLElement[] = [];
   #observer: IntersectionObserver | null = null;
   #frames: MoveKeyframes | null = null;
-  #originalText = '';
+  /** The host's own nodes while the split replaces them; put back as they were on reset. */
+  #original: Node[] | null = null;
   /** Whether this directive set the host's `aria-label` (and so must remove it on reset). */
   #ownsLabel = false;
   #destroyed = false;
@@ -107,12 +108,11 @@ export class MoveTextDirective implements OnDestroy {
 
         this.#frames = resolveMoveFrames(presetOrFrames, 'enter');
 
-        // Apply initial (invisible) state to each span directly — no player yet
-        this.#spans.forEach((span) => {
-          if (this.#frames) {
-            applyInitialStyles(span, this.#frames);
-          }
-        });
+        // Apply initial (invisible) state to each span directly — no player yet. Not under the kill
+        // switch: nothing will animate, so text must never wait to be seen.
+        if (!this.#defaults.disabled) {
+          for (const span of this.#spans) applyInitialStyles(span, this.#frames);
+        }
 
         // Create player and animate only when visible
         this.#observer = new IntersectionObserver((entries) => {
@@ -150,7 +150,8 @@ export class MoveTextDirective implements OnDestroy {
           delay: baseDelay + index * options.stagger,
           disabled: options.disabled,
         },
-        false,
+        // The preference may have been turned on while the text waited to be seen.
+        prefersReducedMotion(this.#documentRef),
       );
 
       // Clear inline styles so WAAPI can animate from the keyframe starting point
@@ -173,22 +174,21 @@ export class MoveTextDirective implements OnDestroy {
   #splitText() {
     const el = this.#host.nativeElement;
     const text = (el.textContent ?? '').trim();
-    this.#originalText = text;
+    if (!text) return;
 
-    // Clear existing content safely via Renderer2
-    while (el.firstChild) {
-      this.#renderer.removeChild(el, el.firstChild);
-    }
+    // Detach the author's nodes safely via Renderer2; #reset() puts the same ones back.
+    this.#original = Array.from(el.childNodes as NodeListOf<Node>);
+    this.#original.forEach((node) => this.#renderer.removeChild(el, node));
     this.#labelHost(el, text);
 
     // "Characters" are user-perceived characters: grapheme clusters, never code points.
     const graphemes = this.moveTextSplit() === 'chars' ? splitGraphemes(text) : null;
 
     if (graphemes) {
-      // Split grapheme by grapheme, preserving spaces as text nodes
+      // Split grapheme by grapheme, preserving white space as text nodes
       graphemes.forEach((char) => {
-        if (char === ' ') {
-          this.#renderer.appendChild(el, this.#documentRef.createTextNode(' '));
+        if (/^\s+$/.test(char)) {
+          this.#renderer.appendChild(el, this.#documentRef.createTextNode(char));
           return;
         }
         const span = this.#renderer.createElement('span');
@@ -221,14 +221,14 @@ export class MoveTextDirective implements OnDestroy {
    * Keeps the text available to assistive technology once the visible glyphs are `aria-hidden`.
    * `aria-label` is only honoured on elements whose role may be named (ARIA 1.2 prohibits naming
    * generic, paragraph and similar roles, and screen readers ignore it there), so other hosts get a
-   * visually hidden copy of the text instead. An author's own `aria-label` is never replaced.
+   * visually hidden copy of the text instead.
+   *
+   * A host its author already named gets the copy too, whatever its role: the name stays as written
+   * and the content stays behind it, which is what the element exposed before the split.
    */
   #labelHost(el: HTMLElement, text: string): void {
-    if (el.hasAttribute('aria-label')) {
-      this.#ownsLabel = false;
-      return;
-    }
-    if (canBeNamed(el)) {
+    const authorNamed = el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby');
+    if (!authorNamed && canBeNamed(el)) {
       this.#renderer.setAttribute(el, 'aria-label', text);
       this.#ownsLabel = true;
       return;
@@ -246,13 +246,14 @@ export class MoveTextDirective implements OnDestroy {
     this.#players.forEach((p) => p.cancel());
     this.#players = [];
 
-    // Restore original text content so a re-split starts from clean source text.
+    // Restore the original content so a re-split starts from clean source text.
     const el = this.#host.nativeElement;
-    if (this.#spans.length > 0) {
+    if (this.#original) {
       while (el.firstChild) {
         this.#renderer.removeChild(el, el.firstChild);
       }
-      this.#renderer.appendChild(el, this.#documentRef.createTextNode(this.#originalText));
+      this.#original.forEach((node) => this.#renderer.appendChild(el, node));
+      this.#original = null;
       if (this.#ownsLabel) this.#renderer.removeAttribute(el, 'aria-label');
     }
     this.#ownsLabel = false;
@@ -263,10 +264,8 @@ export class MoveTextDirective implements OnDestroy {
 
   ngOnDestroy(): void {
     this.#destroyed = true;
-    this.#observer?.disconnect();
-    this.#players.forEach((p) => p.cancel());
-    this.#players = [];
-    this.#spans = [];
+    // The host can outlive the directive (`animate.leave`), so it gets its own text back.
+    this.#reset();
   }
 }
 
@@ -283,17 +282,25 @@ const VISUALLY_HIDDEN: readonly (readonly [string, string])[] = [
 ];
 
 const NAMEABLE_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BUTTON', 'SUMMARY']);
-/** Roles for which ARIA 1.2 prohibits an author-provided name. */
-const NAME_PROHIBITED_ROLES = new Set([
+/**
+ * Roles that must not be given a name made of their text: ARIA 1.2 prohibits naming most of them, and
+ * naming the grouping ones says something the author did not (a named `region` becomes a landmark).
+ */
+const UNNAMED_ROLES = new Set([
+  'article',
   'caption',
   'code',
   'deletion',
   'emphasis',
+  'form',
   'generic',
+  'group',
   'insertion',
   'none',
+  'note',
   'paragraph',
   'presentation',
+  'region',
   'strong',
   'subscript',
   'superscript',
@@ -303,8 +310,8 @@ const NAME_PROHIBITED_ROLES = new Set([
 ]);
 
 function canBeNamed(el: HTMLElement): boolean {
-  const role = el.getAttribute('role')?.trim().split(/\s+/)[0];
-  if (role) return !NAME_PROHIBITED_ROLES.has(role);
+  const role = el.getAttribute('role')?.trim().toLowerCase().split(/\s+/)[0];
+  if (role) return !UNNAMED_ROLES.has(role);
   if (NAMEABLE_TAGS.has(el.tagName)) return true;
   return el.tagName === 'A' && el.hasAttribute('href');
 }

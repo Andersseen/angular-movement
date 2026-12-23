@@ -64,7 +64,7 @@ destroy(): void
 scrollTo(y: number, instant?: boolean): void
 ```
 
-Scroll programmatically to a Y position
+Scrolls to a Y position; jumps there when `instant` or when motion is off.
 
 | Parameter | Type | Optional | Description |
 | --- | --- | --- | --- |

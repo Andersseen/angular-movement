@@ -93,6 +93,15 @@ export function afterLeaveBindings(): Promise<void> {
   return Promise.resolve();
 }
 
+/**
+ * Whether the app turned this animation off: the `provideMovement({ disabled })` kill switch, or the
+ * element's own flag. A local `false` never re-enables what the kill switch turned off, so binding
+ * `[moveDisabled]="busy()"` is safe in an app that disables motion.
+ */
+export function motionOff(defaults: MovementConfig, local: boolean | undefined): boolean {
+  return defaults.disabled || local === true;
+}
+
 export function resolveMovementConfig(
   defaults: MovementConfig,
   overrides: MoveInputOverrides,
@@ -110,7 +119,7 @@ export function resolveMovementConfig(
     duration: Math.max(0, overrides.duration ?? defaults.duration),
     easing: overrides.easing ?? defaults.easing,
     delay: Math.max(0, overrides.delay ?? defaults.delay),
-    disabled: reducedMotion || (overrides.disabled ?? defaults.disabled),
+    disabled: reducedMotion || motionOff(defaults, overrides.disabled),
     iterations: overrides.iterations ?? defaults.iterations,
   };
 }

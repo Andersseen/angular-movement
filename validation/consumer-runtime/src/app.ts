@@ -12,6 +12,7 @@ import {
 } from 'angular-movement';
 import { Composed, Dashboard, SharedDetail } from './layout';
 import { NgComponentOutlet } from '@angular/common';
+import { RouterLink, RouterOutlet } from '@angular/router';
 // Replaced with an empty list when the package under test predates the motion scope.
 import { ORCHESTRATION } from './orchestration-app';
 
@@ -56,6 +57,8 @@ interface Row {
     SharedDetail,
     Composed,
     NgComponentOutlet,
+    RouterLink,
+    RouterOutlet,
   ],
   template: `
     <h1 data-testid="title">Packed runtime</h1>
@@ -146,6 +149,12 @@ interface Row {
     @for (component of orchestration; track component) {
       <ng-container *ngComponentOutlet="component" />
     }
+
+    <nav>
+      <a data-testid="nav-home" routerLink="/">Home</a>
+      <a data-testid="nav-catalog" routerLink="/catalog">Catalog</a>
+    </nav>
+    <router-outlet />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

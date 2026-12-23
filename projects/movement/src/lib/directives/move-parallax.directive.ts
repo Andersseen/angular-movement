@@ -8,13 +8,16 @@ import {
   OnInit,
   PLATFORM_ID,
   signal,
+  untracked,
 } from '@angular/core';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { AnimationEngine } from '../engines/animation-engine.service';
 import { AnimationControls } from '../engines/animation-controls';
 import { SmoothScrollService } from '../scroll/smooth-scroll.service';
 import { MoveKeyframes } from '../presets/presets.types';
-import { numberAttribute, prefersReducedMotion } from './move-animation.utils';
+import { numberAttribute } from './move-animation.utils';
+import { MotionPreference } from '../engines/motion-preference';
+import { MOVEMENT_CONFIG } from '../tokens/movement.tokens';
 
 /**
  * Moves the element at a different speed from the scroll, deriving the travel from its size and
@@ -40,12 +43,17 @@ export class MoveParallaxDirective implements OnInit, OnDestroy {
   readonly #host = inject(ElementRef<HTMLElement>);
   readonly #engine = inject(AnimationEngine);
   readonly #smoothScroll = inject(SmoothScrollService, { optional: true });
+  readonly #motion = inject(MotionPreference);
+  readonly #defaults = inject(MOVEMENT_CONFIG);
 
   #player: AnimationControls | null = null;
   #observer: IntersectionObserver | null = null;
   #isVisible = false;
   #scrollListener = () => this.#updateProgress();
+  #resizeListener = () => this.#initAnimation();
   #scrollTarget: EventTarget | null = null;
+  /** The speed and axis the current player was built for. */
+  #animatedFor = '';
   #containerEl: HTMLElement | null = null;
 
   #elHeight = 0;
@@ -54,6 +62,23 @@ export class MoveParallaxDirective implements OnInit, OnDestroy {
   #initialAbsoluteTop = 0;
 
   constructor() {
+    // The first run lands right after `ngOnInit` with nothing changed; later ones follow the inputs
+    // and the reduced-motion preference.
+    effect(() => {
+      const key = `${this.moveParallax()}|${this.moveParallaxAxis()}`;
+      const off = this.#motionOff();
+      untracked(() => {
+        if (off) {
+          this.#stopTracking();
+        } else if (!this.#observer) {
+          this.#startTracking();
+        } else if (key !== this.#animatedFor) {
+          this.#initAnimation();
+          this.#updateProgress();
+        }
+      });
+    });
+
     effect(() => {
       this.#smoothScroll?.scrollY();
       if (this.#smoothScroll?.isActive && this.#isVisible && !this.#containerEl) {
@@ -63,12 +88,30 @@ export class MoveParallaxDirective implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    if (!isPlatformBrowser(this.#platformId)) return;
+    if (!this.#motionOff()) this.#startTracking();
+  }
 
-    // Scroll-linked parallax is exactly the motion `prefers-reduced-motion` exists to suppress
-    // (WCAG 2.3.3). Bail out entirely rather than applying a final state: leaving no transform is
-    // the correct resting appearance for a parallax layer.
-    if (prefersReducedMotion(this.#documentRef)) return;
+  /**
+   * Scroll-linked parallax is exactly the motion `prefers-reduced-motion` exists to suppress
+   * (WCAG 2.3.3). It stops entirely rather than applying a final state: no transform is the correct
+   * resting appearance for a parallax layer. The app's kill switch does the same.
+   */
+  #motionOff(): boolean {
+    return this.#motion.reduced() || this.#defaults.disabled;
+  }
+
+  #stopTracking(): void {
+    this.#isVisible = false;
+    this.#player?.cancel();
+    this.#player = null;
+    this.#scrollTarget?.removeEventListener('scroll', this.#scrollListener);
+    this.#documentRef.defaultView?.removeEventListener('resize', this.#resizeListener);
+    this.#observer?.disconnect();
+    this.#observer = null;
+  }
+
+  #startTracking(): void {
+    if (this.#observer || !isPlatformBrowser(this.#platformId)) return;
 
     const view = this.#documentRef.defaultView;
     if (!view) return;
@@ -106,10 +149,6 @@ export class MoveParallaxDirective implements OnInit, OnDestroy {
     view.addEventListener('resize', this.#resizeListener, { passive: true });
   }
 
-  #resizeListener = () => {
-    this.#initAnimation();
-  };
-
   #initAnimation() {
     const view = this.#documentRef.defaultView;
     if (!view) return;
@@ -137,6 +176,7 @@ export class MoveParallaxDirective implements OnInit, OnDestroy {
 
     const speed = this.moveParallax();
     const axis = this.moveParallaxAxis();
+    this.#animatedFor = `${speed}|${axis}`;
 
     // Total translation distance across the entire scroll intersection
     const translateDist = this.#totalDistance * speed;
@@ -189,12 +229,6 @@ export class MoveParallaxDirective implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    this.#player?.cancel();
-    this.#scrollTarget?.removeEventListener('scroll', this.#scrollListener);
-    const view = this.#documentRef.defaultView;
-    if (view) {
-      view.removeEventListener('resize', this.#resizeListener);
-    }
-    this.#observer?.disconnect();
+    this.#stopTracking();
   }
 }

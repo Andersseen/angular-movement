@@ -26,6 +26,14 @@ const ANGLE_TO_DEG: Record<string, number> = {
   turn: 360,
   rad: 180 / Math.PI,
 };
+/** A CSS `<number>`: optional sign, digits with an optional fraction or a bare fraction, exponent. */
+export const CSS_NUMBER = '[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:e[+-]?\\d+)?';
+
+/** True for a length or angle unit this library knows, without the number. */
+export function isCssUnit(unit: string): boolean {
+  return LENGTH_UNIT.test(unit) || unit.toLowerCase() in ANGLE_TO_DEG;
+}
+
 const CSS_FUNCTION = /^(?:calc|min|max|clamp|var)\(.*\)$/i;
 
 const reported = new Set<string>();

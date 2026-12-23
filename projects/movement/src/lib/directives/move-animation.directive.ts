@@ -5,6 +5,7 @@ import { MOVEMENT_CONFIG } from '../tokens/movement.tokens';
 import {
   afterLeaveBindings,
   optionalBooleanAttribute,
+  motionOff,
   prefersReducedMotion,
   resolveMovementConfig,
   statesToKeyframes,
@@ -56,6 +57,7 @@ export class MoveAnimationDirective implements OnInit, OnDestroy, MovePresenceCh
   /** The last `animate` state acted on, and the origin of the next transition. */
   #previousAnimate: MoveKeyframeState | null = null;
   #entered = false;
+  #destroyed = false;
 
   constructor() {
     effect(() => {
@@ -81,6 +83,7 @@ export class MoveAnimationDirective implements OnInit, OnDestroy, MovePresenceCh
   }
 
   ngOnDestroy(): void {
+    this.#destroyed = true;
     this.#leaveToken += 1;
     this.#stagger?.unregister(this.#host.nativeElement);
     this.#presence?.unregister(this);
@@ -126,11 +129,14 @@ export class MoveAnimationDirective implements OnInit, OnDestroy, MovePresenceCh
 
   #leaveDisabled(): boolean {
     return (
-      prefersReducedMotion(this.#documentRef) || (this.moveDisabled() ?? this.#defaults.disabled)
+      prefersReducedMotion(this.#documentRef) || motionOff(this.#defaults, this.moveDisabled())
     );
   }
 
   #applyAnimate(cfg: MoveAnimationConfig): void {
+    // Deferred by a microtask, so the host may be gone; nothing would cancel what starts here.
+    if (this.#destroyed) return;
+
     const staggerDelay = this.#stagger?.getDelay(this.#host.nativeElement) ?? 0;
 
     this.#config = resolveMovementConfig(

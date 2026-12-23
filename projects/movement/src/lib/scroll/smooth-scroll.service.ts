@@ -2,6 +2,7 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, OnDestroy, PLATFORM_ID, signal } from '@angular/core';
 import { prefersReducedMotion } from '../directives/move-animation.utils';
 import { movementWarn } from '../dev-warn';
+import { MOVEMENT_CONFIG } from '../tokens/movement.tokens';
 
 const MOMENTUM_FRICTION = 0.92; // higher = more glide; lower = stops faster
 const MOMENTUM_MIN_VELOCITY = 0.05; // px/frame below which the fling stops
@@ -34,6 +35,7 @@ const WHEEL_LINE_HEIGHT = 16;
 export class SmoothScrollService implements OnDestroy {
   readonly #document = inject(DOCUMENT);
   readonly #platformId = inject(PLATFORM_ID);
+  readonly #defaults = inject(MOVEMENT_CONFIG);
 
   /** Lerp factor — lower = smoother/slower, higher = snappier. Range 0–1. */
   #lerp = 0.1;
@@ -47,6 +49,8 @@ export class SmoothScrollService implements OnDestroy {
   #reducedMotionQuery: MediaQueryList | null = null;
   #isRunning = false;
   #scrollElement: HTMLElement | null = null;
+  /** The element `init()` left to native scrolling because motion is off; `scrollTo()` jumps it. */
+  #nativeElement: HTMLElement | null = null;
   /**
    * Where `scroll` events for `#scrollElement` are dispatched. For the page itself that is the
    * Document, not `documentElement` — a listener on `documentElement` never fires for page scroll,
@@ -179,10 +183,12 @@ export class SmoothScrollService implements OnDestroy {
     }
 
     // Respect user motion preferences: smooth scroll overrides native scroll,
-    // which can be disorienting for users who prefer reduced motion.
-    if (prefersReducedMotion(this.#document)) {
+    // which can be disorienting for users who prefer reduced motion. The app's kill switch counts too.
+    if (this.#defaults.disabled || prefersReducedMotion(this.#document)) {
+      this.#nativeElement = options.element ?? this.#document.documentElement;
       return;
     }
+    this.#nativeElement = null;
 
     this.#lerp = options.lerp ?? 0.1;
     const view = this.#document.defaultView;
@@ -217,6 +223,7 @@ export class SmoothScrollService implements OnDestroy {
   destroy(): void {
     if (!isPlatformBrowser(this.#platformId)) return;
     this.#isRunning = false;
+    this.#nativeElement = null;
     cancelAnimationFrame(this.#rafId);
     this.#rafId = 0;
     this.#momentum = 0;
@@ -236,11 +243,15 @@ export class SmoothScrollService implements OnDestroy {
     this.#scrollEventTarget = null;
   }
 
-  /** Scroll programmatically to a Y position */
+  /** Scrolls to a Y position; jumps there when `instant` or when motion is off. */
   scrollTo(y: number, instant = false): void {
+    if (this.#nativeElement) {
+      this.#nativeElement.scrollTop = y;
+      return;
+    }
     this.#targetY = this.#clamp(y);
     this.#momentum = 0;
-    if (instant) {
+    if (instant || this.#reducedNow()) {
       this.#currentY = this.#targetY;
       this.#applyScroll(this.#currentY);
       return;

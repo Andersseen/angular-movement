@@ -1,17 +1,16 @@
-import { DOCUMENT } from '@angular/common';
 import { Directive, effect, ElementRef, inject, input, OnDestroy } from '@angular/core';
 import { MoveKeyframes, MovePreset, MoveRepeatType, MoveSpring } from '../presets/presets.types';
 import { MOVEMENT_CONFIG } from '../tokens/movement.tokens';
 import {
   numberAttribute,
   optionalBooleanAttribute,
-  prefersReducedMotion,
   resolveMovementConfig,
   resolveMoveFrames,
 } from './move-animation.utils';
 import { optionalTimeAttribute, timeAttribute } from '../move-time';
 import { AnimationEngine } from '../engines/animation-engine.service';
 import { AnimationControls } from '../engines/animation-controls';
+import { MotionPreference } from '../engines/motion-preference';
 
 /**
  * Repeats a preset or keyframes — endlessly or a set number of times, restarting or reversing each
@@ -56,7 +55,7 @@ export class MoveLoopDirective implements OnDestroy {
   });
 
   readonly #defaults = inject(MOVEMENT_CONFIG);
-  readonly #documentRef = inject(DOCUMENT);
+  readonly #motion = inject(MotionPreference);
   readonly #host = inject(ElementRef<HTMLElement>);
   readonly #engine = inject(AnimationEngine);
 
@@ -78,7 +77,6 @@ export class MoveLoopDirective implements OnDestroy {
       this.moveLoopDelay();
       this.moveLoopCount();
 
-      const isReduced = prefersReducedMotion(this.#documentRef);
       const config = resolveMovementConfig(
         this.#defaults,
         {
@@ -87,7 +85,8 @@ export class MoveLoopDirective implements OnDestroy {
           delay: this.moveDelay(),
           disabled: this.moveDisabled(),
         },
-        isReduced,
+        // Tracked: an endless loop must stop when the preference turns on, not at its next start.
+        this.#motion.reduced(),
       );
 
       this.#player = this.#engine.play(this.#host.nativeElement, frames, {

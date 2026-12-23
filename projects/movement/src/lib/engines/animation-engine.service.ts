@@ -82,7 +82,7 @@ export class AnimationEngine {
       const groups = groupByEasing(frames, options.transition, config);
       if (groups) {
         const controls = new CompositeAnimationControls(
-          groups.map((group, index) => {
+          groups.map((group) => {
             const keyframes = group.isTransform
               ? composeElementKeyframes(host, group.frames)
               : composeStandaloneKeyframes(group.frames);
@@ -97,12 +97,18 @@ export class AnimationEngine {
                 disabled: false,
                 iterations,
               },
-              // Only one member reports completion, or onDone would fire once per group.
-              index === 0 ? options.onDone : undefined,
+              undefined,
               repeat,
             );
           }),
         );
+        const { onDone } = options;
+        if (onDone) {
+          // Once, after the longest group; like every other path, not when it was cancelled.
+          void controls.finished.then(() => {
+            if (!controls.cancelled) onDone();
+          });
+        }
         registerActivePlayer(host, controls);
         return controls;
       }

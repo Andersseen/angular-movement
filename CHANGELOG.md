@@ -1,5 +1,52 @@
 # Changelog
 
+## Unreleased
+
+**Highlights.** Applications only download the parts they use: importing one directive adds
+12 kB gzipped instead of 32 kB. `moveText` keeps the text of named elements readable, springs cannot
+diverge at any frame rate, and `provideMovement({ disabled: true })` reaches everything. No API was
+added or removed.
+
+### Changed
+
+- **`provideMovement({ disabled: true })` wins over `moveDisabled="false"`**, as its documentation
+  already said. If you relied on the attribute to keep one element animating, leave the global flag off
+  and set `moveDisabled` where you do not want motion.
+- **`moveTransform()` rejects ranges it cannot interpolate.** A `NaN` or infinite value in the input or
+  numeric output range throws and names the position, instead of returning `NaN` later. A `NaN` source
+  keeps the last output (with a development warning) instead of producing `NaN`.
+- **Loops, scroll-linked and parallax motion follow the reduced-motion setting while running**, instead
+  of only when they start.
+- `onDone` of an animation with per-property easings runs once, after the last property, instead of
+  after the first group.
+- `moveText` no longer invents an `aria-label` for grouping roles such as `region`; it exposes the text
+  through its hidden copy, so no extra landmark appears.
+
+### Fixed
+
+- **Unused directives are removed from application bundles.** A top-level array spread in the
+  definition of `MOVEMENT_DIRECTIVES` made bundlers keep every directive whatever was imported. Measured
+  on production builds, gzipped: one directive 32.1 → 12.2 kB, hover and tap 32.1 → 13.3 kB,
+  `moveValue` and `moveTransform` 34.0 → 4.8 kB, a page combining seven directives and a spring
+  35.5 → 22.1 kB. CI now has a budget for each.
+- `moveText` on an element its author named (`<p aria-label="…">`, `aria-labelledby`, a named `region`)
+  hid its own text from assistive technology. The name is kept and the text stays readable behind it.
+- `moveText` puts the original nodes back when it is destroyed, and leaves an empty host alone.
+- Springs that needed more than the allowed sub-steps could still diverge, and lightly damped stiff
+  springs gained energy at uneven frame rates. Both spring paths now switch to the exact solution of the
+  spring equation whenever a plain step is not stable; ordinary springs keep their exact frames.
+- `moveTransform()` reads CSS numbers: `'.2rem'`, `'+1px'`, `'-.5px'` and `'1e2px'` interpolate instead
+  of switching at the midpoint, and malformed ones (`'1.2.3px'`) are no longer half-read.
+- The kill switch now covers `moveScroll`, `moveParallax`, smooth scrolling and the `moveWhileDrag`
+  lift, and `moveInView`/`moveText` content is visible at once instead of after it enters the viewport.
+- Hover, tap and focus release their styles when motion is turned off in the middle of the gesture.
+- `move`, `moveEnter` and `moveAnimation` no longer start an animation on an element destroyed in the
+  same tick.
+- `*movePresenceFor` no longer throws when the list contains the same item twice.
+- `SmoothScrollService.scrollTo()` jumps to the position under reduced motion instead of doing nothing.
+- `moveVariants` reads the reduced-motion setting for every transition, and `moveParallax` follows
+  changes to its speed and axis.
+
 ## [1.8.0] - 2026-12-22
 
 **Full changelog:** [v1.7.0...v1.8.0](https://github.com/Andersseen/angular-movement/compare/v1.7.0...v1.8.0)
@@ -80,19 +127,18 @@
 
 #### Features
 
-* **movement:** grab, redirect and release motion without a seam ([5f3bf2a](https://github.com/Andersseen/angular-movement/commit/5f3bf2a70e2cbf5f0583a15774279ee42839a0f7))
-* **movement:** grab, redirect and release motion without a seam ([17ad3d1](https://github.com/Andersseen/angular-movement/commit/17ad3d1b3df81cdcc51fc1a83b1e613d55972fee))
-* **movement:** let underdamped keyframe springs overshoot ([7c4b71b](https://github.com/Andersseen/angular-movement/commit/7c4b71ba8d496daa0c6ee3a9f6023cc28f5012e0))
-* **movement:** let underdamped keyframe springs overshoot ([f3ed0ae](https://github.com/Andersseen/angular-movement/commit/f3ed0aedba96e4d500a7073abd57b63e9c5bd423))
-
+- **movement:** grab, redirect and release motion without a seam ([5f3bf2a](https://github.com/Andersseen/angular-movement/commit/5f3bf2a70e2cbf5f0583a15774279ee42839a0f7))
+- **movement:** grab, redirect and release motion without a seam ([17ad3d1](https://github.com/Andersseen/angular-movement/commit/17ad3d1b3df81cdcc51fc1a83b1e613d55972fee))
+- **movement:** let underdamped keyframe springs overshoot ([7c4b71b](https://github.com/Andersseen/angular-movement/commit/7c4b71ba8d496daa0c6ee3a9f6023cc28f5012e0))
+- **movement:** let underdamped keyframe springs overshoot ([f3ed0ae](https://github.com/Andersseen/angular-movement/commit/f3ed0aedba96e4d500a7073abd57b63e9c5bd423))
 
 #### Bug Fixes
 
-* **movement:** keep moveText readable on generic hosts ([f64a5f1](https://github.com/Andersseen/angular-movement/commit/f64a5f152ecaf1f8498e0162ee22bb2f04b3707b))
-* **movement:** keep springs stable and finite under any input ([447bcd5](https://github.com/Andersseen/angular-movement/commit/447bcd5638bbda2c259fb63e08fc4cf6f0878267))
-* **movement:** production quality gate — stable springs, readable moveText, quiet smooth scroll ([e072a27](https://github.com/Andersseen/angular-movement/commit/e072a278e6e6338af880b4828723809dd2492a0b))
-* **movement:** record MoveSpringSignal in the contract inventory and refresh the MCP snapshot ([433d33c](https://github.com/Andersseen/angular-movement/commit/433d33c467ea7f865ef0f66b339b7bcd1ed794f1))
-* **movement:** stop smooth-scroll idle frames and leave native input alone ([6cd253f](https://github.com/Andersseen/angular-movement/commit/6cd253f14c4c8dd67ae58ce3b476e5956e0a6e22))
+- **movement:** keep moveText readable on generic hosts ([f64a5f1](https://github.com/Andersseen/angular-movement/commit/f64a5f152ecaf1f8498e0162ee22bb2f04b3707b))
+- **movement:** keep springs stable and finite under any input ([447bcd5](https://github.com/Andersseen/angular-movement/commit/447bcd5638bbda2c259fb63e08fc4cf6f0878267))
+- **movement:** production quality gate — stable springs, readable moveText, quiet smooth scroll ([e072a27](https://github.com/Andersseen/angular-movement/commit/e072a278e6e6338af880b4828723809dd2492a0b))
+- **movement:** record MoveSpringSignal in the contract inventory and refresh the MCP snapshot ([433d33c](https://github.com/Andersseen/angular-movement/commit/433d33c467ea7f865ef0f66b339b7bcd1ed794f1))
+- **movement:** stop smooth-scroll idle frames and leave native input alone ([6cd253f](https://github.com/Andersseen/angular-movement/commit/6cd253f14c4c8dd67ae58ce3b476e5956e0a6e22))
 
 ## [1.7.0] - 2026-12-05
 

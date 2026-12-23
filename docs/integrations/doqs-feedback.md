@@ -76,6 +76,14 @@ None of Angular Movement's playgrounds append overlays to `<body>`, so the docum
 
 `0aeda62` (sticky documentation TOC) is unreleased; npm `latest` is still 0.11.0, where `.doq-toc` is absolutely positioned inside the article and scrolls away with it (and below 1450px is static). The host cannot fix this without re-implementing the layout, so it waits for the next release.
 
+### 10. `/docs` index cards overflow phones (reproduced, 0.11.0)
+
+- **Reproduction:** open `/docs` at 390 px with an API symbol such as `MOVEMENT_EXPERIMENTAL_DIRECTIVES` in the index. `document.documentElement.scrollWidth` is 440.
+- **Expected:** cards fit the viewport.
+- **Actual:** below the breakpoint `.doq-index-grid` becomes `grid-template-columns: 1fr`, i.e. `minmax(auto, 1fr)`, so the track cannot be narrower than the longest unbreakable title and every card is widened with it.
+- **Workaround:** the host sets `overflow-wrap: anywhere` on `.doq-index-card`.
+- **Suggestion:** use `minmax(0, 1fr)` as the two-column rule already does, plus `overflow-wrap: anywhere` on the card.
+
 ## What worked well
 
 Source-backed `::source` regions plus a compiled snippets folder (`ngc` strict templates) caught a real documentation bug on day one (the old patterns page showed a `viewChild` on an ES-private field). `::playground` with a host wrapper per directive, deterministic Markdown, Pagefind (91 pages, API symbols searchable), `doq-api check` as a CI gate and per-page `title`/`description` metadata needed no workaround.

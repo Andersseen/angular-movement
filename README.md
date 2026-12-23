@@ -172,7 +172,7 @@ Several of these look interchangeable at first glance. They're not — each cove
 
 ## 🎛️ Explore the motion lab
 
-23 interactive playgrounds, one per directive or pattern: a live preview, a config panel, replay and
+25 interactive playgrounds, one per directive or pattern: a live preview, a config panel, replay and
 reset, and source tabs with code that is compiled against the public API in CI — what you copy
 builds.
 
@@ -184,7 +184,8 @@ builds.
 
 **Experiments:** Enter · Leave · Animate · Animation (object API) · Presence · Presence list ·
 Stagger · Hover · Tap · Focus · In-View · Scroll · Parallax · Smooth scroll · Variants · Target ·
-Loop · Text · Values · Imperative (`MoveAnimator`) · Layout · Drag · SVG Icons
+Loop · Text · Values · Imperative (`MoveAnimator`) · Motion scope · Layout · Drag · Bottom sheet ·
+SVG Icons
 
 ## 🧭 Common patterns
 
@@ -397,7 +398,7 @@ Calling it from outside an injection context (a plain function invoked later, a 
 injector than the surrounding one) still needs an explicit `injector`:
 
 ```ts
-import { inject, Injector } from '@angular/core';
+import { Injector, type Signal } from '@angular/core';
 import { moveSpringValue } from 'angular-movement';
 
 function buildScale(source: Signal<number>, injector: Injector) {

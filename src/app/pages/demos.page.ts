@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { DEMO_GROUPS } from '../shared/components/demo-workbench/demo-navigation';
+import { DEMO_COUNT, DEMO_GROUPS } from '../shared/components/demo-workbench/demo-navigation';
 
 @Component({
   selector: 'app-demos-layout',
@@ -11,7 +11,7 @@ import { DEMO_GROUPS } from '../shared/components/demo-workbench/demo-navigation
     <div class="demo-shell">
       <aside class="demo-sidebar" aria-label="Demo navigation">
         <a routerLink="/demos" class="demo-sidebar-brand"
-          >The motion lab <span>25 experiments. Your ideas.</span></a
+          >The motion lab <span>{{ demoCount }} experiments. Your ideas.</span></a
         >
         <nav aria-label="Demos">
           @for (group of demoGroups; track group.title) {
@@ -52,6 +52,7 @@ import { DEMO_GROUPS } from '../shared/components/demo-workbench/demo-navigation
 export default class DemosLayout {
   readonly #router = inject(Router);
   protected readonly demoGroups = DEMO_GROUPS;
+  protected readonly demoCount = DEMO_COUNT;
   protected readonly slug = toSignal(
     this.#router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),

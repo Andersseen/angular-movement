@@ -1,10 +1,10 @@
 import {
   assertInInjectionContext,
-  computed,
   DestroyRef,
   effect,
   inject,
   Injector,
+  linkedSignal,
   Signal,
   signal,
   untracked,
@@ -14,6 +14,7 @@ import { DOCUMENT } from '@angular/common';
 import { MoveSpring } from '../presets/presets.types';
 import { movementWarn } from '../dev-warn';
 import { MOVEMENT_CONFIG } from '../tokens/movement.tokens';
+import { CSS_NUMBER, isCssUnit } from '../engines/css-value';
 import {
   finiteOr,
   resolveSpringParams,
@@ -89,6 +90,11 @@ export function moveValue<T>(initial: T): WritableSignal<T> {
  * Derives a signal by mapping another signal's value from one range onto another (clamped by
  * default), like Framer Motion's `useTransform`.
  *
+ * String outputs are CSS numbers with the same unit (`'.2rem'` → `'.8rem'`, `'-180deg'` → `'180deg'`);
+ * other pairs switch at the midpoint. Throws when the ranges differ in length, when `inputRange` is not
+ * finite and strictly ascending, or when a numeric output is not finite. While the source is `NaN`, the
+ * last output is kept.
+ *
  * Stable API — covered by semantic-versioning guarantees.
  *
  * @stability stable
@@ -102,6 +108,11 @@ export function moveTransform(
 /**
  * Derives a signal by mapping another signal's value from one range onto another (clamped by
  * default), like Framer Motion's `useTransform`.
+ *
+ * String outputs are CSS numbers with the same unit (`'.2rem'` → `'.8rem'`, `'-180deg'` → `'180deg'`);
+ * other pairs switch at the midpoint. Throws when the ranges differ in length, when `inputRange` is not
+ * finite and strictly ascending, or when a numeric output is not finite. While the source is `NaN`, the
+ * last output is kept.
  *
  * Stable API — covered by semantic-versioning guarantees.
  *
@@ -117,6 +128,11 @@ export function moveTransform(
  * Derives a signal by mapping another signal's value from one range onto another (clamped by
  * default), like Framer Motion's `useTransform`.
  *
+ * String outputs are CSS numbers with the same unit (`'.2rem'` → `'.8rem'`, `'-180deg'` → `'180deg'`);
+ * other pairs switch at the midpoint. Throws when the ranges differ in length, when `inputRange` is not
+ * finite and strictly ascending, or when a numeric output is not finite. While the source is `NaN`, the
+ * last output is kept.
+ *
  * Stable API — covered by semantic-versioning guarantees.
  *
  * @stability stable
@@ -131,18 +147,26 @@ export function moveTransform(
 
   const clamp = options.clamp ?? true;
 
-  return computed(() => {
-    const value = source();
-    const segment = findSegment(value, inputRange, clamp);
+  const map = (value: number): MoveTransformValue => {
+    const segment = findSegment(value, inputRange);
     const inputStart = inputRange[segment];
     const inputEnd = inputRange[segment + 1];
-    const outputStart = outputRange[segment];
-    const outputEnd = outputRange[segment + 1];
-    const progress = inputEnd === inputStart ? 0 : (value - inputStart) / (inputEnd - inputStart);
+    const progress = (value - inputStart) / (inputEnd - inputStart);
     const t = clamp ? clamp01(progress) : progress;
 
-    return interpolateOutput(outputStart, outputEnd, t);
-  });
+    return interpolateOutput(outputRange[segment], outputRange[segment + 1], t);
+  };
+
+  return linkedSignal<number, MoveTransformValue>({
+    source,
+    computation: (value, previous) => {
+      // A clamped infinity is simply past the end of the range. Anything else non-finite has no
+      // position on it, so the output holds, as `moveSpringValue` does.
+      if (Number.isFinite(value) || (clamp && !Number.isNaN(value))) return map(value);
+      warnNonFiniteInput(value);
+      return previous?.value ?? outputRange[0];
+    },
+  }).asReadonly();
 }
 
 /**
@@ -316,6 +340,17 @@ function positiveOr(value: number | undefined, fallback: number, min: number): n
   return Math.max(min, value);
 }
 
+let warnedNonFiniteInput = false;
+
+function warnNonFiniteInput(value: number): void {
+  if (warnedNonFiniteInput) return;
+  warnedNonFiniteInput = true;
+  movementWarn(
+    `moveTransform() received a non-finite source value (${value}). It keeps its last output until ` +
+      'the source is finite again.',
+  );
+}
+
 let warnedNonFinite = false;
 
 function warnNonFiniteTarget(target: number): void {
@@ -337,24 +372,32 @@ function validateRanges(
     );
   }
 
-  for (let i = 1; i < inputRange.length; i += 1) {
-    if (inputRange[i] <= inputRange[i - 1]) {
+  inputRange.forEach((value, index) => {
+    if (!Number.isFinite(value)) {
+      throw new Error(
+        `moveTransform inputRange values must be finite numbers; index ${index} is ${value}.`,
+      );
+    }
+    if (index > 0 && value <= inputRange[index - 1]) {
       throw new Error('moveTransform inputRange values must be in ascending order.');
     }
-  }
+  });
+
+  outputRange.forEach((value, index) => {
+    if (typeof value === 'number' && !Number.isFinite(value)) {
+      throw new Error(
+        `moveTransform outputRange numbers must be finite; index ${index} is ${value}.`,
+      );
+    }
+  });
 }
 
-function findSegment(value: number, inputRange: readonly number[], clamp: boolean): number {
-  if (value <= inputRange[0]) return 0;
-  if (value >= inputRange[inputRange.length - 1]) return inputRange.length - 2;
-
-  for (let i = 0; i < inputRange.length - 1; i += 1) {
-    if (value >= inputRange[i] && value <= inputRange[i + 1]) {
-      return i;
-    }
+function findSegment(value: number, inputRange: readonly number[]): number {
+  const last = inputRange.length - 2;
+  for (let i = 0; i < last; i += 1) {
+    if (value <= inputRange[i + 1]) return i;
   }
-
-  return clamp ? 0 : inputRange.length - 2;
+  return last;
 }
 
 /**
@@ -374,14 +417,15 @@ const numberInterpolator: ValueInterpolator = (from, to, progress) => {
 };
 
 /**
- * String endpoints that share the same trailing unit ("0px"→"100px", "0%"→"100%", "0deg"→"180deg",
- * "0rem"→"2rem", ...) — the unit is captured verbatim, not enumerated, so any matching-unit pair
- * interpolates.
+ * String endpoints that share the same trailing unit ("0px"→"100px", ".2rem"→".8rem", "-180deg"→
+ * "180deg", ...) — the unit is captured, not enumerated, so any matching-unit pair interpolates.
  */
 const numericUnitInterpolator: ValueInterpolator = (from, to, progress) => {
   const fromUnit = parseNumericUnit(from);
   const toUnit = parseNumericUnit(to);
-  if (!fromUnit || !toUnit || fromUnit.unit !== toUnit.unit) return undefined;
+  if (!fromUnit || !toUnit || fromUnit.unit.toLowerCase() !== toUnit.unit.toLowerCase()) {
+    return undefined;
+  }
   return `${fromUnit.value + (toUnit.value - fromUnit.value) * progress}${fromUnit.unit}`;
 };
 
@@ -428,16 +472,21 @@ function interpolateOutput(
   return progress < 0.5 ? from : to;
 }
 
+/** A CSS number, then its unit, then optionally the rest of a longer value (`'1px solid'`). */
+const NUMERIC_UNIT = new RegExp(`^(${CSS_NUMBER})([a-z]*|%)(\\s+\\S.*)?$`, 'i');
+
 function parseNumericUnit(value: MoveTransformValue): { value: number; unit: string } | null {
   if (typeof value === 'number') return { value, unit: '' };
 
-  const match = value.trim().match(/^(-?\d+(?:\.\d+)?)(.*)$/);
+  const match = NUMERIC_UNIT.exec(value.trim());
   if (!match) return null;
 
-  return {
-    value: Number(match[1]),
-    unit: match[2],
-  };
+  const [, number, unit, rest = ''] = match;
+  const parsed = Number(number);
+  // `10 px` is not a dimension in CSS, and `1e999px` overflows.
+  if (!Number.isFinite(parsed) || (!unit && isCssUnit(rest.trim()))) return null;
+
+  return { value: parsed, unit: unit + rest };
 }
 
 function clamp01(value: number): number {

@@ -278,6 +278,9 @@ Merge the fix as a `fix:` commit (patch). The Release PR appears within a minute
 immediately — the pipeline takes ~20–30 minutes and cannot be shortened by skipping gates. If the
 fix is in a dependency the library does not ship, no release is needed.
 
+Fixes go to the latest minor only and are not backported (`SECURITY.md`, `SUPPORT.md`). Those files name
+no version, so a release never has to update them; `pnpm docs:check` fails if one appears.
+
 ## 6. Checking what is out there
 
 ```bash

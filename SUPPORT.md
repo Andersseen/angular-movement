@@ -17,6 +17,9 @@ Open a bug report with:
 - A minimal reproduction.
 - Expected behavior and actual behavior.
 
+Bugs are fixed in the latest published minor, so please check that the problem is still there on it
+first. The same policy applies to security fixes; see [SECURITY.md](SECURITY.md).
+
 ## Feature ideas
 
 Open a feature request and explain the product use case. For motion APIs, examples from Angular

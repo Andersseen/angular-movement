@@ -93,6 +93,11 @@ jobs:
       - name: Check npm package
         run: pnpm --dir dist/movement pack --dry-run
 
+      # Production apps built against the packed library; fails when a feature costs more than its
+      # budget, which is also how a lost tree-shaking guarantee shows up.
+      - name: Check bundle budgets
+        run: node scripts/measure-bundle.mjs --assert
+
   site-build:
     name: Build site (production)
     runs-on: ubuntu-latest

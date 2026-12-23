@@ -81,8 +81,7 @@ export class MoveInViewDirective implements OnDestroy, OnInit {
 
     this.#frames = resolveMoveFrames(this.moveInView(), 'enter');
 
-    // Apply initial (invisible) state directly to DOM - avoid creating a player
-    applyInitialStyles(this.#host.nativeElement, this.#frames);
+    this.#hideUntilSeen();
 
     const rootSelector = this.moveInViewRoot();
     const rootEl = rootSelector ? this.#documentRef.querySelector(rootSelector) : null;
@@ -101,9 +100,7 @@ export class MoveInViewDirective implements OnDestroy, OnInit {
           this.#player?.cancel();
           this.#player = null;
           this.#isAnimated = false;
-          if (this.#frames) {
-            applyInitialStyles(this.#host.nativeElement, this.#frames);
-          }
+          this.#hideUntilSeen();
         }
       },
       {
@@ -114,6 +111,15 @@ export class MoveInViewDirective implements OnDestroy, OnInit {
     );
 
     this.#observer.observe(this.#host.nativeElement);
+  }
+
+  /**
+   * Applies the initial (often invisible) state directly to the DOM, without creating a player. Not
+   * under the kill switch: nothing will animate, so content must never wait to be seen.
+   */
+  #hideUntilSeen(): void {
+    if (!this.#frames || this.#defaults.disabled) return;
+    applyInitialStyles(this.#host.nativeElement, this.#frames);
   }
 
   #playAnimation(): void {

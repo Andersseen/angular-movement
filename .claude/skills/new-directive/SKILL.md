@@ -48,7 +48,7 @@ motion, `disabled`, input reactivity, cancellation on destroy, and SSR safety.
 
 `projects/movement/src/lib/movement.ts` — **both** places:
 
-- add the class to the `MOVEMENT_DIRECTIVES` array
+- add the class to `MOVEMENT_STABLE_DIRECTIVES` or `MOVEMENT_EXPERIMENTAL_DIRECTIVES`, and to `MOVEMENT_DIRECTIVES`
 - add `export * from './directives/move-<name>.directive';`
 
 Verify with `node .claude/scripts/api-surface.mjs` — it flags `NOT-IN-MOVEMENT_DIRECTIVES` and
