@@ -66,7 +66,7 @@
     "@angular/router": "^22.3.4",
     "@doqs/analog": "0.11.0",
     "@voltui/components": "^1.2.0",
-    "lumen-icons": "^0.2.0",
+    "lumen-icons": "^0.3.1",
     "prismjs": "^1.30.0",
     "rxjs": "~7.8.0",
     "tailwindcss": "4.3.3",
