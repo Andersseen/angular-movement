@@ -164,6 +164,16 @@
 }
 
 /*
+ * On one column Doqs lays the `/docs` cards out in a `1fr` track, which never goes below the widest
+ * unbreakable word; an API title like MOVEMENT_EXPERIMENTAL_DIRECTIVES made every card, and the page,
+ * wider than a phone. `anywhere` (unlike `break-word`) lowers that minimum width itself. Reported in
+ * docs/integrations/doqs-feedback.md; covered by e2e-static/responsive.static.spec.ts.
+ */
+.doq-index-card {
+  overflow-wrap: anywhere;
+}
+
+/*
  * Documentation layout (host side, Doqs 0.11). The fixed 4rem navbar sits over the page, so both
  * rails stick below it. From 1280px the article becomes a two-column grid and the TOC gets its own
  * column, sticky inside a grid area that spans the article: it follows the reader and stops at the

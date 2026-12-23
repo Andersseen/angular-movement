@@ -7,7 +7,7 @@ order: 24
 
 ## Reduced motion
 
-When the operating system asks for reduced motion, directives skip the animation and apply the final styles. You can also turn motion off globally with `provideMovement({ disabled: true })` or per element with `moveDisabled`. The decision is taken when an animation starts, so toggling the OS setting affects the next animation.
+When the operating system asks for reduced motion, directives skip the animation and apply the final styles. You can also turn motion off globally with `provideMovement({ disabled: true })` or per element with `moveDisabled`. A finite animation decides when it starts, so toggling the OS setting while it plays affects the next one. Motion with no end of its own reacts at once: loops, scroll-linked and parallax effects stop and resume with the setting, and a moving `moveSpringValue` lands on its target (loops, scroll and parallax after 1.8.0).
 
 > [!IMPORTANT]
 > Reduced motion removes _motion_, not feedback. Keep state changes visible (colour, opacity) and never rely on an animation to communicate information that is not otherwise available.
@@ -15,7 +15,7 @@ When the operating system asks for reduced motion, directives skip the animation
 The layers, strongest first — the OS preference always wins, and you only configure the other two when your app has its own reason to:
 
 1. **OS `prefers-reduced-motion` — automatic.** Every directive and `MoveAnimator` jump straight to the end state, including scroll-linked and parallax motion.
-2. **`provideMovement({ disabled })` — an app kill switch.** For app-owned reasons: a user setting, visual-regression tests.
+2. **`provideMovement({ disabled: true })` — an app kill switch.** For app-owned reasons: a user setting, visual-regression tests. It reaches every directive, `MoveAnimator`, motion values and smooth scrolling, `moveDisabled="false"` does not undo it, and content that would wait to be seen (`moveInView`, `moveText`) is visible from the start.
 3. **`moveDisabled` / `disabled` — one animation.** Per element or per `animate()` call.
 
 ::source{file="src/docs-snippets/patterns.ts" region="patterns-reduced-config" title="app.config.ts"}
@@ -63,6 +63,10 @@ development and replaced by the neutral value, so a keyframe never contains `NaN
 
 String values for `x` and `y` need version 1.7.0 or later.
 
+`moveTransform` reads the same CSS numbers in string output ranges: `'.5rem'`, `'+4px'`, `'-.25em'` and
+`'1e2px'` interpolate (after 1.8.0; before it, only plain forms such as `'0.5rem'` did). Both ends need
+the same unit, zero included: write `'0px'`, not `'0'`.
+
 ## Animated text
 
 `moveText` with `moveTextSplit="chars"` animates user-perceived characters (grapheme clusters, via
@@ -70,10 +74,14 @@ String values for `x` and `y` need version 1.7.0 or later.
 `Intl.Segmenter` is missing it animates whole words rather than splitting characters apart. The
 server renders the text unsplit. The animated pieces are `aria-hidden`, and the text stays exposed
 once: as `aria-label` on hosts that may be named (headings, buttons, links, elements with a nameable
-`role`), and as a visually hidden copy on generic hosts such as `<p>` or `<span>`, where ARIA does not
-allow a name. An `aria-label` you set yourself is kept. Verified in the Chromium, Firefox and WebKit
-accessibility trees; no screen reader has been tested. The visually hidden copy needs the release
-after 1.7.0; before it, a `<p moveText>` exposed an empty paragraph.
+`role`), and as a visually hidden copy everywhere else: on generic hosts such as `<p>` or `<span>`,
+where ARIA does not allow a name, on grouping roles such as `region`, and on any host you named
+yourself with `aria-label` or `aria-labelledby`. Your name is kept, and the text stays readable behind
+it (after 1.8.0; before it, a named `<p>` or `<span>` lost its text). When the directive is destroyed
+the host gets its original nodes back.
+
+CI compares each of these hosts with the same element without `moveText` in the Chromium, Firefox and
+WebKit accessibility trees. That is not a screen reader test: none has been run.
 
 ## Timing units
 

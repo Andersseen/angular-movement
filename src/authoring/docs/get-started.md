@@ -31,6 +31,9 @@ yarn add angular-movement
 
 :::
 
+> [!NOTE]
+> npm serves the latest release. This site is built from the repository's `main` branch, so it can describe a fix that is merged but not released yet; the text then says "after" the last version without it. The [changelog](https://github.com/Andersseen/angular-movement/blob/main/CHANGELOG.md) lists what each release contains, and `npm view angular-movement version` prints the published one.
+
 ## 2. Optionally register the provider
 
 The defaults are fine for most apps. Use [[api:provideMovement]] to override durations or easings once, for the whole application. Numbers are milliseconds.

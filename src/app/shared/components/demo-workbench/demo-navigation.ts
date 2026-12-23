@@ -84,3 +84,6 @@ export const DEMO_GROUPS: DemoGroup[] = [
     ],
   },
 ];
+
+/** How many experiments the Motion Lab has. Templates print this; `docs:drift` checks the READMEs. */
+export const DEMO_COUNT = DEMO_GROUPS.reduce((total, group) => total + group.items.length, 0);

@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Andersseen/angular-movement/blob/main/LICENSE)
 
 **[Documentation](https://angular-movement.andersseen.dev/docs)** ·
-**[Motion lab (23 live demos)](https://angular-movement.andersseen.dev/demos)** ·
+**[Motion lab (25 live demos)](https://angular-movement.andersseen.dev/demos)** ·
 **[API reference](https://angular-movement.andersseen.dev/docs/reference)** ·
 **[GitHub](https://github.com/Andersseen/angular-movement)**
 
@@ -114,6 +114,9 @@ is required, so you do not have to expose them; expose them only if call sites s
 override the preset:
 
 ```ts
+import { Directive } from '@angular/core';
+import { MoveHoverDirective, MoveTapDirective } from 'angular-movement';
+
 @Directive({
   selector: '[appPressable]',
   hostDirectives: [

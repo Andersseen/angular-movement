@@ -14,7 +14,7 @@ interface HeroStat {
 }
 
 const STATS: readonly HeroStat[] = [
-  { value: '0', label: 'runtime deps' },
+  { value: 'tslib', label: 'only dependency' },
   { value: 'WAAPI', label: 'native engine' },
   { value: 'SSR', label: 'zoneless ready' },
 ];
@@ -69,8 +69,8 @@ const STATS: readonly HeroStat[] = [
             style="--i: 2"
           >
             Start with one attribute. Coordinate enter, exit and state changes when your interface
-            needs more. Native browser animations and Angular signals, with zero runtime
-            dependencies.
+            needs more. Native browser animations and Angular signals, without an extra animation
+            engine.
           </p>
 
           <div
