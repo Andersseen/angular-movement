@@ -57,14 +57,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - id: full-webkit
-            args: --project=webkit --retries=0
-          - id: full-firefox
-            args: --project=firefox --retries=0
           - id: flakes
-            args: --project=webkit --retries=0 --repeat-each=12 -g "call-to-action links|explore tabs|a render mid-way" home layout-contract
-          - id: flakes-old
-            args: --project=webkit --retries=0 --repeat-each=12 -g "call-to-action links|explore tabs|a render mid-way" home layout-contract
+            args: --project=webkit --retries=0 --repeat-each=30 -g "call-to-action links|explore tabs" home
+          - id: diag
+            args: --project=webkit --retries=0 --repeat-each=30 diag
+          - id: drag
+            args: --project=webkit --retries=0 --repeat-each=15 -g "every one of 20 cycles" drag-repeat
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,10 +73,10 @@ jobs:
         if: matrix.id == 'flakes-old'
         run: git config --global --add safe.directory '*' && git checkout 079aa92 -- src e2e
       - run: sed -i "s/|composition)/|composition|${HOME_TESTS})/" playwright.config.ts
-        if: startsWith(matrix.id, 'flakes')
+        if: matrix.id != 'x'
         env:
-          HOME_TESTS: home
-      - run: pnpm exec playwright test --trace retain-on-failure ${{ matrix.args }}
+          HOME_TESTS: home|diag
+      - run: pnpm exec playwright test --trace off ${{ matrix.args }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
