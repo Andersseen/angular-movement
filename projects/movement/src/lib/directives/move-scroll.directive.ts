@@ -9,11 +9,14 @@ import {
   OnInit,
   PLATFORM_ID,
   signal,
+  untracked,
 } from '@angular/core';
 import { AnimationControls } from '../engines/animation-controls';
 import { AnimationEngine } from '../engines/animation-engine.service';
 import { MoveKeyframes } from '../presets/presets.types';
-import { isValidScrollOffset, prefersReducedMotion } from './move-animation.utils';
+import { isValidScrollOffset } from './move-animation.utils';
+import { MotionPreference } from '../engines/motion-preference';
+import { MOVEMENT_CONFIG } from '../tokens/movement.tokens';
 import { SmoothScrollService } from '../scroll/smooth-scroll.service';
 
 /**
@@ -40,6 +43,8 @@ export class MoveScrollDirective implements OnInit, OnDestroy {
   readonly #host = inject(ElementRef<HTMLElement>);
   readonly #engine = inject(AnimationEngine);
   readonly #smoothScroll = inject(SmoothScrollService, { optional: true });
+  readonly #motion = inject(MotionPreference);
+  readonly #defaults = inject(MOVEMENT_CONFIG);
 
   #player: AnimationControls | null = null;
   #observer: IntersectionObserver | null = null;
@@ -64,8 +69,9 @@ export class MoveScrollDirective implements OnInit, OnDestroy {
       if (!isPlatformBrowser(this.#platformId)) return;
       // Scroll-linked motion is what `prefers-reduced-motion` exists to suppress (WCAG 2.3.3).
       // Skipping the player leaves the element in its natural CSS state, so a scroll-driven reveal
-      // stays readable instead of being stuck at its initial (often invisible) keyframe.
-      if (prefersReducedMotion(this.#documentRef)) return;
+      // stays readable instead of being stuck at its initial (often invisible) keyframe. The
+      // `provideMovement({ disabled })` kill switch does the same.
+      const off = this.#motionOff();
       const keyframes = this.moveScroll();
 
       if (this.#rafId !== null) {
@@ -76,6 +82,12 @@ export class MoveScrollDirective implements OnInit, OnDestroy {
       this.#player = null;
       this.#animProgress = 0;
       this.#targetProgress = 0;
+
+      if (off) {
+        this.#stopTracking();
+        return;
+      }
+      untracked(() => this.#startTracking());
 
       if (!keyframes) return;
 
@@ -108,8 +120,23 @@ export class MoveScrollDirective implements OnInit, OnDestroy {
 
   ngOnInit() {
     if (!isPlatformBrowser(this.#platformId)) return;
-    // No player will exist under reduced motion, so skip the observer and scroll listener too.
-    if (prefersReducedMotion(this.#documentRef)) return;
+    // No player will exist, so skip the observer and scroll listener too.
+    if (!this.#motionOff()) this.#startTracking();
+  }
+
+  #motionOff(): boolean {
+    return this.#motion.reduced() || this.#defaults.disabled;
+  }
+
+  #stopTracking(): void {
+    this.#isVisible = false;
+    this.#scrollTarget?.removeEventListener('scroll', this.#scrollListener);
+    this.#observer?.disconnect();
+    this.#observer = null;
+  }
+
+  #startTracking(): void {
+    if (this.#observer) return;
 
     const view = this.#documentRef.defaultView;
     if (!view) return;
@@ -256,7 +283,6 @@ export class MoveScrollDirective implements OnInit, OnDestroy {
       this.#rafId = null;
     }
     this.#player?.cancel();
-    this.#scrollTarget?.removeEventListener('scroll', this.#scrollListener);
-    this.#observer?.disconnect();
+    this.#stopTracking();
   }
 }

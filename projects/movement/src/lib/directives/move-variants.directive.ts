@@ -22,6 +22,7 @@ import { AnimationEngine } from '../engines/animation-engine.service';
 import { MovementConfig, MOVEMENT_CONFIG } from '../tokens/movement.tokens';
 import {
   optionalBooleanAttribute,
+  motionOff,
   prefersReducedMotion,
   resolveMovementConfig,
 } from './move-animation.utils';
@@ -84,7 +85,6 @@ export class MoveVariantsDirective implements MoveVariantsProvider, MovePresence
   #config: MovementConfig = this.#defaults;
   /** Bumped by every leave, cancel and destroy so a deferred leave can tell it is stale. */
   #leaveToken = 0;
-  #isReducedMotion = false;
   #previousState: Record<string, MoveStateValue | undefined> | null = null;
   readonly #orchestratedChildren = new Set<HTMLElement>();
 
@@ -93,7 +93,6 @@ export class MoveVariantsDirective implements MoveVariantsProvider, MovePresence
   });
 
   constructor() {
-    this.#isReducedMotion = prefersReducedMotion(this.#documentRef);
     this.#stagger?.register(this.#host.nativeElement);
     this.#presence?.register(this);
     this.#parent?.registerChild?.(this.#host.nativeElement);
@@ -175,7 +174,8 @@ export class MoveVariantsDirective implements MoveVariantsProvider, MovePresence
       if (token !== this.#leaveToken) return;
 
       const exitVariant = this.moveExitVariant();
-      const disabled = this.#isReducedMotion || (this.moveDisabled() ?? this.#defaults.disabled);
+      const disabled =
+        prefersReducedMotion(this.#documentRef) || motionOff(this.#defaults, this.moveDisabled());
       if (disabled || !exitVariant) return;
 
       this.#currentPlayer?.cancel();
@@ -218,7 +218,7 @@ export class MoveVariantsDirective implements MoveVariantsProvider, MovePresence
           afterChildrenDelay,
         disabled: this.moveDisabled(),
       },
-      this.#isReducedMotion,
+      prefersReducedMotion(this.#documentRef),
     );
 
     return this.#engine.play(this.#host.nativeElement, keyframes, {

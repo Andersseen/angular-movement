@@ -516,7 +516,7 @@ export class MoveDragDirective implements OnDestroy {
     if (unchanged) return;
 
     const reduced = prefersReducedMotion(this.#documentRef);
-    if (reduced || typeof requestAnimationFrame !== 'function') {
+    if (reduced || this.#defaults.disabled || typeof requestAnimationFrame !== 'function') {
       this.#gesture = { ...to };
       this.applyTransform();
       return;
