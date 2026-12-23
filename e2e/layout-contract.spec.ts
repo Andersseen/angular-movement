@@ -360,6 +360,7 @@ test.describe('layout: nested', () => {
       const animate = Element.prototype.animate;
       Element.prototype.animate = function (this: Element, ...args: Parameters<typeof animate>) {
         count += 1;
+        ((window as any).who ??= []).push([this.tagName, this.getAttribute('data-testid'), this.className.toString().slice(0, 40), JSON.stringify(args).slice(0, 300), document.getAnimations().map((a) => [(a.effect as KeyframeEffect)?.target?.getAttribute('data-testid'), a.playState, a.currentTime]), (new Error().stack ?? '').split('\n').slice(1, 7).join(' < ').slice(0, 700)]);
         return animate.apply(this, args);
       };
       const range = document.querySelector('input[type="range"]') as HTMLInputElement;
@@ -369,6 +370,7 @@ test.describe('layout: nested', () => {
       Element.prototype.animate = animate;
       return count;
     });
+    if (created) console.log('WHO', JSON.stringify(await page.evaluate(() => (window as any).who)));
     expect(created).toBe(0);
 
     await expectAtRest(page);
