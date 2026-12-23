@@ -16,6 +16,11 @@ updates:
         update-types:
           - version-update:semver-major
           - version-update:semver-minor
+      # @doqs/analog peers on Analog 2 (`@analogjs/content@^2.9`), and under Analog 3 the prerender
+      # emitted no HTML. Remove this once Doqs supports Analog 3.
+      - dependency-name: '@analogjs/*'
+        update-types:
+          - version-update:semver-major
     groups:
       angular:
         patterns:

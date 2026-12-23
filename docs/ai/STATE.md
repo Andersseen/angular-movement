@@ -9,7 +9,7 @@
 
 | Item                   | State                                                                                                          |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `main`                 | `ff9229f` (PR #135). Library source `angular-movement@1.8.0`, MCP source `angular-movement-mcp@0.2.0`          |
+| `main`                 | `6a42e09` (PR #148). Library source `angular-movement@1.8.1`, MCP source `angular-movement-mcp@0.2.0`          |
 | npm `angular-movement` | `latest` = **1.8.0** (published 2026-12-22 by `release.yml`). 1.3–1.6 never on npm                             |
 | GitHub Releases        | v1.8.0 published (Latest). v1.3.0–v1.6.1 remain drafts — never publish them                                    |
 | Release pipeline       | Trusted publishing works (`npm-publish` env exists, no protection rules). Registry acceptance PASSED for 1.7.0 |
@@ -17,16 +17,13 @@
 | Angular peer range     | `^21.2.0 \|\| ^22.0.0`; repo builds on Angular 22.3                                                            |
 | Site                   | Analog 2.x + Doqs 0.11 (Analog 3 blocked, see gotchas)                                                         |
 
-## Spec 029 (production hardening), branch `fix/production-hardening-1.9`
+## v1.8.1: tagged, not on npm
 
-Spec: `docs/ai/specs/029-production-hardening.md`; evidence: `docs/v2/evidence/1.10/` (evidence
-directories count milestones, not releases). `fix:` commits only, so release-please will propose
-**1.8.1** unless the maintainer chooses `Release-As: 1.9.0`. Not published.
-
-- Fixed: the eleven audit findings, and tree shaking (one directive cost 32 kB gzipped, now 12 kB).
-- Added: `scripts/measure-bundle.mjs` (budgets, CI job `library`), README examples compiled by
-  `validate:consumer`, a routed page and a development build in `validate:consumer:runtime`, a
-  native-twin oracle in `scripts/a11y-move-text.mjs`, `e2e-static/responsive.static.spec.ts`.
+Spec 029 (production hardening, evidence in `docs/v2/evidence/1.10/`) is merged and Release PR #148
+tagged v1.8.1, but without its changelog section, so the release run stopped before publishing: the
+GitHub Release is a draft and npm `latest` is still 1.8.0. The cause (a `gh pr list --label` search
+that could not yet see the PR) is fixed. To publish, once the section is on `main`:
+`gh workflow run release.yml --ref main -f tag=v1.8.1` (maintainer's decision).
 
 ## Open limitations (recorded, not claimed)
 
@@ -242,7 +239,7 @@ the live service readout`, twice in a row (exhausting `retries: 1`), even single
 
 ## Next up (priority order)
 
-1. Merge spec 029, then review the Release PR it produces (1.8.1, or `Release-As: 1.9.0`).
+1. Publish v1.8.1 by dispatching its tag (see above).
 2. MCP 0.2.0: maintainer-only OIDC setup and `mcp-v0.2.0` tag (`docs/RELEASING.md`, "The MCP package").
 3. Restrict the `npm-publish` environment to `main`; after MCP moves to OIDC, delete `NPM_TOKEN`.
 4. Physical-device and screen-reader passes (`docs/v2/evidence/1.9/README.md` has the manual script).

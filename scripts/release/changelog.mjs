@@ -6,6 +6,15 @@ export function hasSection(content, version) {
   return new RegExp(`^## \\[${escapeRe(version)}\\]`, 'm').test(content);
 }
 
+/**
+ * The changelog that documents `version`: the tagged commit's, or `main`'s when the tag was cut
+ * without the section (v1.8.1). Only the notes can come from `main`; the package is always built
+ * from the tagged commit.
+ */
+export function changelogFor(version, tagged, current) {
+  return hasSection(tagged, version) ? tagged : current;
+}
+
 /** The generated notes sit between the first and second `---` rule of a release-please PR body. */
 export function extractNotes(prBody) {
   const parts = String(prBody ?? '').split(/^---\s*$/m);

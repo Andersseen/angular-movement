@@ -73,7 +73,7 @@ jobs:
 
       - name: Release Please
         id: rp
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         with:
           token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
@@ -85,8 +85,11 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
         run: |
-          prs=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --base main \
-            --label 'autorelease: pending' --json number,headRefName,title)
+          # List through REST, not `gh pr list --label`: a label filter goes through the search
+          # index, which does not yet know a PR opened seconds ago (#148 was merged without notes).
+          prs=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" --jq \
+            '[.[] | select(any(.labels[]; .name == "autorelease: pending"))
+              | {number, headRefName: .head.ref, title}]')
           count=$(jq length <<<"$prs")
           if [ "$count" -gt 1 ]; then
             echo "::error::Expected at most one open Release PR, found $count."
