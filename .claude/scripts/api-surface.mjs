@@ -91,10 +91,8 @@ function parseDirective(source, file) {
 const barrel = read(BARREL);
 
 /**
- * Members of an aggregate array in the barrel, following `...OTHER_AGGREGATE` spreads. Since spec
- * 013 `MOVEMENT_DIRECTIVES` is `[...MOVEMENT_STABLE_DIRECTIVES, ...MOVEMENT_EXPERIMENTAL_DIRECTIVES]`;
- * reading only its literal entries found no class names at all, which silently emptied the MCP
- * snapshot generated from this script.
+ * Members of an aggregate array in the barrel, following `...OTHER_AGGREGATE` spreads: before 1.9
+ * `MOVEMENT_DIRECTIVES` was written as two spreads, and `--ref` still reads those versions.
  */
 function aggregateMembers(name, seen = new Set()) {
   if (seen.has(name)) return [];
@@ -126,7 +124,9 @@ const directives = listDirectiveFiles()
 if (asJson) {
   console.log(JSON.stringify(directives, null, 2));
 } else {
-  console.log(`# movement public API surface${ref ? ` @ ${ref}` : ''} — ${directives.length} directives\n`);
+  console.log(
+    `# movement public API surface${ref ? ` @ ${ref}` : ''} — ${directives.length} directives\n`,
+  );
   for (const d of directives) {
     const flags = [
       d.inMovementDirectives ? null : 'NOT-IN-MOVEMENT_DIRECTIVES',

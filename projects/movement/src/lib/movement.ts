@@ -75,6 +75,10 @@ export const MOVEMENT_EXPERIMENTAL_DIRECTIVES = [
   MoveTriggerDirective,
 ] as const;
 
+// The list below is written out instead of spreading the two above: a top-level spread runs an
+// iterator, so bundlers must keep it even when nothing imports the constant, and it kept every
+// directive in every application. `movement.spec.ts` checks the list, `scripts/measure-bundle.mjs`
+// the effect.
 /**
  * All directives the library ships (every {@link MOVEMENT_STABLE_DIRECTIVES} plus every
  * {@link MOVEMENT_EXPERIMENTAL_DIRECTIVES} member), ready to spread into a standalone component's
@@ -96,8 +100,27 @@ export const MOVEMENT_EXPERIMENTAL_DIRECTIVES = [
  * @stability stable
  */
 export const MOVEMENT_DIRECTIVES = [
-  ...MOVEMENT_STABLE_DIRECTIVES,
-  ...MOVEMENT_EXPERIMENTAL_DIRECTIVES,
+  MoveEnterDirective,
+  MoveLeaveDirective,
+  MoveAnimateDirective,
+  MoveHoverDirective,
+  MoveTapDirective,
+  MoveVariantsDirective,
+  MoveStaggerDirective,
+  MoveScrollDirective,
+  MovePresenceDirective,
+  MovePresenceForDirective,
+  MoveInViewDirective,
+  MoveTextDirective,
+  MoveFocusDirective,
+  MoveParallaxDirective,
+  MoveAnimationDirective,
+  MoveLoopDirective,
+  MoveLayoutDirective,
+  MoveDragDirective,
+  MoveSmoothScrollDirective,
+  MoveTargetDirective,
+  MoveTriggerDirective,
 ] as const;
 
 export * from './directives/move-animate.directive';
