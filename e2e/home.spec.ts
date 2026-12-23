@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { waitForHydration } from './hydration';
+import { atRest } from './at-rest';
 
 const libraryVersion = JSON.parse(readFileSync('projects/movement/package.json', 'utf8'))
   .version as string;
@@ -76,7 +77,12 @@ test('the call-to-action links go where they say', async ({ page }) => {
 
   await page.goto('/');
   await waitForHydration(page);
-  await page.getByRole('link', { name: 'Open the API reference' }).click();
+  // The card rises as it enters the screen: a press that starts on the link and ends beside it is
+  // not a click, so let it arrive first, as a visitor would.
+  const reference = page.getByRole('link', { name: 'Open the API reference' });
+  await reference.scrollIntoViewIfNeeded();
+  await atRest(reference);
+  await reference.click();
   await expect(page).toHaveURL(/\/docs\/reference$/);
 });
 
@@ -141,7 +147,11 @@ test('the explore tabs run real directives and switch with the keyboard', async 
     await section.getByRole('tab', { name: 'Presence' }).click();
     await expect(section.getByTestId('presence-target')).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 10_000 });
-  await section.getByRole('button', { name: 'Hide panel' }).click();
+  // The tab scrolls the story to its step. Clicking sooner makes Playwright scroll too, which moves
+  // the story to another step and takes the button away.
+  const hide = section.getByRole('button', { name: 'Hide panel' });
+  await atRest(section.locator('[data-step="presence"]'));
+  await hide.click();
   await expect(section.getByTestId('presence-target')).toBeHidden();
 
   await section.getByRole('tab', { name: 'Stagger' }).click();
