@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## [1.8.1] - 2026-12-23
+
+**Full changelog:** [v1.8.0...v1.8.1](https://github.com/Andersseen/angular-movement/compare/v1.8.0...v1.8.1)
 
 **Highlights.** Applications only download the parts they use: importing one directive adds
 12 kB gzipped instead of 32 kB. `moveText` keeps the text of named elements readable, springs cannot
@@ -46,6 +48,12 @@ added or removed.
 - `SmoothScrollService.scrollTo()` jumps to the position under reduced motion instead of doing nothing.
 - `moveVariants` reads the reduced-motion setting for every transition, and `moveParallax` follows
   changes to its speed and axis.
+
+### Commits in this release
+
+#### Bug Fixes
+
+- **movement:** production hardening, tree shaking and accessible text ([#147](https://github.com/Andersseen/angular-movement/issues/147)) ([206eb6a](https://github.com/Andersseen/angular-movement/commit/206eb6ad4bec31f070ca4a0d99bcb4ce521fc7f6))
 
 ## [1.8.0] - 2026-12-22
 

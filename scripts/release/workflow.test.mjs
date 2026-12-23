@@ -325,6 +325,14 @@ describe('release metadata normalization', () => {
   });
 });
 
+describe('finding the Release PR', () => {
+  it('does not depend on the search index, which lags behind a PR just opened', () => {
+    const step = stepsOf('prepare').find((s) => s.name === 'Find the open Release PR');
+    assert.match(step.run, /gh api "repos\/\$GITHUB_REPOSITORY\/pulls\?/);
+    assert.doesNotMatch(step.run, /gh pr list|--label|--search/);
+  });
+});
+
 describe('stale Release PR guard (spec 026)', () => {
   it('rejects a duplicate Release PR before any release metadata is written', () => {
     const names = stepsOf('prepare').map((s) => s.name);

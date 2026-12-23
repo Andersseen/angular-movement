@@ -210,6 +210,9 @@ All recovery is idempotent and never needs a hand-made tag or version edit.
   `main` that is a merged Release PR, and its `package.json`/manifest/changelog agree. It then runs
   every gate again, skips npm if that exact tarball is already published, and finalizes.
 
+- **The tag was cut without its `## [X.Y.Z]` changelog section** (v1.8.1): land the section on
+  `main`, then dispatch the tag. Only then are the notes read from `main`; the package is still built
+  from the tagged commit.
 - **A real defect in the release commit** (a gate keeps failing): nothing was published, so fix
   forward. Land the fix with a normal PR; the next Release PR proposes the next version. Never
   reuse or move a tag, and never `npm unpublish`; the unpublished `vX.Y.Z` draft Release can be left or

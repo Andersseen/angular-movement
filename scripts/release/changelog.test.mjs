@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { extractNotes, extractSection, foldIntoChangelog, hasSection } from './changelog.mjs';
+import {
+  changelogFor,
+  extractNotes,
+  extractSection,
+  foldIntoChangelog,
+  hasSection,
+} from './changelog.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -93,6 +99,13 @@ describe('root CHANGELOG.md behaviour', () => {
     assert.doesNotMatch(content, /^## Unreleased/m);
     assert.ok(content.includes('## [1.2.0] - 2026-09-26'));
     assert.equal(content.match(/^## \[1\.3\.0\]/gm).length, 1);
+  });
+
+  it('takes the notes from main only when the tagged commit has no section', () => {
+    const tagged = '## [1.8.1] - 2026-12-23\n\nTagged.\n';
+    const current = '## [1.8.1] - 2026-12-23\n\nAdded later.\n';
+    assert.equal(changelogFor('1.8.1', tagged, current), tagged);
+    assert.equal(changelogFor('1.8.1', '## Unreleased\n', current), current);
   });
 
   it('extracts one section for the GitHub Release body', () => {

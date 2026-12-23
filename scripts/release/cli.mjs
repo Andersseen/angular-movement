@@ -12,7 +12,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { packArtifact, verifyArtifact } from './artifact.mjs';
-import { extractNotes, foldIntoChangelog } from './changelog.mjs';
+import { changelogFor, extractNotes, foldIntoChangelog } from './changelog.mjs';
 import { finalizeGithubRelease, composeNotes } from './github-release.mjs';
 import { getVersionState, verifyPublished } from './npm-registry.mjs';
 import { publishArtifact } from './publish.mjs';
@@ -89,7 +89,14 @@ async function main() {
           ? JSON.parse(show('.release-please-manifest.json'))['projects/movement']
           : '',
         commitSubject: tagSha ? git('log', '-1', '--format=%s', tagSha) : '',
-        changelog: show('CHANGELOG.md'),
+        // On a push HEAD is the tagged commit; only a dispatch from main can find a later section.
+        changelog: tagSha
+          ? changelogFor(
+              versionFromTag(tag),
+              show('CHANGELOG.md'),
+              git('show', 'HEAD:CHANGELOG.md'),
+            )
+          : '',
       });
       for (const [k, v] of Object.entries(target)) output(k, v);
       return;
@@ -182,7 +189,11 @@ async function main() {
       console.log(
         `npm serves ${report.name}@${report.version} (latest, provenance: ${report.provenance ? 'verified' : 'not present'}).`,
       );
-      const changelog = git('show', `${flags.sha}:CHANGELOG.md`);
+      const changelog = changelogFor(
+        version,
+        git('show', `${flags.sha}:CHANGELOG.md`),
+        git('show', 'HEAD:CHANGELOG.md'),
+      );
       const notes = composeNotes({ version, tag: flags.tag, changelog });
       const notesFile = resolve('release-notes.md');
       writeFileSync(notesFile, notes);
