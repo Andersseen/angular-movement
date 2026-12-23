@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **`moveLayout` no longer restarts a running animation in Safari when nothing moved.** WebKit advances
+  an animation between two measurements of the same render, so on a busy page an unrelated render could
+  read a few pixels of false movement and start the animation again from where it was.
+
 ## [1.8.1] - 2026-12-23
 
 **Full changelog:** [v1.8.0...v1.8.1](https://github.com/Andersseen/angular-movement/compare/v1.8.0...v1.8.1)
