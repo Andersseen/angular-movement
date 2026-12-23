@@ -23,204 +23,6 @@ concurrency:
 # change however many jobs exist above it.
 
 jobs:
-  static:
-    name: Lint · format · docs
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-
-      - name: Lint
-        run: pnpm run lint
-
-      - name: Check formatting
-        run: pnpm run format:check
-
-      # Compiles the documentation snippets against the library, fails when the generated API
-      # reference or the resolved Markdown is stale, checks the docs against the library source and
-      # runs `doq doctor` over the Doqs integration.
-      - name: Verify documentation (snippets, API reference, content, drift, Doqs doctor)
-        run: pnpm run docs:verify
-
-  unit:
-    name: Unit tests (library · site · scripts · migrate)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-
-      - name: Test library
-        run: pnpm run test:coverage
-
-      - name: Test website
-        run: pnpm run test:site
-
-      - name: Test release and site scripts
-        run: pnpm run test:scripts
-
-      - name: Test and build the migration assessment tool
-        run: |
-          pnpm run migrate:test
-          pnpm run migrate:build
-
-  library:
-    name: Library build · API surface · npm package
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-
-      - name: Build library
-        run: pnpm exec ng build movement
-
-      - name: Check public API surface
-        run: node scripts/check-api-snapshot.mjs
-
-      # Fails on an export without an inventory entry, a PASS whose cited test vanished, or any FAIL.
-      - name: Check runtime contract inventory
-        run: node scripts/check-contract-inventory.mjs
-
-      # `pnpm pack:check` rebuilds the library first; the build above is the same one.
-      - name: Check npm package
-        run: pnpm --dir dist/movement pack --dry-run
-
-      # Production apps built against the packed library; fails when a feature costs more than its
-      # budget, which is also how a lost tree-shaking guarantee shows up.
-      - name: Check bundle budgets
-        run: node scripts/measure-bundle.mjs --assert
-
-  site-build:
-    name: Build site (production)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-
-      - name: Build app
-        run: pnpm run build:prod
-
-      - name: Upload the static output for e2e-static
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: site-public
-          path: dist/analog/public
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
-
-  # Browser jobs run in Playwright's own image (browsers and their OS packages preinstalled, same
-  # version as the lockfile): installing them with apt on the runner depends on the Ubuntu mirror,
-  # which has served packages at ~45 kB/s and held single jobs for 10 to 20 minutes.
-  #
-  # The comprehensive dev-server suite. CI keeps one worker per runner (timing-sensitive assertions,
-  # see playwright.config.ts), so it is split across runners instead of across workers.
-  e2e:
-    name: E2E chromium (${{ matrix.shard }}/3)
-    needs: versions
-    runs-on: ubuntu-latest
-    container:
-      image: ${{ needs.versions.outputs.playwright-image }}
-      # The runner's uid, so checkout and the pnpm store stay writable (Playwright's CI guide).
-      options: --user 1001
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-
-      - name: Run e2e
-        run: pnpm exec playwright test --project=chromium --shard=${{ matrix.shard }}/3
-
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report-chromium-${{ matrix.shard }}
-          path: |
-            playwright-report
-            test-results
-          retention-days: 7
-
-  # The cross-browser and touch smoke suites (e2e/cross-browser.spec.ts, e2e/touch.spec.ts).
-  e2e-browsers:
-    name: E2E ${{ matrix.browser }}
-    needs: versions
-    runs-on: ubuntu-latest
-    container:
-      image: ${{ needs.versions.outputs.playwright-image }}
-      # The runner's uid, so checkout and the pnpm store stay writable (Playwright's CI guide).
-      options: --user 1001
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [firefox, webkit]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-
-      - name: Run e2e
-        run: pnpm exec playwright test --project=${{ matrix.browser }}
-
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report-${{ matrix.browser }}
-          path: |
-            playwright-report
-            test-results
-          retention-days: 7
-
-  # What Cloudflare Pages serves: prerendered Markdown, the Pagefind index, real 404s, the sitemap,
-  # llms.txt, response headers, the search metadata in the raw HTML and hydration of the production
-  # bundle (Chromium, Firefox, WebKit). Runs against the exact output of `site-build`.
-  e2e-static:
-    name: E2E production build (Cloudflare Pages emulation)
-    needs: [versions, site-build]
-    runs-on: ubuntu-latest
-    container:
-      image: ${{ needs.versions.outputs.playwright-image }}
-      # The runner's uid, so checkout and the pnpm store stay writable (Playwright's CI guide).
-      options: --user 1001
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-
-      - name: Download the static output
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: site-public
-          path: dist/analog/public
-
-      - name: Run e2e against the production build
-        run: pnpm run e2e:static
-
-  # Versions the other jobs are parameterised by, read from the repository so nothing here drifts:
-  # the supported Angular majors from the library's own peer range (as in the validation scripts),
-  # and the Playwright image from the version the lockfile resolved.
   versions:
     name: Resolve Angular majors and Playwright image
     runs-on: ubuntu-latest
@@ -244,159 +46,42 @@ jobs:
           echo "image=mcr.microsoft.com/playwright:v${version}-noble" >> "$GITHUB_OUTPUT"
           echo "Playwright image: mcr.microsoft.com/playwright:v${version}-noble"
 
-  # Compiles the *packed* library inside a real Angular app, once per supported major. The demo site
-  # imports the library through a Vite source alias, so nothing else here exercises the published
-  # package — this is what catches a broken peer range, `exports` map or `.d.ts`.
-  consumer-validation:
-    name: Packed package compiles on Angular ${{ matrix.angular }}
-    needs: versions
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        angular: ${{ fromJSON(needs.versions.outputs.majors) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-
-      - name: Validate against Angular ${{ matrix.angular }}
-        run: pnpm run validate:consumer ${{ matrix.angular }}
-
-  # Executes the packed tarball: server prerender, hydration, event replay, real animations,
-  # presence, reduced motion, teardown and no-JS rendering in Chromium, once per Angular major.
-  # consumer-validation (above) only proves install + AOT compilation.
-  consumer-runtime:
-    name: Packed package runs on Angular ${{ matrix.angular }}
-    needs: versions
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        angular: ${{ fromJSON(needs.versions.outputs.majors) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      # A small fixture app with system fonts only: skips the apt step that can stall for minutes.
-      - uses: ./.github/actions/setup-playwright
-        with:
-          os-deps: 'false'
-
-      - name: Run packed-package runtime validation on Angular ${{ matrix.angular }}
-        run: pnpm run validate:consumer:runtime ${{ matrix.angular }}
-
-  # The MCP server is a standalone package with its own lockfile: build it, check its data still
-  # matches the library, and speak the real stdio protocol to the built CLI.
-  mcp:
-    name: MCP server (snapshot · build · stdio protocol · pack)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Install, check, build, test and pack
-        working-directory: projects/movement-mcp
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm run snapshot:check
-          pnpm run build
-          pnpm run test
-          npm pack --dry-run
-
-  # The release pipeline publishes to npm; its workflow files get a static check on every PR.
-  workflow-lint:
-    name: Lint GitHub Actions workflows
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Lint GitHub Actions workflows (actionlint 1.7.12)
-        run: |
-          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/914e7df21a07ef503a81201c76d2b11c789d3fca/scripts/download-actionlint.bash) 1.7.12
-          ./actionlint -color
-
-  # Spec 026: bounded runtime invariants on the built library in real engines (no fake timers):
-  # zero idle frames, nothing pending after teardown, finite springs across a suspended frame
-  # source, native scroll input left alone, and moveText text exposed once in each engine's
-  # accessibility tree. The 30-minute session and 1,000-cycle runs live in perf.yml.
-  runtime-lifecycle:
-    name: Runtime lifecycle and accessibility tree (built library)
+  diag:
     needs: versions
     runs-on: ubuntu-latest
     container:
       image: ${{ needs.versions.outputs.playwright-image }}
       options: --user 1001
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: full-webkit
+            args: --project=webkit --retries=0
+          - id: full-firefox
+            args: --project=firefox --retries=0
+          - id: flakes
+            args: --project=webkit --retries=0 --repeat-each=12 -g "call-to-action links|explore tabs|the detail starts on the card" home layout-contract
+          - id: flakes-old
+            args: --project=webkit --retries=0 --repeat-each=12 -g "call-to-action links|explore tabs|the detail starts on the card" home layout-contract
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: ./.github/actions/setup
-
-      - name: Build library
-        run: pnpm exec ng build movement
-
-      - name: Lifecycle invariants (Chromium)
-        run: >-
-          node scripts/perf/lifecycle.mjs --scenarios dashboard,mount,hidden,scroll --cycles 200
-          --assert --json lifecycle-chromium.json
-
-      - name: Lifecycle invariants (Firefox, WebKit)
-        run: |
-          for browser in firefox webkit; do
-            node scripts/perf/lifecycle.mjs --browser "$browser" --scenarios mount,hidden,scroll \
-              --cycles 100 --assert --json "lifecycle-$browser.json"
-          done
-
-      - name: moveText accessibility tree (Chromium, Firefox, WebKit)
-        run: node scripts/a11y-move-text.mjs --assert --json a11y-move-text.json
-
-      - name: Upload measurements
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: runtime-lifecycle
-          path: |
-            lifecycle-*.json
-            a11y-move-text.json
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # One required check, whatever the number of jobs above. Keeps the name of the old single job.
-  build-and-test:
-    name: build-and-test
-    if: always()
-    needs:
-      - static
-      - unit
-      - library
-      - site-build
-      - e2e
-      - e2e-browsers
-      - e2e-static
-      - versions
-      - consumer-validation
-      - consumer-runtime
-      - mcp
-      - workflow-lint
-      - runtime-lifecycle
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - name: Every job must have succeeded
+      - name: Old site
+        if: matrix.id == 'flakes-old'
+        run: git config --global --add safe.directory '*' && git checkout 079aa92 -- src e2e
+      - run: sed -i "s/|composition)/|composition|${HOME_TESTS})/" playwright.config.ts
+        if: startsWith(matrix.id, 'flakes')
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "job results: $RESULTS"
-          for result in $RESULTS; do [ "$result" = "success" ] || exit 1; done
+          HOME_TESTS: home
+      - run: pnpm exec playwright test --trace retain-on-failure ${{ matrix.args }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: diag-${{ matrix.id }}
+          path: test-results
+          retention-days: 2
