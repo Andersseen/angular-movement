@@ -52,7 +52,7 @@ const STATS: readonly HeroStat[] = [
         >
           <a class="hero-pill landing-rise mb-6" style="--i: 0" routerLink="/docs/get-started">
             <span class="hero-pill-dot" aria-hidden="true"></span>
-            {{ version ? version + ' source · ' : '' }}Angular 21 and 22
+            {{ version ? version + ' · ' : '' }}Angular 21 and 22
             <lmn-arrow-right [size]="12" ariaLabel="" />
           </a>
 

@@ -13,7 +13,7 @@ interface TemplateEntry {
 
 const LANDING: TemplateEntry = {
   title: 'Product landing',
-  body: 'Hero, feature grid, steps and a call to action, composed with Angular Movement, Volt UI components and Lumen icons. Copy the sections you need.',
+  body: 'Hero, feature grid, steps and a call to action, composed with Angular Movement, Volt UI components and Lumen icons. Every section shows its code to copy.',
   tags: ['Angular Movement', 'Volt UI', 'Lumen icons'],
 };
 

@@ -217,3 +217,36 @@ test('every landing control is a Volt UI atom (no hand-rolled buttons)', async (
   );
   expect(rogue).toEqual([]);
 });
+
+test('every template section shows its own code, ready to paste into another project', async ({
+  page,
+}) => {
+  await page.goto('/templates');
+  await waitForHydration(page);
+  for (const [name, file, selector] of [
+    ['hero', 'hero.ts', 'app-template-hero'],
+    ['feature grid', 'feature-grid.ts', 'app-template-feature-grid'],
+    ['steps', 'steps.ts', 'app-template-steps'],
+    ['call to action', 'cta.ts', 'app-template-cta'],
+  ]) {
+    const toggle = page.getByRole('button', { name: `Show the ${name} code` });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    const code = page.getByRole('region', { name: `${file} source code` });
+    await expect(code).toContainText(`selector: '${selector}'`);
+    await expect(code).toContainText("from 'angular-movement'");
+    await page.getByRole('button', { name: `Hide the ${name} code` }).click();
+    await expect(code).toHaveCount(0);
+  }
+});
+
+test('the template does not collect an address nobody reads', async ({ page }) => {
+  await page.goto('/templates');
+  await expect(page.getByRole('main').locator('input')).toHaveCount(0);
+});
+
+test('the navbar and the hero name the version, nothing else', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.hero-pill')).toHaveText(/^\s*v\d+\.\d+\.\d+ · Angular 21 and 22\s*$/);
+  await expect(page.locator('app-navbar volt-badge').first()).toHaveText(/^\s*v\d+\.\d+\.\d+\s*$/);
+});
