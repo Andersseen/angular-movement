@@ -2,7 +2,7 @@
   "generator": "doq content",
   "files": {
     "accessibility.md": "48c1b7bfb5959c2bdd4b2d2e45c6e1f7a528ef9bed9f4c48c7446c9203bd0f80",
-    "api-selection.md": "7940a41764b452b6ed45ef9b76028499e8f4770a78648c66b9d320cad1923128",
+    "api-selection.md": "6a9a746c7431d01499826d5365ed3e4eea3a72540e6e419a0a7bd08a66d2d8d7",
     "api.md": "76123580cd12da726152566f21c16c94480cb9d7063ae817f82f7ade8ca596e2",
     "choose-a-tool.md": "b37d6e233b8d54db938d3516245babf81e322abf9e7f614b164f4c3d1500d90e",
     "get-started.md": "af3a21cf88087a52091c5f6ed3b7918be3585538152e1835857efeb808abb8ec",
@@ -19,6 +19,6 @@
     "mcp.md": "60b67d62f4ee6b05179953a2cf9b120326cc4869a673d8aa3696fcc8f04de6dd",
     "migration.md": "e69759dae9e40ac9d44222efef349aec3aaafe6a01ce29b0ae0878e557974214",
     "patterns.md": "bbe0e7ee6280d813693aa7683e1ecd595d4ed7ce75f6e92f029b4a1ae7ab28b6",
-    "presets.md": "21020a0e4c60d369ef5439fa259a3712ecd2cdf6d3875b051158ca41a09d0391"
+    "presets.md": "06722b82b343b4f21f09ed3976a529cc164a2c9c681415f0d629ef74aa70a6e4"
   }
 }

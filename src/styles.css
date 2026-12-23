@@ -169,6 +169,11 @@
  * wider than a phone. `anywhere` (unlike `break-word`) lowers that minimum width itself. Reported in
  * docs/integrations/doqs-feedback.md; covered by e2e-static/responsive.static.spec.ts.
  */
+/* `/docs` lists the guides and one way into the reference. Its 81 pages have their own index, and Doqs has
+   no option to leave a group out of this grid (docs/integrations/doqs-feedback.md). */
+.doq-index-card[href^='/docs/reference/'] {
+  display: none;
+}
 .doq-index-card {
   overflow-wrap: anywhere;
 }

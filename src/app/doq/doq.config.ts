@@ -7,7 +7,7 @@ import { PresenceExample } from '../motion-examples/presence/presence-example';
 import { SignalsExample } from '../motion-examples/signals/signals-example';
 import { StaggerExample } from '../motion-examples/stagger/stagger-example';
 import { VariantsExample } from '../motion-examples/variants/variants-example';
-import { PresetsGallery } from '../motion-examples/presets/presets-gallery';
+import { PresetsDecorative, PresetsGallery } from '../motion-examples/presets/presets-gallery';
 import { MOTION_EXAMPLES } from '../motion-examples/registry';
 import { DocPageFooter } from './doc-page-footer';
 
@@ -315,7 +315,7 @@ export const doqConfig = defineDoqConfig({
   // The application shell already wraps every route in <main>; Doqs must not add a second one.
   landmark: 'host',
   search: { enabled: true },
-  demos: { 'presets-gallery': PresetsGallery },
+  demos: { 'presets-gallery': PresetsGallery, 'presets-decorative': PresetsDecorative },
   slots: { documentAfterContent: DocPageFooter },
   playgrounds: {
     [MOTION_EXAMPLES.enter.id]: enterPlayground,

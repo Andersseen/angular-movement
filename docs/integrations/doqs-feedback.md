@@ -84,6 +84,14 @@ None of Angular Movement's playgrounds append overlays to `<body>`, so the docum
 - **Workaround:** the host sets `overflow-wrap: anywhere` on `.doq-index-card`.
 - **Suggestion:** use `minmax(0, 1fr)` as the two-column rule already does, plus `overflow-wrap: anywhere` on the card.
 
+### 11. The `/docs` index cannot leave a group out (reproduced, 0.11.0)
+
+- **Reproduction:** generate an API reference with `doq-api` (81 symbols here) and open `/docs`.
+- **Expected:** an option to keep a group out of the grid, or to show only its index page.
+- **Actual:** the grid renders every document. On a phone the page was 26,134 px tall and the 20 guides were lost among the symbols.
+- **Workaround:** the host hides `.doq-index-card[href^='/docs/reference/']`, which leaves the card of the reference index. The hidden cards are still in the HTML.
+- **Suggestion:** `presentation.indexGroups`, or collapse a group with `category: index` to that page.
+
 ## What worked well
 
 Source-backed `::source` regions plus a compiled snippets folder (`ngc` strict templates) caught a real documentation bug on day one (the old patterns page showed a `viewChild` on an ES-private field). `::playground` with a host wrapper per directive, deterministic Markdown, Pagefind (91 pages, API symbols searchable), `doq-api check` as a CI gate and per-page `title`/`description` metadata needed no workaround.
