@@ -169,6 +169,11 @@
  * wider than a phone. `anywhere` (unlike `break-word`) lowers that minimum width itself. Reported in
  * docs/integrations/doqs-feedback.md; covered by e2e-static/responsive.static.spec.ts.
  */
+/* `/docs` lists the guides and one way into the reference. Its 81 pages have their own index, and Doqs has
+   no option to leave a group out of this grid (docs/integrations/doqs-feedback.md). */
+.doq-index-card[href^='/docs/reference/'] {
+  display: none;
+}
 .doq-index-card {
   overflow-wrap: anywhere;
 }
@@ -989,37 +994,6 @@ app-demo-workbench {
   color: var(--color-text-muted);
   font-size: 12px;
 }
-.template-feature {
-  border: 1px solid var(--color-border);
-  border-radius: 24px;
-  background: var(--color-surface);
-}
-.template-stage {
-  border-top: 1px solid var(--color-border);
-  background:
-    radial-gradient(
-      ellipse 70% 60% at 60% 40%,
-      color-mix(in oklab, var(--color-accent) 14%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      color-mix(in srgb, var(--color-text-muted) 18%, transparent) 0.8px,
-      transparent 0.8px
-    );
-  background-size:
-    auto,
-    22px 22px;
-}
-@media (min-width: 1024px) {
-  .template-stage {
-    border-top: 0;
-    border-left: 1px solid var(--color-border);
-  }
-  /* The live page is taller than the stage: crop it like a window and fade the overflow. */
-  .template-stage > div {
-    mask-image: linear-gradient(#000 78%, transparent);
-  }
-}
 .home-kicker {
   margin-bottom: 24px;
   color: var(--color-text-muted);
@@ -1427,7 +1401,8 @@ app-demo-workbench {
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 72vh;
+  /* Short enough for the whole story to fit in about a screen and a half. */
+  min-height: 12.5rem;
   padding-left: 32px;
 }
 /* A marker on the rail beside the active step. */
@@ -1455,8 +1430,8 @@ app-demo-workbench {
 }
 .story-rail {
   position: absolute;
-  top: 12vh;
-  bottom: 12vh;
+  top: 6.25rem;
+  bottom: 6.25rem;
   left: 0;
   width: 2px;
   border-radius: 2px;
@@ -1519,8 +1494,7 @@ app-demo-workbench {
   );
   background-size: 20px 20px;
 }
-app-home > app-features,
-app-home > app-choose-tool {
+app-home > app-features {
   display: block;
   background: var(--color-surface);
   border-block: 1px solid var(--color-border);

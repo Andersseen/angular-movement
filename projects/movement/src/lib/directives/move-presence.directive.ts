@@ -8,6 +8,7 @@ import {
   TemplateRef,
   ViewContainerRef,
 } from '@angular/core';
+import { setLeavingInert } from '../engines/leaving-inert';
 import { booleanAttribute } from './move-animation.utils';
 import {
   MOVE_PRESENCE_PARENT,
@@ -17,7 +18,7 @@ import {
 
 /**
  * Structural directive that keeps its view mounted until every registered leave animation inside
- * it has finished.
+ * it has finished. While it leaves, the view is `inert`: no focus, clicks or assistive technology.
  *
  * Stable API — covered by semantic-versioning guarantees.
  *
@@ -55,11 +56,13 @@ export class MovePresenceDirective implements MovePresenceProvider {
         } else if (this.#isRemoving) {
           this.#isRemoving = false;
           this.#removeToken += 1;
+          setLeavingInert(this.#view.rootNodes, false);
           this.#cancelLeaveAnimations();
         }
       } else if (!show && this.#view && !this.#isRemoving) {
         this.#isRemoving = true;
         this.#removeToken += 1;
+        setLeavingInert(this.#view.rootNodes, true);
         this.removeView(this.#removeToken);
       }
     });

@@ -272,6 +272,18 @@ for (const page of [...EDITORIAL_PAGES, 'projects/movement/package.json'])
   )
     errors.push(`${page}: claims to have no dependencies, but the library depends on tslib`);
 
+/** The size we advertise is the one `measure-bundle.mjs` enforces, so raising the budget updates the text. */
+const budget = readFileSync('scripts/measure-bundle.mjs', 'utf8').match(
+  /'one directive \(moveEnter\)': ([\d_]+)/,
+);
+if (!budget) errors.push('scripts/measure-bundle.mjs: the "one directive" budget was not found');
+else
+  for (const page of ['README.md', 'src/app/pages/home/sections/features/features.ts']) {
+    const claimed = readFileSync(page, 'utf8').match(/CI fails above ([\d.]+) kB/)?.[1];
+    if (Number(claimed) !== Number(budget[1].replace(/_/g, '')) / 1000)
+      errors.push(`${page}: says CI fails above ${claimed} kB, the budget is ${budget[1]} bytes`);
+  }
+
 for (const page of ['SECURITY.md', 'SUPPORT.md']) {
   const pinned = readFileSync(page, 'utf8').match(/\bv?\d+\.\d+(?:\.(?:\d+|x))?\b/);
   if (pinned)

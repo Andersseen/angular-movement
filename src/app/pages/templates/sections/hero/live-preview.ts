@@ -11,16 +11,16 @@ import {
 import { LmnDatabaseIcon } from 'lumen-icons/database';
 import { LmnZapIcon } from 'lumen-icons/zap';
 
-const PREVIEW_STATS = [
-  { label: 'Visitors', value: '48k' },
-  { label: 'Activation', value: '32%' },
-  { label: 'Motion', value: '12ms' },
+const MOTION = [
+  { label: 'Enter', directive: 'moveEnter' },
+  { label: 'Reveal', directive: 'moveInView' },
+  { label: 'Order', directive: 'moveStagger' },
 ];
 
-const PROGRESS_BARS = [
-  { label: 'Hero readiness', value: 92, color: 'accent' },
-  { label: 'Interaction polish', value: 78, color: 'success' },
-  { label: 'Content clarity', value: 86, color: 'warning' },
+const SECTIONS = [
+  { label: 'Hero', detail: 'Headline, two actions and this preview' },
+  { label: 'Features', detail: 'Three cards that lift on hover' },
+  { label: 'Steps', detail: 'A numbered list, revealed in order' },
 ];
 
 @Component({
@@ -54,15 +54,15 @@ const PROGRESS_BARS = [
       <div class="grid gap-4 p-5" moveStagger moveStaggerStep="120ms">
         <volt-card moveEnter="fade-up">
           <volt-card-header>
-            <volt-card-title>Campaign health</volt-card-title>
-            <volt-card-description>Realtime launch system</volt-card-description>
+            <volt-card-title>Landing page</volt-card-title>
+            <volt-card-description>What moves it</volt-card-description>
           </volt-card-header>
           <volt-card-content>
             <div class="grid grid-cols-3 gap-3">
-              @for (item of previewStats; track item.label) {
+              @for (item of motion; track item.label) {
                 <div class="border-border bg-bg/50 rounded-lg border p-3">
                   <span class="text-text-subtle text-xs">{{ item.label }}</span>
-                  <strong class="text-text mt-1 block text-xl">{{ item.value }}</strong>
+                  <code class="text-text mt-1 block truncate text-xs">{{ item.directive }}</code>
                 </div>
               }
             </div>
@@ -100,37 +100,23 @@ const PROGRESS_BARS = [
                   ariaLabel="Data"
                 />
               </span>
-              <volt-card-title>Data-ready sections</volt-card-title>
-              <volt-card-description
-                >Cards and metrics that animate in cleanly.</volt-card-description
-              >
+              <volt-card-title>Ready for your data</volt-card-title>
+              <volt-card-description>Cards that animate in when they load.</volt-card-description>
             </volt-card-header>
           </volt-card>
         </div>
 
         <volt-card moveEnter="fade-up">
           <volt-card-content class="pt-6">
-            <div class="space-y-4">
-              @for (bar of progressBars; track bar.label) {
-                <div>
-                  <div class="mb-2 flex items-center justify-between text-sm">
-                    <span class="text-text-muted">{{ bar.label }}</span>
-                    <span class="text-text-subtle font-mono">{{ bar.value }}%</span>
-                  </div>
-                  <div class="bg-bg h-2 overflow-hidden rounded-full">
-                    <div
-                      class="h-full rounded-full"
-                      [class.bg-accent]="bar.color === 'accent'"
-                      [class.bg-emerald-400]="bar.color === 'success'"
-                      [class.bg-amber-300]="bar.color === 'warning'"
-                      [style.width.%]="bar.value"
-                      moveEnter="slide-right"
-                      moveDuration="700ms"
-                    ></div>
-                  </div>
-                </div>
+            <ol class="m-0 list-none space-y-4 p-0" moveStagger moveStaggerStep="80ms">
+              @for (section of sections; track section.label; let index = $index) {
+                <li moveEnter="fade-right" class="flex items-baseline gap-3 text-sm">
+                  <span class="text-accent font-mono text-xs">0{{ index + 1 }}</span>
+                  <span class="text-text font-medium">{{ section.label }}</span>
+                  <span class="text-text-muted">{{ section.detail }}</span>
+                </li>
               }
-            </div>
+            </ol>
           </volt-card-content>
         </volt-card>
       </div>
@@ -139,6 +125,6 @@ const PROGRESS_BARS = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TemplateLivePreview {
-  protected readonly previewStats = PREVIEW_STATS;
-  protected readonly progressBars = PROGRESS_BARS;
+  protected readonly motion = MOTION;
+  protected readonly sections = SECTIONS;
 }

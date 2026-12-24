@@ -24,6 +24,7 @@ import { LmnCursorArrowRaysIcon } from 'lumen-icons/cursor-arrow-rays';
 import { LmnEyeIcon } from 'lumen-icons/eye';
 import { LmnServerIcon } from 'lumen-icons/server';
 import { LmnSparklesIcon } from 'lumen-icons/sparkles';
+import { ChooseTool } from '../choose-tool/choose-tool';
 
 type PillarIcon = 'bolt' | 'cube' | 'cursor' | 'server' | 'eye' | 'sparkles';
 
@@ -46,7 +47,7 @@ const PILLARS: readonly Pillar[] = [
   {
     icon: 'cube',
     title: 'Native browser animation',
-    body: 'Playback runs on the Web Animations API, so transforms and opacity stay on the compositor. Final styles are committed, not left in a fill. No animation runtime to ship.',
+    body: 'Playback runs on the Web Animations API, so transforms and opacity stay on the compositor. Final styles are committed, not left in a fill. One directive adds about 12 kB gzipped, and CI fails above 13.4 kB.',
     href: '/docs/api',
     cta: 'How it works',
   },
@@ -89,6 +90,7 @@ const PILLARS: readonly Pillar[] = [
   selector: 'app-features',
   imports: [
     RouterLink,
+    ChooseTool,
     MoveAnimationDirective,
     MoveHoverDirective,
     MoveInViewDirective,
@@ -198,17 +200,7 @@ const PILLARS: readonly Pillar[] = [
         </ul>
       </div>
 
-      <p class="text-text-muted mt-8 text-sm" moveInView="fade-up">
-        Not sure whether you need it?
-        <a
-          voltButton
-          variant="link"
-          class="text-accent h-auto text-left whitespace-normal"
-          size="sm"
-          routerLink="/docs/choose-a-tool"
-          >Read when CSS or Angular's native animations are enough.</a
-        >
-      </p>
+      <app-choose-tool />
     </section>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

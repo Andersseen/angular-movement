@@ -273,13 +273,20 @@ test.describe('hydration and navigation in the production build', () => {
   test('host components replay a click that lands before hydration (event replay)', async ({
     page,
   }) => {
-    // Delay the scripts so the click reliably arrives while the page is still server-rendered HTML.
+    // Hold the scripts until the click has landed, so the page is certainly still server-rendered HTML.
+    // Dark, like that HTML: for a light visitor hydration relabels the button and the click means the
+    // opposite.
+    await page.emulateMedia({ colorScheme: 'dark' });
+    let release!: () => void;
+    const clicked = new Promise<void>((resolve) => (release = resolve));
     await page.route('**/assets/*.js', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await clicked;
       await route.continue();
     });
     await page.goto('/', { waitUntil: 'commit' });
     await page.getByRole('button', { name: 'Switch to light theme' }).first().click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    release();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light', { timeout: 10_000 });
   });
 

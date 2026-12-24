@@ -241,6 +241,34 @@ test.describe('embedded playgrounds', () => {
     await expect(page.getByTestId('presets-gallery')).toBeVisible();
     await page.getByRole('button', { name: 'Replay fade-up' }).click();
   });
+
+  test('presets: decorative ones have their own section and stay out of the main gallery', async ({
+    page,
+  }) => {
+    await open(page, '/docs/presets');
+    await page.locator('app-presets-gallery').scrollIntoViewIfNeeded();
+    await page.locator('app-presets-decorative').scrollIntoViewIfNeeded();
+    const gallery = page.getByTestId('presets-gallery');
+    const decorative = page.getByTestId('presets-decorative');
+    await expect(gallery.getByRole('listitem').first()).toBeVisible();
+    for (const preset of ['tada', 'jello', 'wobble', 'rubber-band', 'heart-beat']) {
+      await expect(decorative.getByRole('button', { name: `Replay ${preset}` })).toBeVisible();
+      await expect(gallery.getByRole('button', { name: `Replay ${preset}` })).toHaveCount(0);
+    }
+  });
+});
+
+test('the /docs index shows the guides and a single way into the reference', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, '/docs');
+  const cards = page.locator('.doq-index-card:visible');
+  await expect(cards.filter({ hasText: 'Get started' })).toHaveCount(1);
+  const reference = await cards.evaluateAll((all) =>
+    all.map((card) => card.getAttribute('href')).filter((href) => href?.includes('/reference')),
+  );
+  expect(reference).toEqual(['/docs/reference']);
+  // It used to be 26,134 px: every generated symbol was a card.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(8000);
 });
 
 test.describe('unknown documentation URLs', () => {

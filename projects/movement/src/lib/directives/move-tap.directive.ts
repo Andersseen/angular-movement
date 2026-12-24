@@ -12,6 +12,7 @@ import {
 } from './move-animation.utils';
 import { optionalTimeAttribute } from '../move-time';
 import { AnimationEngine } from '../engines/animation-engine.service';
+import { continueFrames } from '../engines/continue-frames';
 import { AnimationControls } from '../engines/animation-controls';
 import { MOVE_PRESENCE_PARENT, MovePresenceChild } from '../tokens/presence.tokens';
 
@@ -127,8 +128,7 @@ export class MoveTapDirective implements OnDestroy, OnInit, MovePresenceChild {
   }
 
   private play(reverse: boolean) {
-    this.#currentPlayer?.cancel();
-
+    const host = this.#host.nativeElement;
     const isReduced = prefersReducedMotion(this.#documentRef);
     const config = resolveMovementConfig(
       this.#defaults,
@@ -144,9 +144,10 @@ export class MoveTapDirective implements OnDestroy, OnInit, MovePresenceChild {
     if (config.disabled) {
       // Motion was turned off while the state was held: release what the gesture left inline.
       if (this.#currentPlayer) {
+        this.#currentPlayer.cancel();
         this.#currentPlayer = null;
         const held = resolveMoveFrames(this.moveWhileTap(), 'enter');
-        clearComposedStyle(this.#host.nativeElement, Object.keys(held));
+        clearComposedStyle(host, Object.keys(held));
       }
       return;
     }
@@ -156,7 +157,8 @@ export class MoveTapDirective implements OnDestroy, OnInit, MovePresenceChild {
     if (reverse) {
       const reverseDuration = this.moveReverseDuration();
       if (reverseDuration === 0) {
-        clearComposedStyle(this.#host.nativeElement, Object.keys(frames));
+        this.#currentPlayer?.cancel();
+        clearComposedStyle(host, Object.keys(frames));
         return;
       }
       frames = reverseFrames(frames);
@@ -174,7 +176,9 @@ export class MoveTapDirective implements OnDestroy, OnInit, MovePresenceChild {
         )
       : config;
 
-    this.#currentPlayer = this.#engine.play(this.#host.nativeElement, frames, {
+    // An unfinished gesture carries on from what is on screen, and is cancelled in the process.
+    frames = continueFrames(host, this.#currentPlayer, frames, reverse);
+    this.#currentPlayer = this.#engine.play(host, frames, {
       config: reverseConfig,
       spring: this.moveSpring(),
       disabled: false,

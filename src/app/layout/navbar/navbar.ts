@@ -101,7 +101,7 @@ const within = (path: string, section: string) =>
               >
             }
             <volt-separator orientation="vertical" class="mx-2 h-6" />
-            <volt-badge variant="outline" class="font-mono">{{ version }} source</volt-badge>
+            <volt-badge variant="outline" class="font-mono">{{ version }}</volt-badge>
             <button
               voltButton
               variant="ghost"
@@ -184,7 +184,7 @@ const within = (path: string, section: string) =>
             }
             <volt-separator class="my-1" />
             <div class="flex items-center justify-between px-2">
-              <volt-badge variant="outline" class="font-mono">{{ version }} source</volt-badge>
+              <volt-badge variant="outline" class="font-mono">{{ version }}</volt-badge>
               <a voltButton variant="ghost" size="sm" [href]="github" (click)="closeMobileMenu()"
                 >GitHub</a
               >

@@ -20,6 +20,7 @@ interface Tool {
   highlight: boolean;
 }
 
+/** The honest comparison that closes "Built for state". */
 @Component({
   selector: 'app-choose-tool',
   imports: [
@@ -38,12 +39,12 @@ interface Tool {
     LmnCheckIcon,
   ],
   template: `
-    <section class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
-      <div class="mb-12 max-w-2xl" moveInView="fade-up">
-        <h2 class="font-display text-text mb-4 text-3xl font-bold tracking-tight md:text-4xl">
+    <div class="border-border mt-16 border-t pt-12">
+      <div class="mb-8 max-w-2xl" moveInView="fade-up">
+        <h3 class="font-display text-text mb-3 text-2xl font-bold tracking-tight">
           Use the simplest tool that works
-        </h2>
-        <p class="text-text-muted text-lg leading-relaxed">
+        </h3>
+        <p class="text-text-muted m-0 leading-relaxed">
           Movement is not a replacement for CSS or for Angular's own
           <code>animate.enter</code> / <code>animate.leave</code>. It adds value when motion has to
           react to state and be coordinated.
@@ -87,12 +88,12 @@ interface Tool {
         }
       </div>
 
-      <p class="mt-8" moveInView="fade-up">
+      <p class="mt-6 mb-0" moveInView="fade-up">
         <a voltButton variant="link" class="text-accent" routerLink="/docs/choose-a-tool"
           >Full comparison and decision guide →</a
         >
       </p>
-    </section>
+    </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

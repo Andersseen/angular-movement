@@ -25,6 +25,7 @@ Use this checklist when reviewing a release of `angular-movement` (the Release P
 - [ ] `projects/movement/package.json` version is the one the Release PR proposes (never edit it by hand).
 - [ ] `projects/movement/README.md` matches the root README positioning.
 - [ ] `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, and `ROADMAP.md` are current.
+- [ ] The README screenshots show the current site; if not, `node scripts/generate-readme-images.mjs`.
 - [ ] `CHANGELOG.md` includes the release notes (the Release PR writes the section).
 - [ ] Public exports are reachable from `projects/movement/src/public-api.ts`.
 - [ ] The packed output does not include demo-site-only files.
@@ -58,6 +59,7 @@ Per release:
       provenance; the GitHub Release goes public only after npm is verified.
 - [ ] The run summary says **Release fully completed**. If not, follow _Recovery_ in the guide.
 - [ ] Spot-check the npm page (provenance badge) and `npm view angular-movement version`.
+- [ ] `node scripts/check-mcp-freshness.mjs`: if the published MCP package is behind, release it too (below).
 
 ## Publish `angular-movement-mcp` (independent package)
 

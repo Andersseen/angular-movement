@@ -7,6 +7,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  input,
   PLATFORM_ID,
   signal,
 } from '@angular/core';
@@ -17,42 +18,54 @@ interface PresetTile {
   readonly kind: 'box' | 'icon' | 'interaction';
 }
 
-const TILES: readonly PresetTile[] = [
-  ...(
-    [
-      'fade-up',
-      'fade-down',
-      'fade-left',
-      'fade-right',
-      'slide-up',
-      'slide-down',
-      'zoom-in',
-      'zoom-out',
-      'blur-in',
-      'bounce-in',
-      'flip-x',
-      'flip-y',
-      'pulse',
-      'shake',
-      'swing',
-      'tada',
-    ] as const
-  ).map((preset) => ({ preset, kind: 'box' as const })),
-  ...(['icon-draw', 'icon-pulse', 'icon-bounce'] as const).map((preset) => ({
-    preset,
-    kind: 'icon' as const,
-  })),
-  ...(['lift', 'press'] as const).map((preset) => ({ preset, kind: 'interaction' as const })),
+const tilesOf = (kind: PresetTile['kind'], presets: readonly MovePreset[]): PresetTile[] =>
+  presets.map((preset) => ({ preset, kind }));
+
+/** What interfaces use every day. */
+const PRODUCT_TILES: readonly PresetTile[] = [
+  ...tilesOf('box', [
+    'fade-up',
+    'fade-down',
+    'fade-left',
+    'fade-right',
+    'slide-up',
+    'slide-down',
+    'slide-left',
+    'slide-right',
+    'zoom-in',
+    'zoom-out',
+    'blur-in',
+    'bounce-in',
+    'flip-x',
+    'flip-y',
+    'spin',
+    'pulse',
+    'shake',
+    'swing',
+  ]),
+  ...tilesOf('icon', ['icon-draw', 'icon-pulse', 'icon-bounce']),
+  ...tilesOf('interaction', ['lift', 'press']),
 ];
 
+/** Showy effects for a celebration or a landing page; supported, not a default for product UI. */
+const DECORATIVE_TILES: readonly PresetTile[] = tilesOf('box', [
+  'tada',
+  'jello',
+  'wobble',
+  'rubber-band',
+  'heart-beat',
+  'light-speed',
+  'roll-in',
+]);
+
 /**
- * Live preview of every preset, for `::demo[presets-gallery]`. Nothing animates until the gallery is
+ * A grid of live presets. Nothing animates until the gallery is
  * scrolled into view (an IntersectionObserver armed after the first browser render — server-rendered
  * HTML carries the placeholder), and each tile replays on demand because `moveEnter` is init-only (a
  * replay recreates the tile's element).
  */
 @Component({
-  selector: 'app-presets-gallery',
+  selector: 'app-preset-grid',
   imports: [MoveEnterDirective, MoveHoverDirective, MoveTapDirective, VoltNativeButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
@@ -60,9 +73,9 @@ const TILES: readonly PresetTile[] = [
     @if (visible()) {
       <ul
         class="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3"
-        data-testid="presets-gallery"
+        [attr.data-testid]="testId()"
       >
-        @for (tile of tiles; track tile.preset) {
+        @for (tile of tiles(); track tile.preset) {
           <li class="border-border bg-surface rounded-xl border p-4">
             <div class="flex h-20 items-center justify-center overflow-hidden">
               @switch (tile.kind) {
@@ -150,13 +163,14 @@ const TILES: readonly PresetTile[] = [
       <div
         class="border-border text-text-muted min-h-64 rounded-xl border border-dashed p-6 text-sm"
       >
-        Live preview of every preset loads as this section scrolls into view.
+        The live previews load as this section scrolls into view.
       </div>
     }
   `,
 })
-export class PresetsGallery {
-  protected readonly tiles = TILES;
+export class PresetGrid {
+  readonly tiles = input.required<readonly PresetTile[]>();
+  readonly testId = input.required<string>();
   protected readonly visible = signal(false);
   protected readonly runs = signal<Partial<Record<MovePreset, number>>>({});
 
@@ -181,4 +195,28 @@ export class PresetsGallery {
   protected replay(preset: MovePreset): void {
     this.runs.update((runs) => ({ ...runs, [preset]: (runs[preset] ?? 0) + 1 }));
   }
+}
+
+/** `::demo[presets-gallery]` */
+@Component({
+  selector: 'app-presets-gallery',
+  imports: [PresetGrid],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
+  template: `<app-preset-grid [tiles]="tiles" testId="presets-gallery" />`,
+})
+export class PresetsGallery {
+  protected readonly tiles = PRODUCT_TILES;
+}
+
+/** `::demo[presets-decorative]` */
+@Component({
+  selector: 'app-presets-decorative',
+  imports: [PresetGrid],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
+  template: `<app-preset-grid [tiles]="tiles" testId="presets-decorative" />`,
+})
+export class PresetsDecorative {
+  protected readonly tiles = DECORATIVE_TILES;
 }

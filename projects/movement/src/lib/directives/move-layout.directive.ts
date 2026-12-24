@@ -23,6 +23,7 @@ import {
   LayoutBox,
   measureLayout,
   projectBox,
+  readLayoutOffsets,
   setLayoutProjecting,
 } from '../engines/layout-geometry';
 import { SharedLayoutRegistry, readLayoutViewport } from './shared-layout.registry';
@@ -50,6 +51,18 @@ function flipDelta(from: LayoutBox, to: LayoutBox): FlipDelta | null {
     Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5 || Math.abs(dw - 1) > 0.01 || Math.abs(dh - 1) > 0.01;
 
   return moved ? { dx, dy, dw, dh } : null;
+}
+
+/** Whether two whole-pixel layouts are the same one: each `offsetParent` on the way may round by one. */
+function sameOffsets(a: LayoutBox | null, b: LayoutBox | null): boolean {
+  return (
+    !!a &&
+    !!b &&
+    a.width === b.width &&
+    a.height === b.height &&
+    Math.abs(a.left - b.left) <= 1 &&
+    Math.abs(a.top - b.top) <= 1
+  );
 }
 
 /**
@@ -102,6 +115,8 @@ export class MoveLayoutDirective implements OnDestroy {
 
   /** The natural box as of the last render pass (or, mid-FLIP, the box the FLIP is heading to). */
   #snapshot: LayoutBox | null = null;
+  /** The untransformed layout as of the last render pass; tells a real change from a noisy reading. */
+  #offsets: LayoutBox | null = null;
   #currentPlayer: AnimationControls | null = null;
   #isBrowser = isPlatformBrowser(this.#platformId);
   #isAnimating = false;
@@ -138,7 +153,9 @@ export class MoveLayoutDirective implements OnDestroy {
     if (!measurement) {
       return null;
     }
-    const { box, transform } = measurement;
+    const { box, transform, projected } = measurement;
+    const lastOffsets = this.#offsets;
+    this.#offsets = readLayoutOffsets(this.#host.nativeElement);
 
     // Re-read each pass so toggling the OS setting mid-session takes effect on the next layout.
     if (
@@ -160,6 +177,9 @@ export class MoveLayoutDirective implements OnDestroy {
     }
 
     const previous = this.#snapshot;
+    if (previous && (this.#isAnimating || projected) && sameOffsets(lastOffsets, this.#offsets)) {
+      return null;
+    }
     this.#snapshot = box;
     if (!previous || !flipDelta(previous, box)) {
       return null;

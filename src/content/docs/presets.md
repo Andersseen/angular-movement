@@ -16,7 +16,7 @@ Entrance presets work with `moveEnter`, `moveLeave`, `[move]`, `moveInView` and 
 
 ## Gallery
 
-Every preset below is the real directive, rendered live. Replay any preview to watch it again; reduced motion shows the end state.
+The presets for product interfaces, rendered live by the real directive. Replay any preview to watch it again; reduced motion shows the end state. The showy ones are [at the end](#decorative-presets).
 
 ::demo[presets-gallery]
 
@@ -56,10 +56,6 @@ Use these sparingly, for validation, loading and meaningful emphasis.
 <input moveEnter="shake" aria-invalid="true" />
 ```
 
-```html title="tada.html"
-<strong moveEnter="tada">Workspace ready</strong>
-```
-
 ## SVG icons
 
 Use these for checkmarks, route lines, progress strokes and product icons. `icon-draw` reveals the actual SVG stroke instead of faking it with opacity.
@@ -70,6 +66,16 @@ Use these for checkmarks, route lines, progress strokes and product icons. `icon
 
 ```html title="icon-pulse.html"
 <svg moveEnter="icon-pulse"><path d="..." /></svg>
+```
+
+## Decorative presets
+
+`tada`, `jello`, `wobble`, `rubber-band`, `heart-beat`, `light-speed` and `roll-in` are for the odd celebration or a campaign page. They draw the eye and take their time, so avoid them on anything people see many times a day. They are as supported as the rest.
+
+::demo[presets-decorative]
+
+```html title="tada.html"
+<strong moveEnter="tada">Workspace ready</strong>
 ```
 
 ## When to avoid a preset

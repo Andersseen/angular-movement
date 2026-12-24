@@ -1,6 +1,6 @@
 # Angular Movement: the 1.3–2.0 runway
 
-**Status: proposed strategy, implementation not started.** Baseline audited on 2026-10-07:
+**Status: historical study.** What is next is in the [ROADMAP](../../ROADMAP.md). Baseline audited on 2026-10-07:
 repository `1464331`, library `1.2.0`. No release dates or implementation authorization are implied.
 
 Evolve “Animate Angular with a single attribute” into **the motion system for modern Angular
@@ -9,8 +9,8 @@ consumer evidence determine readiness. The seven remaining 1.x milestones are de
 2.0 is conditional on valuable breaking changes, not on completing a version-number schedule.
 
 Start with [the audit](AUDIT.md), then [the SDD](SDD.md). Use [migration](MIGRATION-STRATEGY.md),
-[validation](VALIDATION.md) and [decisions](DECISIONS.md) as release contracts. Historical
-[ROADMAP](../../ROADMAP.md) and [specs](../ai/specs/) remain records of earlier work.
+[validation](VALIDATION.md) and [decisions](DECISIONS.md) as release contracts. The
+[specs](../ai/specs/) remain records of earlier work.
 
 ## Release outcomes and architecture
 

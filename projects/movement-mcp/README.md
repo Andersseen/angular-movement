@@ -36,7 +36,7 @@ Resulting `.mcp.json` entry:
 | `get_example`     | A minimal usage skeleton for a directive: the narrow `import` line, a template binding generated from its own selector + inputs, and usage notes                                                        |
 | `get_guidelines`  | Conventions the API surface does not reveal: timing units, `lift`/`press`, touch vs hover, automatic reduced motion, `MoveAnimator`, cancellation, View Transitions, narrow imports, when CSS is better |
 
-All four are backed by a committed JSON snapshot regenerated from the library's actual source
+The first four are backed by a committed JSON snapshot regenerated from the library's actual source
 (see `scripts/generate-snapshot.mjs` in this package) — not documentation that can silently drift.
 
 ## Development (this monorepo only)

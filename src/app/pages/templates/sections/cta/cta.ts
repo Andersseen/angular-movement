@@ -9,7 +9,6 @@ import {
   VoltCardDescription,
   VoltCardHeader,
   VoltCardTitle,
-  VoltInput,
   VoltSeparator,
 } from '@voltui/components';
 import { LmnArrowRightIcon } from 'lumen-icons/arrow-right';
@@ -32,7 +31,6 @@ const TRUST_ITEMS = ['Standalone', 'Tree-shakable', 'Composable'];
     VoltCardTitle,
     VoltCardDescription,
     VoltCardContent,
-    VoltInput,
     VoltSeparator,
     LmnArrowRightIcon,
     LmnCheckIcon,
@@ -72,12 +70,17 @@ const TRUST_ITEMS = ['Standalone', 'Tree-shakable', 'Composable'];
               <volt-card-title>Get the starter</volt-card-title>
             </div>
             <volt-card-description
-              >Drop this pattern into a page and iterate from there.</volt-card-description
+              >Install what the sections import, then copy their code.</volt-card-description
             >
           </volt-card-header>
           <volt-card-content>
             <div class="space-y-4">
-              <volt-input placeholder="you@company.com" autocomplete="email" />
+              <pre
+                class="border-border bg-bg text-text m-0 overflow-x-auto rounded-lg border p-3 font-mono text-xs"
+                tabindex="0"
+                role="region"
+                aria-label="Install command"
+              ><code>{{ install }}</code></pre>
               <volt-button class="block w-full" (click)="goTo('/docs/get-started')">
                 Open implementation notes
                 <lmn-arrow-right slot="trailing" [size]="16" ariaLabel="Open" />
@@ -109,6 +112,7 @@ export class TemplateCta {
   readonly #router = inject(Router);
 
   protected readonly trustItems = TRUST_ITEMS;
+  protected readonly install = 'npm i angular-movement @voltui/components lumen-icons';
 
   protected goTo(path: string): void {
     void this.#router.navigateByUrl(path);
