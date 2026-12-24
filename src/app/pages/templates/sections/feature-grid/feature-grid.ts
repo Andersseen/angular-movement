@@ -22,7 +22,7 @@ const FEATURES: FeatureCard[] = [
   {
     title: 'Motion presets',
     description: 'Use expressive enter states, hover feedback, and SVG drawing without local glue.',
-    metric: '18+ presets',
+    metric: 'By name',
     icon: 'sparkles',
   },
   {

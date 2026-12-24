@@ -73,6 +73,10 @@ export class Selectable {
 > [!WARNING]
 > On a host with `moveVariants`, set the state with `moveVariant` (or its alias `moveActiveVariant`) — not `moveAnimate`, which `moveVariants` takes over.
 
+## Changing state halfway
+
+A state that arrives while the previous one is still animating starts from what is on screen, with its full duration. A property the new state does not mention finishes its way. With a spring the position continues but the speed starts at zero; use `MoveAnimator.animate()` when the speed must carry over too.
+
 ## Which one?
 
 | You have…                                 | Use                         |

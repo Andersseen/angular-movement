@@ -11,7 +11,8 @@ category: directive
 ## Overview
 
 Gives each animated child a delay from its DOM order, from the first, last or centre child, so
-lists cascade without index bookkeeping.
+lists cascade without index bookkeeping. Children that use `moveInView` are ordered among the ones
+that scroll into view together, so a late child never waits for the whole list.
 
 Stable API — covered by semantic-versioning guarantees.
 
@@ -53,6 +54,20 @@ unregister(el: HTMLElement): void
 | Parameter | Type | Optional | Description |
 | --- | --- | --- | --- |
 | `el` | `HTMLElement` |  |  |
+
+### enter
+
+```ts
+enter(el: HTMLElement, play: (delay: number) => void): () => void
+```
+
+Each child has its own IntersectionObserver, and the browser runs all their callbacks in one task
+with microtasks in between, so the group is only complete on the next frame.
+
+| Parameter | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `el` | `HTMLElement` |  |  |
+| `play` | `(delay: number) => void` |  |  |
 
 ### getDelay
 

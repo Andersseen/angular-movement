@@ -41,6 +41,7 @@ src/                         ← THE DEMO SITE (AnalogJS: Vite + SSR + file-base
 
 e2e/                         ← Playwright tests against the dev server
 e2e-static/                  ← Playwright tests against the production build (`wrangler pages dev`, = Cloudflare Pages)
+e2e-library/                 ← Playwright tests of the built library and the docs examples, without the site (`pnpm e2e:library`)
 vite.config.ts               ← alias: movement → projects/movement/src/public-api.ts
 ```
 
@@ -504,6 +505,11 @@ keyframe the animation started from, the end keyframe is written instead.
 - `moveDrag` release runs its own frame loop and registers as the host's active player, so
   `MoveAnimator.set()`/`clear()` cancel it. `externally-positioned.ts` tells the next drag that
   `MoveAnimator` moved the element, so that offset is not taken for a new origin.
+- `engines/continue-frames.ts` (spec 031) makes an interrupted directive start from what is on screen. It
+  cancels that directive's own player only, so `lift` and `press` keep composing on one element.
+  `engines/leave-cycle.ts` owns one element's leave and its way back for the four directives that leave.
+- `engines/server-elements.ts` (spec 032): with `hydratedEntrances: 'skip'`, an environment initializer
+  remembers the elements that exist before Angular creates any; entrances ask it about their host.
 - `engines/reduced-fade.ts` is the `reducedMotion: 'fade'` path.
 
 ## Motion switches (spec 029)

@@ -515,7 +515,9 @@ test.describe('demo pages', () => {
     await page.goto('/demos/text');
     await waitForHydration(page);
 
-    const heading = page.locator('h2', { hasText: 'Animate Text' });
+    const heading = page.locator('h2', {
+      hasText: 'Every word stays whole when a long headline wraps',
+    });
     await expect(heading).toBeVisible();
 
     // moveText splits into spans on a microtask after render — count is 0 for one tick.

@@ -1,3 +1,4 @@
+import { MoveKeyframes } from '../presets/presets.types';
 import { AnimationControls } from './animation-controls';
 
 /**
@@ -55,19 +56,45 @@ export function releaseScopedChannels(host: Element, channels: readonly string[]
   }
 }
 
+/** What each unfinished player is animating, so whatever interrupts it can carry on from there. */
+const playing = new WeakMap<AnimationControls, MoveKeyframes>();
+
+export function runningFrames(
+  controls: AnimationControls | null | undefined,
+): MoveKeyframes | undefined {
+  return controls ? playing.get(controls) : undefined;
+}
+
+/** `moveEnter`'s player per host: `moveLeave`, a different directive, has to take over from it. */
+const entrances = new WeakMap<Element, AnimationControls>();
+
+export function registerEntrance(host: Element, controls: AnimationControls | null): void {
+  if (controls) entrances.set(host, controls);
+}
+
+export function entranceOf(host: Element): AnimationControls | undefined {
+  return entrances.get(host);
+}
+
 /**
  * Registers `controls` as the host's current engine-driven player, replacing whatever was
  * registered before. Self-clears once the player settles, so a stale reference is never handed
  * back to a later caller.
  */
-export function registerActivePlayer(host: Element, controls: AnimationControls | null): void {
+export function registerActivePlayer(
+  host: Element,
+  controls: AnimationControls | null,
+  frames?: MoveKeyframes,
+): void {
   if (!controls) {
     activePlayers.delete(host);
     return;
   }
 
   activePlayers.set(host, controls);
+  if (frames) playing.set(controls, frames);
   void controls.finished.then(() => {
+    playing.delete(controls);
     if (activePlayers.get(host) === controls) {
       activePlayers.delete(host);
     }

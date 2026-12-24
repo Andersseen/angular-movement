@@ -437,7 +437,95 @@ async function routeChecks({ browser, check, url, devUrl, distDir }) {
   });
 }
 
-async function runBrowserChecks({ distDir, devDir, major, versions, orchestration }) {
+/** `hydratedEntrances` (spec 032): what the server painted never disappears, the rest still enters. */
+async function hydratedEntranceChecks({ browser, check, url }) {
+  const context = await browser.newContext({ viewport: { width: 1000, height: 900 } });
+  // The faintest anything painted by the server ever gets, and everything that is animated.
+  await context.addInitScript(() => {
+    window.__faintest = 1;
+    window.__animated = [];
+    const native = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const id = this.closest('[data-testid]')?.dataset.testid;
+      // The shell around the route keeps the default and does replay its entrances.
+      if (id?.startsWith('hyd')) window.__animated.push(id);
+      return native.apply(this, args);
+    };
+    const sample = () => {
+      for (const el of document.querySelectorAll('[data-painted], [data-painted] *')) {
+        const opacity = Number(getComputedStyle(el).opacity);
+        if (opacity >= window.__faintest) continue;
+        window.__faintest = opacity;
+        window.__faintestHtml = el.outerHTML.slice(0, 160);
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+  const open = async (path) => {
+    const page = await context.newPage();
+    await page.goto(url + path);
+    await textIs(page, 'hydrated', 'client');
+    await page.waitForTimeout(500);
+    return page;
+  };
+  const click = (page, id) => page.locator(`[data-testid="${id}"]`).click();
+  const animated = (page, id) => poll(page, (name) => window.__animated.includes(name), id);
+
+  await check("Hydrated entrances: by default they hide what was painted ('play')", async () => {
+    const page = await open('/hydrated-play');
+    const faintest = await page.evaluate(() => window.__faintest);
+    assert(faintest < 0.5, `expected the entrance to replay, faintest opacity ${faintest}`);
+    await page.close();
+  });
+
+  const page = await open('/hydrated');
+  await check("Hydrated entrances: 'skip' never hides or animates what was painted", async () => {
+    const seen = await page.evaluate(() => [
+      window.__faintest,
+      window.__animated,
+      window.__faintestHtml,
+    ]);
+    assert(seen[0] === 1, `opacity ${seen[0]}: ${seen[2]}`);
+    assert(seen[1].length === 0, `animated: ${seen[1].join(', ')}`);
+  });
+  await check(
+    "Hydrated entrances: with 'skip', state changes, exits and new elements animate",
+    async () => {
+      await click(page, 'hyd-change');
+      await animated(page, 'hyd-state');
+      await click(page, 'hyd-add');
+      await animated(page, 'hyd-added');
+      await click(page, 'hyd-close');
+      await animated(page, 'hyd-exit');
+      await page.waitForSelector('[data-testid="hyd-exit"]', { state: 'detached' });
+    },
+  );
+  await check("Hydrated entrances: 'skip' covers a @defer block hydrated later", async () => {
+    await click(page, 'hyd-defer');
+    await animated(page, 'hyd-opened');
+    const replayed = await page.evaluate(() => window.__animated.includes('hyd-defer'));
+    assert(!replayed, 'the deferred block entered again');
+  });
+  await check(
+    "Hydrated entrances: with 'skip', what is further down enters when reached",
+    async () => {
+      const early = await page.evaluate(() => window.__animated.filter((id) => id.includes('far')));
+      assert(early.length === 0, 'animated before it was reached');
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await animated(page, 'hyd-far');
+      await animated(page, 'hyd-far-text');
+      await poll(
+        page,
+        () => getComputedStyle(document.querySelector('[data-testid="hyd-far"]')).opacity === '1',
+      );
+    },
+  );
+  await context.close();
+}
+
+async function runBrowserChecks({ distDir, devDir, major, versions, features }) {
+  const { orchestration, hydratedEntrances } = features;
   const { check, rows } = createChecks();
   const browser = await chromium.launch();
   const { server, url } = await serve(distDir);
@@ -923,7 +1011,8 @@ async function runBrowserChecks({ distDir, devDir, major, versions, orchestratio
         const actual = await page.evaluate(() => {
           const el = document.querySelector('[data-testid="unicode"]');
           return {
-            units: Array.from(el.querySelectorAll('span'), (s) => s.textContent),
+            // The innermost boxes: each grapheme sits in its word, inside one hidden container.
+            units: Array.from(el.querySelectorAll('span:not(:has(*))'), (s) => s.textContent),
             label: el.getAttribute('aria-label'),
             text: el.textContent,
           };
@@ -1016,6 +1105,8 @@ async function runBrowserChecks({ distDir, devDir, major, versions, orchestratio
     } finally {
       dev.server.close();
     }
+
+    if (hydratedEntrances) await hydratedEntranceChecks({ browser, check, url });
 
     // --- prefers-reduced-motion ----------------------------------------------------------------
     const CARD_SEL = '[data-testid="dash-card"]';
@@ -1155,10 +1246,10 @@ async function runBrowserChecks({ distDir, devDir, major, versions, orchestratio
   }
 }
 
-/** Whether the installed package declares the motion scope (spec 025). */
-function hasMotionScope(dir) {
+/** Whether the installed package declares `name`: a published version may predate a feature. */
+function declares(dir, name) {
   const types = join(dir, 'node_modules/angular-movement/types/angular-movement.d.ts');
-  return existsSync(types) && readFileSync(types, 'utf8').includes('injectMotionScope');
+  return existsSync(types) && readFileSync(types, 'utf8').includes(name);
 }
 
 /** The dependency specifier under test: a published version, a given artifact, or a fresh pack. */
@@ -1223,7 +1314,7 @@ for (const major of majors) {
     info('  installing (npm; strict peers, explicit peer check if npm itself crashes)…');
     installWithPeerCheck(dir, 'angular-movement', (m) => info(`  ${m}`));
     if (registry) ok(`  installed from the registry (${assertRegistryInstall(dir, registry)})`);
-    const orchestration = hasMotionScope(dir);
+    const orchestration = declares(dir, 'injectMotionScope');
     if (!orchestration) {
       writeFileSync(
         join(dir, 'src/orchestration-app.ts'),
@@ -1231,6 +1322,11 @@ for (const major of majors) {
       );
       rmSync(join(dir, 'src/orchestration.ts'));
       info('  no injectMotionScope in this package: orchestration checks are not run');
+    }
+    const hydratedEntrances = declares(dir, 'hydratedEntrances');
+    if (!hydratedEntrances) {
+      writeFileSync(join(dir, 'src/hydrated.ts'), 'export const HYDRATED_ROUTES = [];\n');
+      info('  no hydratedEntrances in this package: its checks are not run');
     }
     info('  building + prerendering (AOT, production)…');
     run('npx', ['ng', 'build'], dir);
@@ -1259,7 +1355,7 @@ for (const major of majors) {
       devDir: join(dir, 'dist-dev/browser'),
       major,
       versions,
-      orchestration,
+      features: { orchestration, hydratedEntrances },
     });
     evidence.push(result);
     const failed = result.checks.filter((r) => !r.passed);

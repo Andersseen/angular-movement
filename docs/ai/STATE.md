@@ -17,6 +17,13 @@
 | Angular peer range     | `^21.2.0 \|\| ^22.0.0`; repo builds on Angular 22.3                                                            |
 | Site                   | Analog 2.x + Doqs 0.11 (Analog 3 blocked, see gotchas)                                                         |
 
+## In progress: external audit, phase by phase
+
+Phases 1 (spec 030), 3 (spec 031, interruptions) the `inert` part of phase 8 and spec 032 (`hydratedEntrances`) are under `## Unreleased` in `CHANGELOG.md`.
+
+The home page has eight sections (`e2e/home.spec.ts` counts them). The live editor is a tab of the
+examples window, which must fit under the header at 1440 × 900 or its controls are out of reach.
+
 ## Open limitations (recorded, not claimed)
 
 - No physical iOS/Android device, real Safari, VoiceOver or NVDA run in any milestone.
@@ -27,14 +34,25 @@
 
 ## Known gotchas / open issues (do not "fix" these blindly — they are known)
 
-- **The static e2e "replay a click that lands before hydration" test can fail on a first, cold run.**
-  It failed once in CI (both attempts) on the `lumen-icons` 0.3.1 bump and passed on the next run;
-  locally only the first run after a build failed. Cause not established.
+- **A light-theme visitor's click on the theme button before hydration is dropped.** The server renders the
+  dark icon, hydration replaces it, and the replayed event's target is gone. Harmless: that button offered
+  "Switch to light theme" to someone already in light. Tests of event replay must emulate dark.
 - **Static prerender on Angular's Vite plugin 2.9.1** can lose compiled output when the client
   build ends before SSR. Run 48494260211 caught the malformed `/demos/orchestration` page.
   Spec 027 tracks updating Analog and validating HTML during the production build.
 - **A Release PR merged while an earlier push's release run is inside release-please leaves a stale
   duplicate PR** (#121 → #132). `prepare` now rejects it; close it, never merge it (`docs/RELEASING.md`).
+- **Every `moveInView` has its own IntersectionObserver**, and microtasks run between their callbacks. A
+  stagger group therefore closes on the next animation frame (`MoveStaggerDirective.enter`), not in a
+  microtask.
+- **`moveText` words are `white-space: nowrap` boxes only when the browser could not break them
+  unsplit** (`canBreakWords`, `BREAKS_INSIDE`). An unconditional `nowrap` overflows more than plain text;
+  none at all lets flex and grid shrink the host below its longest word.
+- **Exits return a player that is cancelled when the element is shown again.** `LeaveCycle.back()` cancels
+  it, which resolves `finished`; the presence directives already ignore a leave they revived.
+- **Playwright's ARIA snapshot ignores `inert`.** Assert on the attribute, or on Chromium's own tree
+  through CDP (`e2e-library/leaving-inert.spec.ts`).
+- **`e2e-library/` runs against `dist/movement`**: rebuild the library before `pnpm e2e:library`.
 - **Playwright keeps every page `visible`.** CDP `Page.setWebLifecycleState`, minimising and covering
   tabs do not stop `requestAnimationFrame`; the lifecycle harness emulates suspension in-page.
 - **Springs take one Euler step when it is stable, else the exact solution** (`engines/spring-step.ts`).

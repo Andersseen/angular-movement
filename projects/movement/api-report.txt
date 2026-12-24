@@ -784,6 +784,11 @@ interface MoveStaggerProvider {
   register(el: HTMLElement): void;
   unregister(el: HTMLElement): void;
   getDelay(el: HTMLElement): number;
+  /**
+   * Plays elements that become visible in the same frame as one group: `play` runs on the next frame
+   * with the element's delay inside that group. Returns a function that withdraws the element.
+   */
+  enter(el: HTMLElement, play: (delay: number) => void): () => void;
 }
 /**
  * Stable API — covered by semantic-versioning guarantees.
@@ -793,13 +798,14 @@ interface MoveStaggerProvider {
 export type MoveStaggerDirection = 'first' | 'last' | 'center';
 /**
  * Gives each animated child a delay from its DOM order, from the first, last or centre child, so
- * lists cascade without index bookkeeping.
+ * lists cascade without index bookkeeping. Children that use `moveInView` are ordered among the ones
+ * that scroll into view together, so a late child never waits for the whole list.
  *
  * Stable API — covered by semantic-versioning guarantees.
  *
  * @stability stable
  */
-export declare class MoveStaggerDirective implements MoveStaggerProvider {
+export declare class MoveStaggerDirective implements MoveStaggerProvider, OnDestroy {
   #private;
   /**
    * Delay between consecutive children — a `MoveTime`: a number is milliseconds, or
@@ -811,6 +817,12 @@ export declare class MoveStaggerDirective implements MoveStaggerProvider {
   readonly moveStaggerDirection: import("@angular/core").InputSignal<MoveStaggerDirection>;
   register(el: HTMLElement): void;
   unregister(el: HTMLElement): void;
+  /**
+   * Each child has its own IntersectionObserver, and the browser runs all their callbacks in one task
+   * with microtasks in between, so the group is only complete on the next frame.
+   */
+  enter(el: HTMLElement, play: (delay: number) => void): () => void;
+  ngOnDestroy(): void;
   getDelay(el: HTMLElement): number;
   static ɵfac: i0.ɵɵFactoryDeclaration<MoveStaggerDirective, never>;
   static ɵdir: i0.ɵɵDirectiveDeclaration<MoveStaggerDirective, "[moveStagger]", never, {
@@ -945,7 +957,7 @@ export declare class MoveScrollDirective implements OnInit, OnDestroy {
 }
 /**
  * Structural directive that keeps its view mounted until every registered leave animation inside
- * it has finished.
+ * it has finished. While it leaves, the view is `inert`: no focus, clicks or assistive technology.
  *
  * Stable API — covered by semantic-versioning guarantees.
  *
@@ -1004,7 +1016,8 @@ export interface MovePresenceForContext<T> {
  *
  * `@for` destroys an embedded view the moment its item leaves the source array, which is why exit
  * animations are impossible inside it. This directive renders the list itself, so it can keep a
- * removed item's view in the DOM until that item's own leave animations resolve.
+ * removed item's view in the DOM until that item's own leave animations resolve. A leaving row is
+ * `inert`: no focus, clicks or assistive technology.
  *
  * Stable API — covered by semantic-versioning guarantees.
  *
@@ -2232,6 +2245,14 @@ export interface MovementConfig {
    * applied instantly. Gestures, scroll, loops and text stay instant, and so does `disabled`.
    */
   reducedMotion?: 'instant' | 'fade';
+  /**
+   * What entrances do on elements that came in the server's HTML, which the visitor already sees when
+   * hydration starts. `'play'` (default) hides them and plays the entrance. `'skip'` goes straight to
+   * its end state for `moveEnter`, `[move]` and `[moveAnimation]`, and for the `moveInView` and
+   * `moveText` that are on screen; the ones further down still enter when they are reached. Elements
+   * the client creates later, state changes and exits always animate.
+   */
+  hydratedEntrances?: 'play' | 'skip';
 }
 /**
  * The built-in timing defaults (duration, easing, delay) used when nothing is configured.

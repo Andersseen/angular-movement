@@ -374,6 +374,21 @@ const FRAME_TO_STYLE_KEYS: Record<string, readonly string[]> = {
   blur: ['filter'],
 };
 
+/** Every inline style an animation of these keys can leave behind. */
+export function inlineStyleKeys(keys: readonly string[]): string[] {
+  return keys.flatMap((key) => {
+    if (key === 'pathLength' || key === 'pathOffset')
+      return ['strokeDasharray', 'strokeDashoffset'];
+    // Over an inline `transform` the individual properties are written into it.
+    if (TRANSFORM_STYLE_KEYS.has(FRAME_TO_STYLE_KEYS[key]?.[0])) {
+      return [...FRAME_TO_STYLE_KEYS[key], 'transform'];
+    }
+    return FRAME_TO_STYLE_KEYS[key] ?? [key];
+  });
+}
+
+const TRANSFORM_STYLE_KEYS = new Set(['translate', 'scale', 'rotate', 'transform']);
+
 export function applyComposedStyle(el: Element, style: ComposedKeyframe): void {
   const styledEl = el as HTMLElement;
   if (style.opacity !== undefined) styledEl.style.opacity = `${style.opacity}`;
@@ -406,18 +421,7 @@ export function clearComposedStyle(el: Element, extraKeys?: readonly string[]): 
     return;
   }
 
-  const styleKeys = new Set<string>();
-
-  for (const key of extraKeys) {
-    const mapped = FRAME_TO_STYLE_KEYS[key];
-    if (mapped) {
-      for (const styleKey of mapped) {
-        styleKeys.add(styleKey);
-      }
-    } else {
-      styleKeys.add(key);
-    }
-  }
+  const styleKeys = new Set(extraKeys.flatMap((key) => FRAME_TO_STYLE_KEYS[key] ?? [key]));
 
   for (const key of styleKeys) {
     if (key === 'opacity') styledEl.style.opacity = '';

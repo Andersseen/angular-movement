@@ -28,9 +28,19 @@ Toggle the panel with the control or the button in the preview. [Open the full p
 
 Plain `@for (row of rows(); track row.id)` is still right when rows never need an exit animation.
 
+## Opening and closing halfway
+
+Closing something that is still entering starts its leave animation from what is on screen. Showing it again before it is removed takes it back to rest from there, with the duration and easing (or spring) it was leaving with, and its inline styles end as they were. The same holds for `moveLeave`, `[move]`, `[moveAnimation]` and `moveVariants`, in views and in lists.
+
+## Focus while something leaves
+
+What is leaving is still painted, but it is already closed for the visitor: both directives mark it `inert` until it is removed or shown again, so it takes no focus, clicks or keys and screen readers skip it.
+
+If focus was inside, the browser drops it when closing starts. Move it yourself in the same handler that closes, normally back to the control that opened the panel.
+
 ## Skip the entrance after hydration, keep the exit
 
-Content rendered on the server is already visible on the first paint, so fading it in again after hydration looks like a flicker. Disable the entrance until something actually changes. `moveDisabled` is read **when the element leaves**, not only when it entered, so the server-rendered item still plays its exit once it is replaced:
+Content rendered on the server is already visible on the first paint, so fading it in again after hydration looks like a flicker. `provideMovement({ hydratedEntrances: 'skip' })` turns that entrance off for everything the server rendered. For a single element, disable the entrance until something actually changes. `moveDisabled` is read **when the element leaves**, not only when it entered, so the server-rendered item still plays its exit once it is replaced:
 
 ::source{file="src/docs-snippets/presence.ts" region="presence-hydration" title="carousel.ts"}
 

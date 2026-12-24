@@ -1,5 +1,47 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`provideMovement({ hydratedEntrances: 'skip' })`** for server-rendered applications. Content that the
+  visitor already saw in the server's HTML no longer disappears and enters again after hydration, also in
+  `@defer` blocks that hydrate later. It covers `moveEnter`, `[move]`, `[moveAnimation]`, `moveInView` and
+  `moveText`. What is further down still enters when it is reached. The default, `'play'`, is unchanged.
+
+### Changed
+
+- **What is leaving is `inert`.** While `*movePresence` or `*movePresenceFor` plays the leave animation,
+  the elements on their way out no longer take focus, clicks or keys, and screen readers skip them. Before,
+  pressing Enter on a panel that was closing clicked its buttons again. It is undone if the element is shown
+  again. If focus was inside, the browser moves it to the page as soon as closing starts, not when the
+  element is removed: give it back to the control that opened it when you close.
+- **Interrupted animations continue from what is on screen** instead of jumping to one end first. It
+  applies to `moveVariants`, `moveAnimation`, `moveWhileHover`, `moveWhileTap` and `moveWhileFocus`, to
+  what is shown again while `*movePresence` or `*movePresenceFor` is removing it, and to what closes while
+  it is still entering. Animations that are not interrupted play as before.
+  - Leaving a hover, press or focus goes straight back to rest, without replaying the steps between.
+  - A property the new state does not name finishes its way.
+  - An element that is shown again goes back with the timing of its leave animation; before, it reappeared
+    at once.
+
+### Fixed
+
+- **`moveInView` children of `moveStagger` cascade.** They ignored the stagger and all started at once,
+  including in the README example. Children that scroll into view together are staggered among themselves
+  (`first`, `last` and `center`), and the delay is added to `moveDelay`. A child that appears alone starts
+  at once, however long the list is.
+- **`moveText` no longer divides words at the end of a line.** With `moveTextSplit="chars"` a line could
+  break between any two letters. Lines now break where they do without the directive, in both split
+  modes.
+- **`moveText` in Firefox with a screen reader.** The spaces between hidden letters were exposed on their
+  own, so Orca read a heading, link or button of several words as one space. All visible content is now
+  inside a single `aria-hidden` container. If your CSS or tests selected `[moveText] > span`, the
+  characters are two levels deeper.
+- **`moveLayout` no longer restarts a running animation in Safari when nothing moved.** WebKit advances
+  an animation between two measurements of the same render, so on a busy page an unrelated render could
+  read a few pixels of false movement and start the animation again from where it was.
+
 ## [1.8.1] - 2026-12-23
 
 **Full changelog:** [v1.8.0...v1.8.1](https://github.com/Andersseen/angular-movement/compare/v1.8.0...v1.8.1)

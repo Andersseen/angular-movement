@@ -26,6 +26,8 @@ import {
   prefersReducedMotion,
   resolveMovementConfig,
 } from './move-animation.utils';
+import { continueFrames } from '../engines/continue-frames';
+import { LeaveCycle } from '../engines/leave-cycle';
 import { AnimationControls } from '../engines/animation-controls';
 import { MOVE_STAGGER_PARENT } from '../tokens/stagger.tokens';
 import { MOVE_PRESENCE_PARENT, MovePresenceChild } from '../tokens/presence.tokens';
@@ -86,6 +88,9 @@ export class MoveVariantsDirective implements MoveVariantsProvider, MovePresence
   /** Bumped by every leave, cancel and destroy so a deferred leave can tell it is stale. */
   #leaveToken = 0;
   #previousState: Record<string, MoveStateValue | undefined> | null = null;
+  /** The state to go back to if the element is shown again while it leaves. */
+  #shownState: Record<string, MoveStateValue | undefined> | null = null;
+  readonly #cycle = new LeaveCycle(this.#engine, this.#host.nativeElement);
   readonly #orchestratedChildren = new Set<HTMLElement>();
 
   readonly activeVariant = computed(() => {
@@ -101,7 +106,7 @@ export class MoveVariantsDirective implements MoveVariantsProvider, MovePresence
       const variantName = this.activeVariant();
       if (!variantName) return;
 
-      this.#currentPlayer?.cancel();
+      this.#cycle.forget();
       this.#currentPlayer = this.#playVariant(variantName);
     });
   }
@@ -178,24 +183,28 @@ export class MoveVariantsDirective implements MoveVariantsProvider, MovePresence
         prefersReducedMotion(this.#documentRef) || motionOff(this.#defaults, this.moveDisabled());
       if (disabled || !exitVariant) return;
 
-      this.#currentPlayer?.cancel();
-      this.#currentPlayer = this.#playVariant(exitVariant);
+      this.#shownState = this.#previousState;
+      this.#currentPlayer = this.#playVariant(exitVariant, true);
       return this.#currentPlayer?.finished;
     });
   }
 
   cancelLeave(): void {
     this.#leaveToken += 1;
-    this.#currentPlayer?.cancel();
-    this.#currentPlayer = null;
+    if (!this.#shownState) return;
+    this.#previousState = this.#shownState;
+    this.#shownState = null;
+    this.#currentPlayer = this.#cycle.back(
+      prefersReducedMotion(this.#documentRef) || motionOff(this.#defaults, this.moveDisabled()),
+    );
   }
 
-  #playVariant(variantName: string): AnimationControls | null {
-    const variants = this.moveVariants();
-    if (!variants) return null;
-
-    const state = variants[variantName];
-    if (!state) return null;
+  #playVariant(variantName: string, leaving = false): AnimationControls | null {
+    const state = this.moveVariants()?.[variantName];
+    if (!state) {
+      this.#currentPlayer?.cancel();
+      return null;
+    }
 
     const { spring, duration, easing, delay, transition, when, ...keyframesMap } = state;
     const stateValues = pickStateValues(keyframesMap);
@@ -221,12 +230,18 @@ export class MoveVariantsDirective implements MoveVariantsProvider, MovePresence
       prefersReducedMotion(this.#documentRef),
     );
 
-    return this.#engine.play(this.#host.nativeElement, keyframes, {
+    const host = this.#host.nativeElement;
+    const options = {
       config: this.#config,
       spring: spring ?? this.moveSpring(),
-      disabled: this.#config.disabled,
       transition: transition ?? this.moveTransition(),
-    });
+    };
+    if (leaving) return this.#cycle.leave(this.#currentPlayer, keyframes, options);
+
+    const { disabled } = this.#config;
+    if (disabled) this.#currentPlayer?.cancel();
+    const frames = continueFrames(host, this.#currentPlayer, keyframes);
+    return this.#engine.play(host, frames, { ...options, disabled });
   }
 }
 

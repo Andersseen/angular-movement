@@ -55,12 +55,22 @@ const approach = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
       display: block;
       mask-image: linear-gradient(transparent, #000 10%, #000 78%, transparent);
     }
-    /* Centred copy sits on the sphere: a soft pool of background keeps it readable. */
+    /* The copy sits on the sphere: a soft pool of background keeps it readable. */
     .hero-flow-scrim {
       position: absolute;
       inset: 0;
       background: radial-gradient(ellipse 38% 30% at 50% 48%, var(--color-bg) 0%, transparent 100%);
       opacity: 0.72;
+    }
+    /* From lg the copy moves to the left column, and the demo card has its own background. */
+    @media (min-width: 1024px) {
+      .hero-flow-scrim {
+        background: radial-gradient(
+          ellipse 38% 40% at 28% 48%,
+          var(--color-bg) 0%,
+          transparent 100%
+        );
+      }
     }
   `,
 })

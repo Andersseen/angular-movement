@@ -349,6 +349,10 @@ jobs:
       - name: Build library
         run: pnpm exec ng build movement
 
+      # Small templates and the documentation's own examples, mounted without the demo site.
+      - name: Library behaviour (Chromium, Firefox, WebKit)
+        run: pnpm run e2e:library
+
       - name: Lifecycle invariants (Chromium)
         run: >-
           node scripts/perf/lifecycle.mjs --scenarios dashboard,mount,hidden,scroll --cycles 200

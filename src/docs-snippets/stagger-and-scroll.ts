@@ -5,6 +5,7 @@ import {
   MoveLoopDirective,
   MoveScrollDirective,
   MoveStaggerDirective,
+  MoveTextDirective,
 } from 'angular-movement';
 
 // #region doqs:stagger-list
@@ -38,6 +39,20 @@ export class Features {
 })
 export class Sections {}
 // #endregion doqs:stagger-reveal
+
+// #region doqs:stagger-text
+@Component({
+  selector: 'app-headline',
+  imports: [MoveTextDirective],
+  template: `
+    <h2 moveText="fade-up" moveTextStagger="20ms">Motion that keeps every word whole</h2>
+    <p moveText="fade-up" moveTextSplit="words" moveTextStagger="40ms">
+      Split by words when the text is longer than a headline.
+    </p>
+  `,
+})
+export class Headline {}
+// #endregion doqs:stagger-text
 
 // #region doqs:scroll-linked
 @Component({

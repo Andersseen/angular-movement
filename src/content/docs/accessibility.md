@@ -46,8 +46,10 @@ If an instant jump loses context, opt in to a fade: `provideMovement({ reducedMo
 ## SSR and hydration
 
 - The server renders your HTML as written; animation APIs are no-ops on the server.
-- Movement does not hide content before hydration. Prefer CSS for critical above-the-fold motion.
-- Elements that animate in from `opacity: 0` start once the app has booted. Content below the fold is a good fit for `moveInView`.
+- Movement does not hide content before hydration, so an entrance on content that is already visible makes it disappear and enter again once the app has booted. Use a [CSS animation](/docs/get-started#3-import-the-directive-each-component-uses) for content above the fold.
+- `provideMovement({ hydratedEntrances: 'skip' })` leaves what the server already painted as it is, for the whole application. `moveInView` and `moveText` still enter when they are further down the page, and what the client creates later enters as usual.
+- Content below the fold is a good fit for `moveInView`.
+- When the same element must animate later, turn its first entrance off with `moveDisabled`, as the carousel in the [presence guide](/docs/guides/presence) does.
 
 ## Keyboard and focus
 
@@ -91,7 +93,7 @@ the same unit, zero included: write `'0px'`, not `'0'`.
 `moveText` with `moveTextSplit="chars"` animates user-perceived characters (grapheme clusters, via
 `Intl.Segmenter`): joined emoji, skin tones, flags and combining accents stay whole. Where
 `Intl.Segmenter` is missing it animates whole words rather than splitting characters apart. The
-server renders the text unsplit. The animated pieces are `aria-hidden`, and the text stays exposed
+server renders the text unsplit. Everything visible sits in one `aria-hidden` container, and the text stays exposed
 once: as `aria-label` on hosts that may be named (headings, buttons, links, elements with a nameable
 `role`), and as a visually hidden copy everywhere else: on generic hosts such as `<p>` or `<span>`,
 where ARIA does not allow a name, on grouping roles such as `region`, and on any host you named

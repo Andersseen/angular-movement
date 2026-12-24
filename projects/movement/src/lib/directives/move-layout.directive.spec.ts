@@ -248,6 +248,32 @@ describe('MoveLayoutDirective', () => {
       expect(first.cancel).not.toHaveBeenCalled();
     });
 
+    it('tells a real layout change from a noisy reading of the running FLIP', async () => {
+      // WebKit moves an animation on between two reads, so the recovered box is off by some pixels.
+      let offsetLeft = 10;
+      const layout = { offsetWidth: 100, offsetHeight: 50, offsetTop: 20, offsetParent: null };
+      for (const [name, value] of Object.entries(layout))
+        Object.defineProperty(host, name, { configurable: true, value });
+      Object.defineProperty(host, 'offsetLeft', { configurable: true, get: () => offsetLeft });
+      const first = runningPlayer();
+      playSpy.mockReturnValueOnce(first.player);
+      await render();
+
+      offsetLeft = 40;
+      currentRect = rect({ left: 40, top: 20, width: 100, height: 50 });
+      await render();
+      currentRect = rect({ left: 45, top: 22, width: 98, height: 50 });
+      await render();
+      expect(playSpy).toHaveBeenCalledTimes(1);
+      expect(first.cancel).not.toHaveBeenCalled();
+
+      offsetLeft = 90;
+      currentRect = rect({ left: 90, top: 20, width: 100, height: 50 });
+      await render();
+      expect(playSpy).toHaveBeenCalledTimes(2);
+      expect(first.cancel).toHaveBeenCalledTimes(1);
+    });
+
     it('hands the user their original transform-origin back after any number of replaced FLIPs', async () => {
       const players = [runningPlayer(), runningPlayer(), runningPlayer()];
       players.forEach((p) => playSpy.mockReturnValueOnce(p.player));

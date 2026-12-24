@@ -7,6 +7,8 @@ order: 11
 
 Interaction directives animate **while** something is true — the pointer is over the element, it is pressed, it has focus — and reverse when it stops. They follow their inputs after initialisation, so a bound value can change at any time.
 
+An interrupted animation continues from what is on screen: if the pointer leaves halfway through a lift, the element goes back from there, straight to rest and without a jump. `moveReverseDuration` sets how long that takes.
+
 ## Buttons and links
 
 ::source{file="src/docs-snippets/interactions.ts" region="interactions-button" title="buy-button.ts"}

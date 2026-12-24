@@ -11,7 +11,7 @@ category: directive
 ## Overview
 
 Structural directive that keeps its view mounted until every registered leave animation inside
-it has finished.
+it has finished. While it leaves, the view is `inert`: no focus, clicks or assistive technology.
 
 Stable API — covered by semantic-versioning guarantees.
 
