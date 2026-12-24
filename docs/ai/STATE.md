@@ -34,9 +34,9 @@ examples window, which must fit under the header at 1440 × 900 or its controls 
 
 ## Known gotchas / open issues (do not "fix" these blindly — they are known)
 
-- **The static e2e "replay a click that lands before hydration" test can fail on a first, cold run.**
-  It failed once in CI (both attempts) on the `lumen-icons` 0.3.1 bump and passed on the next run;
-  locally only the first run after a build failed. Cause not established.
+- **A light-theme visitor's click on the theme button before hydration is dropped.** The server renders the
+  dark icon, hydration replaces it, and the replayed event's target is gone. Harmless: that button offered
+  "Switch to light theme" to someone already in light. Tests of event replay must emulate dark.
 - **Static prerender on Angular's Vite plugin 2.9.1** can lose compiled output when the client
   build ends before SSR. Run 48494260211 caught the malformed `/demos/orchestration` page.
   Spec 027 tracks updating Analog and validating HTML during the production build.
