@@ -3,6 +3,18 @@ import { defineConfig, devices } from '@playwright/test';
 const e2ePort = Number(process.env['E2E_PORT'] ?? 5173);
 const baseURL = `http://127.0.0.1:${e2ePort}`;
 
+/**
+ * What also runs on Firefox and WebKit: the behaviour the engines implement differently (WAAPI, pointer
+ * events, IntersectionObserver, layout) and the library's own repeat and composition contracts.
+ *
+ * Deliberately Chromium only:
+ * - The clipboard tests (`docs.spec.ts`, `site-experience.spec.ts`, `e2e-static`): Playwright can grant
+ *   clipboard permissions only there.
+ * - `hero-flow.spec.ts`: launches its own browser with Chromium flags for software WebGL.
+ */
+const CROSS_BROWSER =
+  /(cross-browser|touch|drag-repeat|layout-contract|orchestration|sheet|repeat-contract|composition)\.spec\.ts/;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -34,12 +46,12 @@ export default defineConfig({
       // "Browser support and testing strategy" in docs/ai/ARCHITECTURE.md. The touch suite
       // (e2e/touch.spec.ts) runs here too: touch/pointer semantics differ most between engines.
       name: 'firefox',
-      testMatch: /(cross-browser|touch|drag-repeat|layout-contract|orchestration|sheet)\.spec\.ts/,
+      testMatch: CROSS_BROWSER,
       use: { ...devices['Desktop Firefox'] },
     },
     {
       name: 'webkit',
-      testMatch: /(cross-browser|touch|drag-repeat|layout-contract|orchestration|sheet)\.spec\.ts/,
+      testMatch: CROSS_BROWSER,
       use: { ...devices['Desktop Safari'] },
     },
   ],

@@ -46,7 +46,7 @@ const PILLARS: readonly Pillar[] = [
   {
     icon: 'cube',
     title: 'Native browser animation',
-    body: 'Playback runs on the Web Animations API, so transforms and opacity stay on the compositor. Final styles are committed, not left in a fill. No animation runtime to ship.',
+    body: 'Playback runs on the Web Animations API, so transforms and opacity stay on the compositor. Final styles are committed, not left in a fill. One directive adds about 12 kB gzipped, and CI fails above 13.4 kB.',
     href: '/docs/api',
     cta: 'How it works',
   },

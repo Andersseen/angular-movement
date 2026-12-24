@@ -58,6 +58,8 @@ export interface LayoutMeasurement {
   box: LayoutBox;
   /** The own transform that was inverted, or `null` when it is the identity or unsupported. */
   transform: LayoutTransform | null;
+  /** Whether the box was recovered from under an ancestor's running FLIP. */
+  projected?: boolean;
 }
 
 const EPSILON = 1e-6;
@@ -172,10 +174,12 @@ export function measureLayout(el: HTMLElement): LayoutMeasurement | null {
 
   let x = 0;
   let y = 0;
+  let projected = false;
   for (let node = el.parentElement; node; node = node.parentElement) {
     x += node.scrollLeft;
     y += node.scrollTop;
     if (projecting.has(node)) {
+      projected = true;
       // Undo ancestors before the element's own transform: that transform is in the element's
       // local pixels, which a scaling ancestor stretches. Innermost first, so each step stays in
       // the frame its own ancestors are still applied in.
@@ -190,7 +194,29 @@ export function measureLayout(el: HTMLElement): LayoutMeasurement | null {
   return {
     box: { left: box.left + x, top: box.top + y, width: box.width, height: box.height },
     transform: measured.transform,
+    projected,
   };
+}
+
+/**
+ * The element's layout position and size in whole pixels, which no transform affects; `null` where
+ * there is no layout to read (SVG, test environments).
+ *
+ * Too coarse to animate from, but the only stable reading while a FLIP runs: WebKit moves an
+ * animation on between two reads of the same task, so the painted box and the transform inverted
+ * out of it can belong to different instants, pixels apart when the page is busy.
+ */
+export function readLayoutOffsets(el: HTMLElement): LayoutBox | null {
+  const { offsetWidth: width, offsetHeight: height } = el;
+  if (!width || !height) return null;
+
+  let left = 0;
+  let top = 0;
+  for (let node: Element | null = el; node; node = (node as HTMLElement).offsetParent) {
+    left += (node as HTMLElement).offsetLeft;
+    top += (node as HTMLElement).offsetTop;
+  }
+  return { left, top, width, height };
 }
 
 /** Layout hosts currently mid-FLIP: their transform is not their descendants' movement. */

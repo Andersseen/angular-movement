@@ -38,6 +38,9 @@
   own, so Orca read a heading, link or button of several words as one space. All visible content is now
   inside a single `aria-hidden` container. If your CSS or tests selected `[moveText] > span`, the
   characters are two levels deeper.
+- **`moveLayout` no longer restarts a running animation in Safari when nothing moved.** WebKit advances
+  an animation between two measurements of the same render, so on a busy page an unrelated render could
+  read a few pixels of false movement and start the animation again from where it was.
 
 ## [1.8.1] - 2026-12-23
 

@@ -13,6 +13,7 @@ const HOST_MEMBERS = `
   isOpen = true;
   isActive = false;
   items = signal([{ id: 1, label: 'One' }]);
+  byId = (_: number, item: { id: number }) => item.id;
   open = signal(true);
   busy = signal(false);
   animate = signal(false);

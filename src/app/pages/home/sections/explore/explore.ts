@@ -285,27 +285,52 @@ export class Explore {
   protected readonly variants = ['idle', 'active', 'error'] as const;
   protected readonly variant = signal<(typeof this.variants)[number]>('active');
   protected readonly steps = viewChildren<ElementRef<HTMLElement>>('step');
-  // A tab click scrolls its step into view; the steps it passes must not steal the selection.
-  #pinnedUntil = 0;
+  // A tab click scrolls its step into view; the steps it passes must not steal the selection, so the
+  // story is not followed until that scroll has ended, however long the browser takes.
+  #pinned = false;
+  #settled: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       if (!isBrowser || typeof IntersectionObserver === 'undefined') return;
-      // The step crossing the middle band of the viewport is the active one.
-      const observer = new IntersectionObserver(
-        (entries) => {
-          if (performance.now() < this.#pinnedUntil) return;
-          const hit = entries.find((entry) => entry.isIntersecting);
-          const id = hit?.target.getAttribute('data-step');
-          if (id) this.active.set(id);
-        },
-        { rootMargin: '-45% 0px -45% 0px' },
-      );
+      const observer = new IntersectionObserver(() => this.#follow(), {
+        rootMargin: '-45% 0px -45% 0px',
+      });
       for (const step of this.steps()) observer.observe(step.nativeElement);
-      destroyRef.onDestroy(() => observer.disconnect());
+      const onScroll = () => this.#pinned && this.#releaseWhenStill();
+      addEventListener('scroll', onScroll, { passive: true });
+      destroyRef.onDestroy(() => {
+        observer.disconnect();
+        removeEventListener('scroll', onScroll);
+        clearTimeout(this.#settled);
+      });
     });
+  }
+
+  /**
+   * Selects the step under the middle of the viewport. Measured, not read from the observer's entries:
+   * two neighbours can cross in one batch, and the one that stays would never be reported again.
+   */
+  #follow(): void {
+    if (this.#pinned) return;
+    const middle = innerHeight / 2;
+    const current = this.steps().find(({ nativeElement }) => {
+      const { top, bottom, height } = nativeElement.getBoundingClientRect();
+      return height > 0 && top <= middle && bottom > middle;
+    });
+    const id = current?.nativeElement.dataset['step'];
+    if (id) this.active.set(id);
+  }
+
+  /** `scrollend` is missing in older Safari, so the end is a moment without scroll events. */
+  #releaseWhenStill(): void {
+    clearTimeout(this.#settled);
+    this.#settled = setTimeout(() => {
+      this.#pinned = false;
+      this.#follow();
+    }, 150);
   }
 
   protected select(id: string | undefined): void {
@@ -314,7 +339,8 @@ export class Explore {
     const step = this.steps().find((ref) => ref.nativeElement.dataset['step'] === id);
     // Hidden below lg: the window is the whole section there, so there is nothing to scroll to.
     if (step && step.nativeElement.offsetParent !== null) {
-      this.#pinnedUntil = performance.now() + 900;
+      this.#pinned = true;
+      this.#releaseWhenStill();
       step.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }
