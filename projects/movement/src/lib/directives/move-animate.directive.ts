@@ -16,6 +16,7 @@ import {
 import { optionalTimeAttribute } from '../move-time';
 import { AnimationEngine } from '../engines/animation-engine.service';
 import { playReducedFade, usesReducedFade } from '../engines/reduced-fade';
+import { LeaveCycle } from '../engines/leave-cycle';
 import { AnimationControls } from '../engines/animation-controls';
 import { MOVE_STAGGER_PARENT } from '../tokens/stagger.tokens';
 import { MOVE_PRESENCE_PARENT, MovePresenceChild } from '../tokens/presence.tokens';
@@ -62,7 +63,7 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
 
   #config = this.#defaults;
   #enterPlayer: AnimationControls | null = null;
-  #leavePlayer: AnimationControls | null = null;
+  readonly #cycle = new LeaveCycle(this.#engine, this.#host.nativeElement);
   /** Bumped by every leave, cancel and destroy so a deferred leave can tell it is stale. */
   #leaveToken = 0;
   #played = false;
@@ -134,7 +135,7 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
     this.#stagger?.unregister(this.#host.nativeElement);
     this.#presence?.unregister(this);
     this.#enterPlayer?.cancel();
-    this.#leavePlayer?.cancel();
+    this.#cycle.cancel();
   }
 
   playLeave(): Promise<void> {
@@ -150,32 +151,29 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
       if (token !== this.#leaveToken) return;
 
       const fade = usesReducedFade(this.#defaults, this.#documentRef, this.moveDisabled());
-      const disabled =
-        prefersReducedMotion(this.#documentRef) || motionOff(this.#defaults, this.moveDisabled());
-      if (disabled && !fade) return;
-
-      this.#enterPlayer?.cancel();
+      if (this.#leaveDisabled() && !fade) return;
 
       const frames = this.resolveLeaveFrames();
       if (!frames) return;
 
-      const host = this.#host.nativeElement;
-      this.#leavePlayer = fade
-        ? playReducedFade(this.#engine, host, frames, 'leave', this.#config.delay)
-        : this.#engine.play(host, frames, {
-            config: { ...this.#config, disabled: false },
-            spring: this.moveSpring(),
-            disabled: false,
-          });
-
-      return this.#leavePlayer?.finished;
+      return this.#cycle.leave(this.#enterPlayer, frames, {
+        config: this.#config,
+        spring: this.moveSpring(),
+        fade,
+      })?.finished;
     });
   }
 
   cancelLeave(): void {
     this.#leaveToken += 1;
-    this.#leavePlayer?.cancel();
-    this.#leavePlayer = null;
+    const fade = usesReducedFade(this.#defaults, this.#documentRef, this.moveDisabled());
+    this.#cycle.back(this.#leaveDisabled() && !fade);
+  }
+
+  #leaveDisabled(): boolean {
+    return (
+      prefersReducedMotion(this.#documentRef) || motionOff(this.#defaults, this.moveDisabled())
+    );
   }
 
   private resolveEnterFrames(): MoveKeyframes | null {

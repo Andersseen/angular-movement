@@ -19,7 +19,7 @@
 
 ## In progress: external audit, phase by phase
 
-Phase 1 (spec 030) is under `## Unreleased` in `CHANGELOG.md`.
+Phases 1 (spec 030) and 3 (spec 031, interruptions) are under `## Unreleased` in `CHANGELOG.md`.
 
 ## Open limitations (recorded, not claimed)
 
@@ -42,6 +42,8 @@ Phase 1 (spec 030) is under `## Unreleased` in `CHANGELOG.md`.
 - **`moveText` words are `white-space: nowrap` boxes only when the browser could not break them
   unsplit** (`canBreakWords`, `BREAKS_INSIDE`). An unconditional `nowrap` overflows more than plain text;
   none at all lets flex and grid shrink the host below its longest word.
+- **Exits return a player that is cancelled when the element is shown again.** `LeaveCycle.back()` cancels
+  it, which resolves `finished`; the presence directives already ignore a leave they revived.
 - **`e2e-library/` runs against `dist/movement`**: rebuild the library before `pnpm e2e:library`.
 - **Playwright keeps every page `visible`.** CDP `Page.setWebLifecycleState`, minimising and covering
   tabs do not stop `requestAnimationFrame`; the lifecycle harness emulates suspension in-page.

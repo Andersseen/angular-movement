@@ -1,8 +1,8 @@
 # Spec 031 — Interrumpir una animación sin saltos
 
-- **Status:** draft (a la espera del visto bueno de Andrii)
+- **Status:** implementada; aprobada por Andrii el 2026-12-24, con las salidas que interrumpen una entrada incluidas
 - **Created:** 2026-12-23
-- **Last updated:** 2026-12-23
+- **Last updated:** 2026-12-24
 - **Breaks public API:** no. Cambia el comportamiento visible de API estables al interrumpirlas
 - **Related:** auditoría externa, fase 3; spec 028 (`MoveAnimator` con estado de destino)
 
@@ -25,7 +25,8 @@ Con muelle pasa lo mismo: `moveVariants` salta de 229 px a 200 px en el rebote.
 
 ## Solución propuesta
 
-Una función interna, `continueFrames()`, junto a `animate-to-state.ts`. Antes de cancelar, lee el valor
+Una función interna, `continueFrames()`, junto a `animate-to-state.ts`; `LeaveCycle` la usa para la salida
+y la vuelta de un elemento. Antes de cancelar, lee el valor
 visible de cada propiedad que se va a animar y lo pone como primer valor de los fotogramas nuevos. Después
 se cancela el reproductor anterior **de esa misma directiva** y el motor anima como hasta ahora.
 
@@ -61,12 +62,13 @@ Solo cambia lo que se interrumpe. Una animación que termina o que empieza en re
 | Movimiento reducido y `disabled`        | Igual que hoy: cambio inmediato. Con `reducedMotion: 'fade'`, la opacidad empieza en la visible                                                                               |
 | Servidor                                | Igual que hoy: no se anima                                                                                                                                                    |
 
-## Decisión abierta: cerrar mientras entra
+## Cerrar mientras entra
 
 Es el mismo salto, en sentido contrario, y la auditoría no lo pedía. Si se cierra un panel a mitad de
 `moveEnter` o `[move]`, la salida empieza en el extremo: de 50 px y opacidad 0,5 a 0 px y opacidad 1.
 
-Propuesta: incluirlo, porque usa la misma función. En ese caso la salida empieza en lo visible.
+Andrii aprobó incluirlo. La salida empieza en lo visible. Si el elemento se vuelve a mostrar, termina la
+entrada que se había interrumpido.
 
 ## Fuera de alcance
 
@@ -77,19 +79,19 @@ Propuesta: incluirlo, porque usa la misma función. En ese caso la salida empiez
 
 ## Criterios de aceptación
 
-- [ ] `e2e-library/interruption.spec.ts` interrumpe cada directiva al 25, 50 y 75 %, con y sin muelle. El
+- [x] `e2e-library/interruption.spec.ts` interrumpe cada directiva al 25, 50 y 75 %, con y sin muelle. El
       primer fotograma queda a menos de 0,5 px y 0,01 de opacidad o escala de lo visible, en Chromium,
       Firefox y WebKit
-- [ ] `lift` y `press` a la vez se combinan antes, durante y después de interrumpir cualquiera de los dos
-- [ ] Tests de cada fila de la tabla de casos
-- [ ] Los tests actuales pasan sin relajarlos
-- [ ] `measure-bundle.mjs`: ninguna directiva sube más de 2 KB comprimidos; si alguna lo hace, se avisa
-- [ ] CHANGELOG.md y docs/ai/STATE.md al día
+- [x] `lift` y `press` a la vez se combinan antes, durante y después de interrumpir cualquiera de los dos
+- [x] Tests de cada fila de la tabla de casos
+- [x] Los tests actuales pasan sin relajarlos
+- [x] `measure-bundle.mjs`: ninguna directiva sube más de 2 KB comprimidos; si alguna lo hace, se avisa
+- [x] CHANGELOG.md y docs/ai/STATE.md al día
 
 ## Plan
 
-- [ ] 1. `engines/continue-frames.ts` y sus tests
-- [ ] 2. `moveVariants` y `moveAnimation`
-- [ ] 3. Hover, tap y focus
-- [ ] 4. `cancelLeave()` en presencia y listas
-- [ ] 5. Si se aprueba, las salidas que interrumpen una entrada
+- [x] 1. `engines/continue-frames.ts` y sus tests
+- [x] 2. `moveVariants` y `moveAnimation`
+- [x] 3. Hover, tap y focus
+- [x] 4. `cancelLeave()` en presencia y listas
+- [x] 5. Las salidas que interrumpen una entrada

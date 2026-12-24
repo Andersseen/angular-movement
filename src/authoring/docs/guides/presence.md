@@ -28,6 +28,10 @@ Toggle the panel with the control or the button in the preview. [Open the full p
 
 Plain `@for (row of rows(); track row.id)` is still right when rows never need an exit animation.
 
+## Opening and closing halfway
+
+Closing something that is still entering starts its leave animation from what is on screen. Showing it again before it is removed takes it back to rest from there, with the duration and easing (or spring) it was leaving with, and its inline styles end as they were. The same holds for `moveLeave`, `[move]`, `[moveAnimation]` and `moveVariants`, in views and in lists.
+
 ## Skip the entrance after hydration, keep the exit
 
 Content rendered on the server is already visible on the first paint, so fading it in again after hydration looks like a flicker. Disable the entrance until something actually changes. `moveDisabled` is read **when the element leaves**, not only when it entered, so the server-rendered item still plays its exit once it is replaced:

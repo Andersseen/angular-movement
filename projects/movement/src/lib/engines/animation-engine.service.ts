@@ -109,7 +109,7 @@ export class AnimationEngine {
             if (!controls.cancelled) onDone();
           });
         }
-        registerActivePlayer(host, controls);
+        registerActivePlayer(host, controls, rawFrames);
         return controls;
       }
     }
@@ -131,7 +131,7 @@ export class AnimationEngine {
           options.onDone,
           repeat,
         );
-        registerActivePlayer(host, controls);
+        registerActivePlayer(host, controls, rawFrames);
         return controls;
       }
     }
@@ -155,7 +155,7 @@ export class AnimationEngine {
           options.onDone,
           repeat,
         );
-        registerActivePlayer(host, controls);
+        registerActivePlayer(host, controls, rawFrames);
         return controls;
       }
     }
@@ -169,7 +169,7 @@ export class AnimationEngine {
         iterations,
         options.onDone,
       );
-      registerActivePlayer(host, controls);
+      registerActivePlayer(host, controls, rawFrames);
       return controls;
     } else {
       const controls = new WaapiPlayer(
@@ -185,7 +185,7 @@ export class AnimationEngine {
         options.onDone,
         repeat,
       );
-      registerActivePlayer(host, controls);
+      registerActivePlayer(host, controls, rawFrames);
       return controls;
     }
   }

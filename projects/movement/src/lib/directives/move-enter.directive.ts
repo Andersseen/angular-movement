@@ -11,6 +11,7 @@ import {
 import { optionalTimeAttribute } from '../move-time';
 import { AnimationEngine } from '../engines/animation-engine.service';
 import { playReducedFade, usesReducedFade } from '../engines/reduced-fade';
+import { registerEntrance } from '../engines/active-player-registry';
 import { AnimationControls } from '../engines/animation-controls';
 import { MOVE_STAGGER_PARENT } from '../tokens/stagger.tokens';
 import { warnOnChangeAfterPlay } from '../dev-warn';
@@ -77,6 +78,7 @@ export class MoveEnterDirective implements OnDestroy, OnInit {
       if (usesReducedFade(this.#defaults, this.#documentRef, this.moveDisabled())) {
         const host = this.#host.nativeElement;
         this.#player = playReducedFade(this.#engine, host, frames, 'enter', config.delay);
+        registerEntrance(host, this.#player);
         return;
       }
 
@@ -85,6 +87,7 @@ export class MoveEnterDirective implements OnDestroy, OnInit {
         spring: this.moveSpring(),
         disabled: config.disabled,
       });
+      registerEntrance(this.#host.nativeElement, this.#player);
     });
   }
 

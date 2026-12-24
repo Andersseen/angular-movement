@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Changed
+
+- **Interrupted animations continue from what is on screen** instead of jumping to one end first. It
+  applies to `moveVariants`, `moveAnimation`, `moveWhileHover`, `moveWhileTap` and `moveWhileFocus`, to
+  what is shown again while `*movePresence` or `*movePresenceFor` is removing it, and to what closes while
+  it is still entering. Animations that are not interrupted play as before.
+  - Leaving a hover, press or focus goes straight back to rest, without replaying the steps between.
+  - A property the new state does not name finishes its way.
+  - An element that is shown again goes back with the timing of its leave animation; before, it reappeared
+    at once.
+
 ### Fixed
 
 - **`moveInView` children of `moveStagger` cascade.** They ignored the stagger and all started at once,

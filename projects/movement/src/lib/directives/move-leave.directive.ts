@@ -4,6 +4,7 @@ import { MoveKeyframes, MovePreset, MoveSpring } from '../presets/presets.types'
 import { MOVEMENT_CONFIG } from '../tokens/movement.tokens';
 import {
   afterLeaveBindings,
+  motionOff,
   optionalBooleanAttribute,
   prefersReducedMotion,
   resolveMovementConfig,
@@ -11,8 +12,9 @@ import {
 } from './move-animation.utils';
 import { optionalTimeAttribute } from '../move-time';
 import { AnimationEngine } from '../engines/animation-engine.service';
-import { playReducedFade, usesReducedFade } from '../engines/reduced-fade';
-import { AnimationControls } from '../engines/animation-controls';
+import { usesReducedFade } from '../engines/reduced-fade';
+import { entranceOf } from '../engines/active-player-registry';
+import { LeaveCycle } from '../engines/leave-cycle';
 import { MOVE_PRESENCE_PARENT, MovePresenceChild } from '../tokens/presence.tokens';
 
 /**
@@ -43,10 +45,9 @@ export class MoveLeaveDirective implements OnDestroy, OnInit, MovePresenceChild 
   readonly #defaults = inject(MOVEMENT_CONFIG);
   readonly #documentRef = inject(DOCUMENT);
   readonly #host = inject(ElementRef<HTMLElement>);
-  readonly #engine = inject(AnimationEngine);
   readonly #presence = inject(MOVE_PRESENCE_PARENT, { optional: true });
 
-  #player: AnimationControls | null = null;
+  readonly #cycle = new LeaveCycle(inject(AnimationEngine), this.#host.nativeElement);
   /** Bumped by every leave, cancel and destroy so a deferred leave can tell it is stale. */
   #leaveToken = 0;
 
@@ -57,7 +58,7 @@ export class MoveLeaveDirective implements OnDestroy, OnInit, MovePresenceChild 
   ngOnDestroy(): void {
     this.#leaveToken += 1;
     this.#presence?.unregister(this);
-    this.#player?.cancel();
+    this.#cycle.cancel();
   }
 
   playLeave(): Promise<void> {
@@ -80,23 +81,20 @@ export class MoveLeaveDirective implements OnDestroy, OnInit, MovePresenceChild 
       const fade = usesReducedFade(this.#defaults, this.#documentRef, this.moveDisabled());
       if (config.disabled && !fade) return;
 
-      const host = this.#host.nativeElement;
       const frames = resolveMoveFrames(this.moveLeave(), 'leave');
-      this.#player = fade
-        ? playReducedFade(this.#engine, host, frames, 'leave', config.delay)
-        : this.#engine.play(host, frames, {
-            config,
-            spring: this.moveSpring(),
-            disabled: false,
-          });
-
-      return this.#player?.finished;
+      return this.#cycle.leave(entranceOf(this.#host.nativeElement), frames, {
+        config,
+        spring: this.moveSpring(),
+        fade,
+      })?.finished;
     });
   }
 
   cancelLeave(): void {
     this.#leaveToken += 1;
-    this.#player?.cancel();
-    this.#player = null;
+    const fade = usesReducedFade(this.#defaults, this.#documentRef, this.moveDisabled());
+    const off =
+      prefersReducedMotion(this.#documentRef) || motionOff(this.#defaults, this.moveDisabled());
+    this.#cycle.back(off && !fade);
   }
 }
