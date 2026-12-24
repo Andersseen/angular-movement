@@ -41,6 +41,7 @@ src/                         ← THE DEMO SITE (AnalogJS: Vite + SSR + file-base
 
 e2e/                         ← Playwright tests against the dev server
 e2e-static/                  ← Playwright tests against the production build (`wrangler pages dev`, = Cloudflare Pages)
+e2e-library/                 ← Playwright tests of the built library and the docs examples, without the site (`pnpm e2e:library`)
 vite.config.ts               ← alias: movement → projects/movement/src/public-api.ts
 ```
 

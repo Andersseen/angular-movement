@@ -17,9 +17,15 @@ order: 14
 
 The children use `moveEnter`, which is one-shot, so the playground recreates the list when a setting changes. [Open the full stagger playground](/demos/stagger).
 
-Combine it with `moveInView` to reveal sections one after another as they scroll into view:
+Combine it with `moveInView` to reveal sections one after another as they scroll into view. Only the children that appear together are staggered, and the delay is added to their `moveDelay`: a row of a grid cascades, while the twentieth item of a long list starts as soon as it is seen.
 
 ::source{file="src/docs-snippets/stagger-and-scroll.ts" region="stagger-reveal" title="sections.ts"}
+
+## Animate text
+
+[[api:MoveTextDirective]] splits static text into characters or words and staggers them. Words are never divided at the end of a line, and assistive technology reads the text once.
+
+::source{file="src/docs-snippets/stagger-and-scroll.ts" region="stagger-text" title="headline.ts"}
 
 ## Scroll-linked motion
 

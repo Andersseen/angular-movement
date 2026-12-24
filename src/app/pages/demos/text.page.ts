@@ -11,6 +11,9 @@ import { MoveTextDirective, MovePreset } from 'movement';
 import { DemoContainer, DemoState } from '../../shared/components/demo-container/demo-container';
 import { ALL_PRESETS, DEFAULT_CONTROLS } from '../../shared/utils/demo.utils';
 
+/** Long enough to wrap at every viewport, which is where splitting into characters goes wrong. */
+const DEMO_TEXT = 'Every word stays whole when a long headline wraps';
+
 export const routeMeta: RouteMeta = { title: 'moveText demo — Angular Movement' };
 
 @Component({
@@ -79,7 +82,7 @@ export default class DemoText {
         id: 'text',
         type: 'text' as const,
         label: 'Text Content',
-        value: 'Animate Text',
+        value: DEMO_TEXT,
       },
     ],
   };
@@ -96,7 +99,7 @@ export default class DemoText {
   protected easing = signal('ease');
   protected split = signal<'chars' | 'words'>('chars');
   protected stagger = signal(30);
-  protected text = signal('Animate Text');
+  protected text = signal(DEMO_TEXT);
   protected showDemo = signal(true);
 
   protected onStateChange(state: DemoState): void {
@@ -105,7 +108,7 @@ export default class DemoText {
     this.easing.set(state.easing);
     this.split.set((state['split'] as 'chars' | 'words') ?? 'chars');
     this.stagger.set((state['stagger'] as number) ?? 30);
-    this.text.set((state['text'] as string) || 'Animate Text');
+    this.text.set((state['text'] as string) || DEMO_TEXT);
     this.replay();
   }
 

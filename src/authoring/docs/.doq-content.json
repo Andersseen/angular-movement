@@ -1,7 +1,7 @@
 {
   "generator": "doq content",
   "files": {
-    "accessibility.md": "48c1b7bfb5959c2bdd4b2d2e45c6e1f7a528ef9bed9f4c48c7446c9203bd0f80",
+    "accessibility.md": "a30549be645f8cb841318646e63131868f353804d6ffb7e04a3c765b7f2f895e",
     "api-selection.md": "7940a41764b452b6ed45ef9b76028499e8f4770a78648c66b9d320cad1923128",
     "api.md": "76123580cd12da726152566f21c16c94480cb9d7063ae817f82f7ade8ca596e2",
     "choose-a-tool.md": "b37d6e233b8d54db938d3516245babf81e322abf9e7f614b164f4c3d1500d90e",
@@ -13,7 +13,7 @@
     "guides/orchestration.md": "2d515df4fc4c4775b0e1565ab9c12e432a6cf108a8b1cafd5ebc16f48166e8ee",
     "guides/presence.md": "447c3914c9bcc594f9f84d9b285efb54c3d9870170c00b7dbe8f45c4ab9dc21a",
     "guides/signals.md": "def49b6dc99244ce6b05aeaea93682c52baab9795bc79d182f1df1966051f501",
-    "guides/stagger-and-scroll.md": "10c80eb92a655e149a6159293bcee43e9b67a713ece0a005a9ee6c1dc4a458b9",
+    "guides/stagger-and-scroll.md": "feaaa92e2fe42b5f7db1fede01c77e96247a3e6157c5fec4d8bb15b31b6d826b",
     "guides/variants.md": "f4110bf4f571d639e84b9b2f1e2630ac2440d604ac2add41999580cfd7ba8a93",
     "introduction.md": "ad0bb93c056357f8478d8f413f4ab1fc3315e7ba1c419f553581debe29c69f2e",
     "mcp.md": "60b67d62f4ee6b05179953a2cf9b120326cc4869a673d8aa3696fcc8f04de6dd",

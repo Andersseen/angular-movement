@@ -181,44 +181,49 @@ export class MoveTextDirective implements OnDestroy {
     this.#original.forEach((node) => this.#renderer.removeChild(el, node));
     this.#labelHost(el, text);
 
-    // "Characters" are user-perceived characters: grapheme clusters, never code points.
-    const graphemes = this.moveTextSplit() === 'chars' ? splitGraphemes(text) : null;
+    // Everything visible, white space included, sits in one hidden container: Firefox with Orca reads
+    // loose text nodes between hidden glyphs as the whole content of a heading, link or button.
+    const visual = this.#renderer.createElement('span');
+    this.#renderer.setAttribute(visual, 'aria-hidden', 'true');
 
-    if (graphemes) {
-      // Split grapheme by grapheme, preserving white space as text nodes
-      graphemes.forEach((char) => {
-        if (/^\s+$/.test(char)) {
-          this.#renderer.appendChild(el, this.#documentRef.createTextNode(char));
-          return;
+    const chars = this.moveTextSplit() === 'chars' && splitGraphemes('') !== null;
+    const breaksWords = chars && canBreakWords(this.#documentRef, el);
+    for (const part of text.split(WHITE_SPACE)) {
+      if (!part.trim() && !/[\u00a0\u202f]/.test(part)) {
+        this.#renderer.appendChild(visual, this.#documentRef.createTextNode(part));
+        continue;
+      }
+      // "Characters" are user-perceived characters: grapheme clusters, never code points.
+      const graphemes = chars ? splitGraphemes(part) : null;
+      if (!graphemes) {
+        const word = this.#appendSpan(visual, part);
+        // Lets an inherited `overflow-wrap` break a word wider than the line, as it would unsplit.
+        this.#renderer.setStyle(word, 'max-width', '100%');
+        this.#spans.push(word);
+        continue;
+      }
+      // Graphemes are separate boxes a line can break between, so each word keeps its own together.
+      for (const unit of unbreakableUnits(graphemes)) {
+        const word = this.#appendSpan(visual, '');
+        if (!breaksWords && !BREAKS_INSIDE.test(unit.join(''))) {
+          this.#renderer.setStyle(word, 'white-space', 'nowrap');
         }
-        const span = this.#renderer.createElement('span');
-        this.#renderer.setAttribute(span, 'aria-hidden', 'true');
-        this.#renderer.setStyle(span, 'display', 'inline-block');
-        this.#renderer.setProperty(span, 'textContent', char);
-        this.#renderer.appendChild(el, span);
-        this.#spans.push(span as HTMLElement);
-      });
-    } else {
-      // Split word by word
-      const words = text.split(/\s+/);
-      words.forEach((word: string, index: number) => {
-        const span = this.#renderer.createElement('span');
-        this.#renderer.setAttribute(span, 'aria-hidden', 'true');
-        this.#renderer.setStyle(span, 'display', 'inline-block');
-        this.#renderer.setStyle(span, 'white-space', 'pre');
-        this.#renderer.setProperty(
-          span,
-          'textContent',
-          index < words.length - 1 ? word + ' ' : word,
-        );
-        this.#renderer.appendChild(el, span);
-        this.#spans.push(span as HTMLElement);
-      });
+        for (const char of unit) this.#spans.push(this.#appendSpan(word, char));
+      }
     }
+    this.#renderer.appendChild(el, visual);
+  }
+
+  #appendSpan(parent: HTMLElement, text: string): HTMLElement {
+    const span = this.#renderer.createElement('span') as HTMLElement;
+    this.#renderer.setStyle(span, 'display', 'inline-block');
+    if (text) this.#renderer.setProperty(span, 'textContent', text);
+    this.#renderer.appendChild(parent, span);
+    return span;
   }
 
   /**
-   * Keeps the text available to assistive technology once the visible glyphs are `aria-hidden`.
+   * Keeps the text available to assistive technology once the visible text is `aria-hidden`.
    * `aria-label` is only honoured on elements whose role may be named (ARIA 1.2 prohibits naming
    * generic, paragraph and similar roles, and screen readers ignore it there), so other hosts get a
    * visually hidden copy of the text instead.
@@ -267,6 +272,33 @@ export class MoveTextDirective implements OnDestroy {
     // The host can outlive the directive (`animate.leave`), so it gets its own text back.
     this.#reset();
   }
+}
+
+/** White space a line can break at; no-break spaces stay inside their word. */
+const WHITE_SPACE = /([^\S\u00a0\u202f]+)/;
+/** Scripts written without spaces: a line may break before any of their characters. */
+const CJK = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+/** Characters after (or at) which browsers may break a line inside a word. */
+const BREAKS_INSIDE = /[-/?\u00ad\u200b\u2010-\u2014]/;
+
+/** Groups the graphemes of a space-delimited word into the pieces a line must not break. */
+function unbreakableUnits(graphemes: readonly string[]): string[][] {
+  const units: string[][] = [];
+  for (const char of graphemes) {
+    if (units.length === 0 || CJK.test(char)) units.push([]);
+    units[units.length - 1].push(char);
+  }
+  return units;
+}
+
+/** Whether the host's own CSS lets the browser break a word that does not fit on a line. */
+function canBreakWords(documentRef: Document, el: HTMLElement): boolean {
+  const css = documentRef.defaultView?.getComputedStyle(el);
+  return (
+    ['anywhere', 'break-word'].includes(css?.overflowWrap ?? '') ||
+    ['break-all', 'break-word'].includes(css?.wordBreak ?? '') ||
+    css?.hyphens === 'auto'
+  );
 }
 
 const VISUALLY_HIDDEN: readonly (readonly [string, string])[] = [

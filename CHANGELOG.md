@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **`moveInView` children of `moveStagger` cascade.** They ignored the stagger and all started at once,
+  including in the README example. Children that scroll into view together are staggered among themselves
+  (`first`, `last` and `center`), and the delay is added to `moveDelay`. A child that appears alone starts
+  at once, however long the list is.
+- **`moveText` no longer divides words at the end of a line.** With `moveTextSplit="chars"` a line could
+  break between any two letters. Lines now break where they do without the directive, in both split
+  modes.
+- **`moveText` in Firefox with a screen reader.** The spaces between hidden letters were exposed on their
+  own, so Orca read a heading, link or button of several words as one space. All visible content is now
+  inside a single `aria-hidden` container. If your CSS or tests selected `[moveText] > span`, the
+  characters are two levels deeper.
+
 ## [1.8.1] - 2026-12-23
 
 **Full changelog:** [v1.8.0...v1.8.1](https://github.com/Andersseen/angular-movement/compare/v1.8.0...v1.8.1)

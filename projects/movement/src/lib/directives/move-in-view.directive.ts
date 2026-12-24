@@ -24,6 +24,7 @@ import { optionalTimeAttribute } from '../move-time';
 import { AnimationEngine } from '../engines/animation-engine.service';
 import { AnimationControls } from '../engines/animation-controls';
 import { warnOnChangeAfterPlay } from '../dev-warn';
+import { MOVE_STAGGER_PARENT } from '../tokens/stagger.tokens';
 
 /**
  * Plays when the element scrolls into view, once or every time, using an IntersectionObserver.
@@ -60,11 +61,14 @@ export class MoveInViewDirective implements OnDestroy, OnInit {
   readonly #host = inject(ElementRef<HTMLElement>);
   readonly #engine = inject(AnimationEngine);
   readonly #injector = inject(Injector);
+  readonly #stagger = inject(MOVE_STAGGER_PARENT, { optional: true });
 
   #player: AnimationControls | null = null;
   #observer: IntersectionObserver | null = null;
   #frames: MoveKeyframes | null = null;
   #isAnimated = false;
+  /** Withdraws this element from the stagger group it is waiting in. */
+  #withdraw: (() => void) | null = null;
 
   ngOnInit(): void {
     warnOnChangeAfterPlay(
@@ -90,13 +94,20 @@ export class MoveInViewDirective implements OnDestroy, OnInit {
       (entries) => {
         const entry = entries[0];
         if (entry.isIntersecting && !this.#isAnimated) {
-          this.#playAnimation();
+          this.#isAnimated = true;
+          if (this.#stagger) {
+            this.#withdraw = this.#stagger.enter(this.#host.nativeElement, (delay) =>
+              this.#playAnimation(delay),
+            );
+          } else {
+            this.#playAnimation(0);
+          }
           if (this.moveInViewOnce()) {
-            this.#isAnimated = true;
             this.#observer?.disconnect();
           }
         } else if (!entry.isIntersecting && !this.moveInViewOnce() && this.#isAnimated) {
           // Reset to initial state for re-animation
+          this.#withdraw?.();
           this.#player?.cancel();
           this.#player = null;
           this.#isAnimated = false;
@@ -122,7 +133,7 @@ export class MoveInViewDirective implements OnDestroy, OnInit {
     applyInitialStyles(this.#host.nativeElement, this.#frames);
   }
 
-  #playAnimation(): void {
+  #playAnimation(staggerDelay: number): void {
     if (!this.#frames) return;
 
     // Re-checked here (not just at ngOnInit) so a preference toggled between mount and the
@@ -133,7 +144,7 @@ export class MoveInViewDirective implements OnDestroy, OnInit {
       {
         duration: this.moveDuration(),
         easing: this.moveEasing(),
-        delay: this.moveDelay() ?? 0,
+        delay: (this.moveDelay() ?? 0) + staggerDelay,
         disabled: this.moveDisabled(),
       },
       isReduced,
@@ -149,12 +160,11 @@ export class MoveInViewDirective implements OnDestroy, OnInit {
       // silently ignore `MOVEMENT_CONFIG.disabled` (the app-wide kill switch).
       disabled: config.disabled,
     });
-
-    this.#isAnimated = true;
   }
 
   ngOnDestroy(): void {
     this.#observer?.disconnect();
+    this.#withdraw?.();
     this.#player?.cancel();
   }
 }

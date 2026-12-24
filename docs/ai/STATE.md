@@ -17,6 +17,10 @@
 | Angular peer range     | `^21.2.0 \|\| ^22.0.0`; repo builds on Angular 22.3                                                            |
 | Site                   | Analog 2.x + Doqs 0.11 (Analog 3 blocked, see gotchas)                                                         |
 
+## In progress: external audit, phase by phase
+
+Phase 1 (spec 030) is under `## Unreleased` in `CHANGELOG.md`.
+
 ## Open limitations (recorded, not claimed)
 
 - No physical iOS/Android device, real Safari, VoiceOver or NVDA run in any milestone.
@@ -35,6 +39,13 @@
   Spec 027 tracks updating Analog and validating HTML during the production build.
 - **A Release PR merged while an earlier push's release run is inside release-please leaves a stale
   duplicate PR** (#121 → #132). `prepare` now rejects it; close it, never merge it (`docs/RELEASING.md`).
+- **Every `moveInView` has its own IntersectionObserver**, and microtasks run between their callbacks. A
+  stagger group therefore closes on the next animation frame (`MoveStaggerDirective.enter`), not in a
+  microtask.
+- **`moveText` words are `white-space: nowrap` boxes only when the browser could not break them
+  unsplit** (`canBreakWords`, `BREAKS_INSIDE`). An unconditional `nowrap` overflows more than plain text;
+  none at all lets flex and grid shrink the host below its longest word.
+- **`e2e-library/` runs against `dist/movement`**: rebuild the library before `pnpm e2e:library`.
 - **Playwright keeps every page `visible`.** CDP `Page.setWebLifecycleState`, minimising and covering
   tabs do not stop `requestAnimationFrame`; the lifecycle harness emulates suspension in-page.
 - **Springs take one Euler step when it is stable, else the exact solution** (`engines/spring-step.ts`).
