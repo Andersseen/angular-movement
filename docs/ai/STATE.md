@@ -19,7 +19,7 @@
 
 ## In progress: external audit, phase by phase
 
-Phases 1 (spec 030), 3 (spec 031, interruptions) and the `inert` part of phase 8 are under `## Unreleased` in `CHANGELOG.md`.
+Phases 1 (spec 030), 3 (spec 031, interruptions) the `inert` part of phase 8 and spec 032 (`hydratedEntrances`) are under `## Unreleased` in `CHANGELOG.md`.
 
 ## Open limitations (recorded, not claimed)
 

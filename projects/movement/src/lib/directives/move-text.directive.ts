@@ -21,6 +21,7 @@ import {
 } from './move-animation.utils';
 import { optionalTimeAttribute, timeAttribute } from '../move-time';
 import { AnimationEngine } from '../engines/animation-engine.service';
+import { isOnScreen, skipsEntrance } from '../engines/server-elements';
 import { AnimationControls } from '../engines/animation-controls';
 import { splitGraphemes } from './split-graphemes';
 
@@ -76,6 +77,8 @@ export class MoveTextDirective implements OnDestroy {
   /** Whether this directive set the host's `aria-label` (and so must remove it on reset). */
   #ownsLabel = false;
   #destroyed = false;
+  /** Painted by the server and not looked at yet: the text stays whole until it is. */
+  #painted = skipsEntrance(this.#defaults, this.#host.nativeElement);
 
   constructor() {
     effect(() => {
@@ -101,21 +104,25 @@ export class MoveTextDirective implements OnDestroy {
 
         if (!isPlatformBrowser(this.#platformId) || disabled) return;
 
-        this.#splitText();
+        if (!this.#painted) this.#splitText();
 
         const isReduced = prefersReducedMotion(this.#documentRef);
         if (isReduced) return;
 
         this.#frames = resolveMoveFrames(presetOrFrames, 'enter');
-
-        // Apply initial (invisible) state to each span directly — no player yet. Not under the kill
-        // switch: nothing will animate, so text must never wait to be seen.
-        if (!this.#defaults.disabled) {
-          for (const span of this.#spans) applyInitialStyles(span, this.#frames);
-        }
+        if (!this.#painted) this.#hideUntilSeen(this.#frames);
 
         // Create player and animate only when visible
         this.#observer = new IntersectionObserver((entries) => {
+          if (this.#painted) {
+            this.#painted = false;
+            if (isOnScreen(entries[0], null)) {
+              this.#observer?.disconnect();
+              return;
+            }
+            this.#splitText();
+            this.#hideUntilSeen(this.#frames!);
+          }
           if (entries[0].isIntersecting) {
             this.#playAll({ duration, easing, delay, stagger, spring, disabled });
             this.#observer?.disconnect();
@@ -125,6 +132,15 @@ export class MoveTextDirective implements OnDestroy {
         this.#observer.observe(this.#host.nativeElement);
       });
     });
+  }
+
+  /**
+   * Applies the initial (invisible) state to each span directly — no player yet. Not under the kill
+   * switch: nothing will animate, so text must never wait to be seen.
+   */
+  #hideUntilSeen(frames: MoveKeyframes): void {
+    if (this.#defaults.disabled) return;
+    for (const span of this.#spans) applyInitialStyles(span, frames);
   }
 
   #playAll(options: {

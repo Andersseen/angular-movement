@@ -1,4 +1,9 @@
-import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
+import {
+  EnvironmentProviders,
+  makeEnvironmentProviders,
+  provideEnvironmentInitializer,
+} from '@angular/core';
+import { rememberServerElements } from '../engines/server-elements';
 import { MOVEMENT_CONFIG, MOVEMENT_DEFAULTS, MovementConfig } from '../tokens/movement.tokens';
 import { MoveTime, normalizeTime } from '../move-time';
 
@@ -45,5 +50,6 @@ export function provideMovement(config: MovementConfigInput = {}): EnvironmentPr
         delay: normalizeTime('provideMovement delay', delay) ?? MOVEMENT_DEFAULTS.delay,
       } satisfies MovementConfig,
     },
+    rest.hydratedEntrances === 'skip' ? provideEnvironmentInitializer(rememberServerElements) : [],
   ]);
 }

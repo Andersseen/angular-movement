@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- **`provideMovement({ hydratedEntrances: 'skip' })`** for server-rendered applications. Content that the
+  visitor already saw in the server's HTML no longer disappears and enters again after hydration, also in
+  `@defer` blocks that hydrate later. It covers `moveEnter`, `[move]`, `[moveAnimation]`, `moveInView` and
+  `moveText`. What is further down still enters when it is reached. The default, `'play'`, is unchanged.
+
 ### Changed
 
 - **What is leaving is `inert`.** While `*movePresence` or `*movePresenceFor` plays the leave animation,

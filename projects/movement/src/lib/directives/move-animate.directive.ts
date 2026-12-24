@@ -17,6 +17,7 @@ import { optionalTimeAttribute } from '../move-time';
 import { AnimationEngine } from '../engines/animation-engine.service';
 import { playReducedFade, usesReducedFade } from '../engines/reduced-fade';
 import { LeaveCycle } from '../engines/leave-cycle';
+import { skipsEntrance } from '../engines/server-elements';
 import { AnimationControls } from '../engines/animation-controls';
 import { MOVE_STAGGER_PARENT } from '../tokens/stagger.tokens';
 import { MOVE_PRESENCE_PARENT, MovePresenceChild } from '../tokens/presence.tokens';
@@ -109,7 +110,8 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
       const frames = this.resolveEnterFrames();
       if (!frames) return;
 
-      if (usesReducedFade(this.#defaults, this.#documentRef, this.moveDisabled())) {
+      const skip = skipsEntrance(this.#defaults, this.#host.nativeElement);
+      if (!skip && usesReducedFade(this.#defaults, this.#documentRef, this.moveDisabled())) {
         const host = this.#host.nativeElement;
         this.#enterPlayer = playReducedFade(
           this.#engine,
@@ -124,7 +126,7 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
       this.#enterPlayer = this.#engine.play(this.#host.nativeElement, frames, {
         config: this.#config,
         spring: this.moveSpring(),
-        disabled: this.#config.disabled,
+        disabled: this.#config.disabled || skip,
       });
     });
   }

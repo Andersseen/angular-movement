@@ -82,7 +82,7 @@ If focus was inside, the browser drops it when closing starts. Move it yourself 
 
 ## Skip the entrance after hydration, keep the exit
 
-Content rendered on the server is already visible on the first paint, so fading it in again after hydration looks like a flicker. Disable the entrance until something actually changes. `moveDisabled` is read **when the element leaves**, not only when it entered, so the server-rendered item still plays its exit once it is replaced:
+Content rendered on the server is already visible on the first paint, so fading it in again after hydration looks like a flicker. `provideMovement({ hydratedEntrances: 'skip' })` turns that entrance off for everything the server rendered. For a single element, disable the entrance until something actually changes. `moveDisabled` is read **when the element leaves**, not only when it entered, so the server-rendered item still plays its exit once it is replaced:
 
 :::code carousel.ts
 

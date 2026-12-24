@@ -22,6 +22,7 @@ import {
 } from './move-animation.utils';
 import { optionalTimeAttribute } from '../move-time';
 import { AnimationEngine } from '../engines/animation-engine.service';
+import { isOnScreen, skipsEntrance } from '../engines/server-elements';
 import { AnimationControls } from '../engines/animation-controls';
 import { warnOnChangeAfterPlay } from '../dev-warn';
 import { MOVE_STAGGER_PARENT } from '../tokens/stagger.tokens';
@@ -85,7 +86,9 @@ export class MoveInViewDirective implements OnDestroy, OnInit {
 
     this.#frames = resolveMoveFrames(this.moveInView(), 'enter');
 
-    this.#hideUntilSeen();
+    // Already painted: only the observer can tell, without a layout read here, whether it is seen.
+    let painted = skipsEntrance(this.#defaults, this.#host.nativeElement);
+    if (!painted) this.#hideUntilSeen();
 
     const rootSelector = this.moveInViewRoot();
     const rootEl = rootSelector ? this.#documentRef.querySelector(rootSelector) : null;
@@ -93,6 +96,18 @@ export class MoveInViewDirective implements OnDestroy, OnInit {
     this.#observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
+        if (painted) {
+          painted = false;
+          if (entry.isIntersecting || isOnScreen(entry, rootEl)) {
+            this.#isAnimated = true;
+            this.#player = this.#engine.play(this.#host.nativeElement, this.#frames!, {
+              disabled: true,
+            });
+            if (this.moveInViewOnce()) this.#observer?.disconnect();
+            return;
+          }
+          this.#hideUntilSeen();
+        }
         if (entry.isIntersecting && !this.#isAnimated) {
           this.#isAnimated = true;
           if (this.#stagger) {

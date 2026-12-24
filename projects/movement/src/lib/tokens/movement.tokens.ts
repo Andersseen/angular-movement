@@ -34,6 +34,14 @@ export interface MovementConfig {
    * applied instantly. Gestures, scroll, loops and text stay instant, and so does `disabled`.
    */
   reducedMotion?: 'instant' | 'fade';
+  /**
+   * What entrances do on elements that came in the server's HTML, which the visitor already sees when
+   * hydration starts. `'play'` (default) hides them and plays the entrance. `'skip'` goes straight to
+   * its end state for `moveEnter`, `[move]` and `[moveAnimation]`, and for the `moveInView` and
+   * `moveText` that are on screen; the ones further down still enter when they are reached. Elements
+   * the client creates later, state changes and exits always animate.
+   */
+  hydratedEntrances?: 'play' | 'skip';
 }
 
 /**
