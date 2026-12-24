@@ -18,8 +18,14 @@ const keyframes = (page: Page) =>
       }),
     ),
   );
+/** Ends what is animating the box and lets the library take note of it. */
 const finish = (page: Page) =>
-  page.locator(BOX).evaluate((el) => el.getAnimations().forEach((animation) => animation.finish()));
+  page.locator(BOX).evaluate(async (el) => {
+    const animations = el.getAnimations();
+    animations.forEach((animation) => animation.finish());
+    await Promise.all(animations.map((animation) => animation.finished));
+    await new Promise((resolve) => setTimeout(resolve));
+  });
 const computed = (page: Page, property: string) =>
   page
     .locator(BOX)
