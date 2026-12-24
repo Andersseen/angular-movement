@@ -200,7 +200,8 @@ test('with the reduced-motion fade, opacity continues and movement does not trav
     `<ng-container *movePresence="!s().on"><div id="box" moveLeave="fade-down" ${LINEAR}></div></ng-container>`,
     { css: CSS, state: { on: false }, config: { reducedMotion: 'fade' } },
   );
-  await set(page, { on: true });
+  // The fade lasts 150 ms: hold it from its first frame, or a slow machine finds it finished.
+  await firstFrameAfter(page, () => set(page, { on: true }));
   await stopAt(page, 0.5);
   const before = await visible(page);
   expect(before.opacity).toBeCloseTo(0.5, 1);
