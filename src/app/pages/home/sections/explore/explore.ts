@@ -3,11 +3,13 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
   PLATFORM_ID,
   signal,
+  viewChild,
   viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -24,8 +26,6 @@ import {
   VoltCardContent,
   VoltNativeButton,
   VoltTabs,
-  VoltToggleGroup,
-  VoltToggleGroupItem,
   VoltTabsContent,
   VoltTabsList,
   VoltTabsTrigger,
@@ -34,7 +34,8 @@ import { CodeBlock } from '../../../../shared/components/code-block/code-block';
 import { InteractionExample } from '../../../../motion-examples/interaction/interaction-example';
 import { PresenceExample } from '../../../../motion-examples/presence/presence-example';
 import { StaggerExample } from '../../../../motion-examples/stagger/stagger-example';
-import { VariantsExample } from '../../../../motion-examples/variants/variants-example';
+import { LiveCode } from '../live-code/live-code';
+import { TurnBackDemo } from './turn-back-demo';
 
 interface Tab {
   readonly id: string;
@@ -59,26 +60,36 @@ const TABS: readonly Tab[] = [
   },
   {
     id: 'variants',
-    title: 'Animate to a state, not through code',
+    title: 'Change your mind halfway',
     label: 'State',
     blurb:
-      'Bind a state name and the element animates to it whenever a signal changes. Nothing is recreated.',
+      'Bind a state name and the element animates to it. Change it on the way and it turns back from where it is.',
     code: `<div
-  [moveVariants]="{
-    idle: { scale: 1 },
-    active: { scale: 1.1, rotate: 4 }
-  }"
-  [moveVariant]="selected() ? 'active' : 'idle'"
+  [moveVariants]="{ here: { x: '0%' }, there: { x: '100%' } }"
+  [moveVariant]="open() ? 'there' : 'here'"
+  moveDuration="2s"
 ></div>`,
     guide: '/docs/guides/variants',
     demo: '/demos/variants',
+  },
+  {
+    id: 'enter',
+    // In the middle of the story, where the whole window is on screen: the visitor stays here to edit.
+    title: 'Change a setting, copy the code',
+    label: 'Enter',
+    blurb:
+      'The real directive, not a recording. The snippet is written from the same values you are editing.',
+    // Written by the editor, from what the visitor chose.
+    code: '',
+    guide: '/docs/guides/enter',
+    demo: '/demos/enter',
   },
   {
     id: 'presence',
     title: 'Leave animations that actually finish',
     label: 'Presence',
     blurb:
-      'A leave animation needs an element that still exists. Presence keeps the view mounted until it has finished leaving.',
+      'A leave animation needs an element that still exists. Presence keeps it mounted until it has left.',
     code: `<ng-container *movePresence="open()">
   <aside moveEnter="fade-up" moveLeave="fade-down">Panel</aside>
 </ng-container>`,
@@ -116,7 +127,8 @@ const TABS: readonly Tab[] = [
     MoveTextDirective,
     CodeBlock,
     InteractionExample,
-    VariantsExample,
+    LiveCode,
+    TurnBackDemo,
     PresenceExample,
     StaggerExample,
     VoltBadge,
@@ -127,8 +139,6 @@ const TABS: readonly Tab[] = [
     VoltTabsList,
     VoltTabsTrigger,
     VoltTabsContent,
-    VoltToggleGroup,
-    VoltToggleGroupItem,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -141,7 +151,7 @@ const TABS: readonly Tab[] = [
           moveTextSplit="words"
           [moveTextStagger]="45"
         >
-          Four things CSS alone makes awkward.
+          Try what CSS alone makes awkward.
         </h2>
         <p class="text-text-muted text-lg leading-relaxed" moveInView="fade-up">
           Each one is a stable API, running live.<span class="hidden lg:inline">
@@ -181,11 +191,11 @@ const TABS: readonly Tab[] = [
                   duration: 350,
                 }"
               >
-                <p class="text-accent m-0 mb-3 font-mono text-sm">0{{ i + 1 }} · {{ tab.label }}</p>
-                <h3 class="font-display text-text m-0 mb-4 text-2xl font-bold tracking-tight">
+                <p class="text-accent m-0 mb-2 font-mono text-sm">0{{ i + 1 }} · {{ tab.label }}</p>
+                <h3 class="font-display text-text m-0 mb-2 text-2xl font-bold tracking-tight">
                   {{ tab.title }}
                 </h3>
-                <p class="text-text-muted m-0 mb-6 text-lg leading-relaxed">{{ tab.blurb }}</p>
+                <p class="text-text-muted m-0 mb-4 leading-relaxed">{{ tab.blurb }}</p>
                 <div class="flex flex-wrap gap-2">
                   <a voltButton size="sm" variant="outline" [routerLink]="tab.guide"
                     >Read the guide</a
@@ -206,7 +216,7 @@ const TABS: readonly Tab[] = [
               <volt-tabs [value]="active()" (valueChange)="select($event)">
                 <div class="story-window-bar">
                   <span class="story-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <volt-tabs-list class="flex-wrap">
+                  <volt-tabs-list class="h-auto flex-wrap">
                     @for (tab of tabs; track tab.id) {
                       <volt-tabs-trigger [value]="tab.id">{{ tab.label }}</volt-tabs-trigger>
                     }
@@ -225,32 +235,22 @@ const TABS: readonly Tab[] = [
                               <app-interaction-example />
                             }
                             @case ('variants') {
-                              <volt-toggle-group
-                                type="single"
-                                class="mb-4 justify-center"
-                                aria-label="Active variant"
-                                [value]="[variant()]"
-                                (valueChange)="setVariant($event)"
-                              >
-                                @for (v of variants; track v) {
-                                  <volt-toggle-group-item [value]="v">{{
-                                    v
-                                  }}</volt-toggle-group-item>
-                                }
-                              </volt-toggle-group>
-                              <app-variants-example [variant]="variant()" />
+                              <app-turn-back-demo />
                             }
                             @case ('presence') {
                               <app-presence-example />
                             }
-                            @default {
+                            @case ('stagger') {
                               <app-stagger-example />
+                            }
+                            @default {
+                              <app-live-code />
                             }
                           }
                         </div>
                       }
                     </div>
-                    <div class="mt-5 min-w-0 space-y-4">
+                    <div class="mt-5 flex min-w-0 flex-col gap-4">
                       <div class="flex items-center gap-2 lg:hidden">
                         <volt-badge variant="success">Stable</volt-badge>
                       </div>
@@ -258,7 +258,7 @@ const TABS: readonly Tab[] = [
                       <app-code-block
                         [title]="tab.id + '.html'"
                         language="html"
-                        [code]="tab.code"
+                        [code]="tab.code || editedCode()"
                       />
                       <div class="flex flex-wrap gap-2 lg:hidden">
                         <a voltButton size="sm" variant="outline" [routerLink]="tab.guide"
@@ -282,8 +282,8 @@ const TABS: readonly Tab[] = [
 export class Explore {
   protected readonly tabs = TABS;
   protected readonly active = signal(TABS[0].id);
-  protected readonly variants = ['idle', 'active', 'error'] as const;
-  protected readonly variant = signal<(typeof this.variants)[number]>('active');
+  protected readonly editor = viewChild(LiveCode);
+  protected readonly editedCode = computed(() => this.editor()?.code() ?? '');
   protected readonly steps = viewChildren<ElementRef<HTMLElement>>('step');
   // A tab click scrolls its step into view; the steps it passes must not steal the selection, so the
   // story is not followed until that scroll has ended, however long the browser takes.
@@ -343,10 +343,5 @@ export class Explore {
       this.#releaseWhenStill();
       step.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  }
-
-  protected setVariant(value: string[]): void {
-    const next = this.variants.find((v) => v === value[0]);
-    if (next) this.variant.set(next);
   }
 }

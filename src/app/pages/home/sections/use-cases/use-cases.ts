@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MoveAnimationDirective, MoveInViewDirective, MoveTextDirective } from 'movement';
 import { VoltBadge, VoltNativeButton } from '@voltui/components';
+import { HomeTemplates } from '../templates/templates';
 import { SpotlightDirective } from '../../../../shared/spotlight/spotlight.directive';
 
 type UseCaseId = 'cards' | 'drawer' | 'list' | 'state' | 'scroll' | 'svg';
@@ -25,6 +26,7 @@ interface UseCase {
   selector: 'app-use-cases',
   imports: [
     RouterLink,
+    HomeTemplates,
     MoveAnimationDirective,
     MoveInViewDirective,
     MoveTextDirective,
@@ -220,6 +222,7 @@ interface UseCase {
           </article>
         }
       </div>
+      <app-home-templates />
     </section>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

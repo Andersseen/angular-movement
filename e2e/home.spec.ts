@@ -60,7 +60,11 @@ test('the navbar lists only the project essentials; templates live on the home p
   const templates = page.locator('app-home-templates');
   await expect(templates.getByRole('heading', { name: 'Start from a template' })).toBeVisible();
   await waitForHydration(page);
-  await templates.getByRole('link', { name: 'Preview template' }).click();
+  // The card rises as it enters the screen: let it arrive before pressing.
+  const preview = templates.getByRole('link', { name: 'Preview template' });
+  await preview.scrollIntoViewIfNeeded();
+  await atRest(preview);
+  await preview.click();
   await expect(page).toHaveURL(/\/templates$/);
 });
 
@@ -75,15 +79,20 @@ test('the call-to-action links go where they say', async ({ page }) => {
   await page.getByRole('link', { name: 'Explore demos' }).first().click();
   await expect(page).toHaveURL(/\/demos$/);
 
+  // The closing card rises as it enters the screen: a press that starts on the link and ends beside it
+  // is not a click, so let it arrive first, as a visitor would.
   await page.goto('/');
   await waitForHydration(page);
-  // The card rises as it enters the screen: a press that starts on the link and ends beside it is
-  // not a click, so let it arrive first, as a visitor would.
-  const reference = page.getByRole('link', { name: 'Open the API reference' });
-  await reference.scrollIntoViewIfNeeded();
-  await atRest(reference);
-  await reference.click();
-  await expect(page).toHaveURL(/\/docs\/reference$/);
+  const guide = page.locator('app-install').getByRole('link', { name: 'Read the guide' });
+  await guide.scrollIntoViewIfNeeded();
+  await atRest(guide);
+  await guide.click();
+  await expect(page).toHaveURL(/\/docs\/get-started$/);
+
+  // The three ways in are all one press away from the end of the page.
+  await page.goto('/');
+  for (const href of ['/docs', '/docs/reference', '/demos'])
+    await expect(page.locator(`footer a[href="${href}"]`)).toBeVisible();
 });
 
 test('code-to-result: the controls drive the real directive and the code beside it', async ({
@@ -91,24 +100,29 @@ test('code-to-result: the controls drive the real directive and the code beside 
 }) => {
   await page.goto('/');
   await waitForHydration(page);
-  const section = page.locator('app-live-code');
-  await section.scrollIntoViewIfNeeded();
+  const section = page.locator('app-explore');
+  await expect(async () => {
+    await section.getByRole('tab', { name: 'Enter', exact: true }).click();
+    await expect(section.getByTestId('enter-target')).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  await atRest(section.locator('[data-step="enter"]'));
+  const panel = section.getByRole('tabpanel', { name: 'Enter' });
 
   // Hydration publishes `ng` slightly before every listener is attached: retry the interaction.
   await expect(async () => {
     await section.getByLabel('Preset').selectOption('zoom-in');
-    await expect(section.locator('app-code-block')).toContainText('moveEnter="zoom-in"', {
+    await expect(panel.locator('app-code-block')).toContainText('moveEnter="zoom-in"', {
       timeout: 1000,
     });
   }).toPass({ timeout: 10_000 });
   await expect(section.getByTestId('enter-target')).toContainText('zoom-in');
 
-  await section.getByText('linear', { exact: true }).click();
-  await expect(section.locator('app-code-block')).toContainText('moveEasing="linear"');
+  await section.getByLabel('Easing').selectOption('linear');
+  await expect(panel.locator('app-code-block')).toContainText('moveEasing="linear"');
 
   // The Volt slider is keyboard-operable: End jumps to the maximum.
   await section.getByRole('slider', { name: 'Duration' }).press('End');
-  await expect(section.locator('app-code-block')).toContainText('moveDuration="1500ms"');
+  await expect(panel.locator('app-code-block')).toContainText('moveDuration="1500ms"');
 
   await section.getByRole('button', { name: 'Replay' }).click();
   await expect(section.getByTestId('enter-target')).toContainText('entered');
@@ -342,7 +356,48 @@ test('the first screen waits to be asked under reduced motion', async ({ page })
   await expect(demo).toHaveAttribute('data-completed', '3');
 });
 
-test('the "four things" story takes at most half of the 2,900 px it used to', async ({ page }) => {
+test('the home page has eight sections, each with its own heading', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('app-home section')).toHaveCount(8);
+});
+
+test('a visitor can turn the animation back halfway and it never jumps', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await waitForHydration(page);
+  const section = page.locator('app-explore');
+  await expect(async () => {
+    await section.getByRole('tab', { name: 'State' }).click();
+    await expect(section.getByTestId('turn-back-target')).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  await atRest(section.locator('[data-step="variants"]'));
+
+  await section.getByRole('button', { name: 'Send it over' }).click();
+  // Where it is in every frame, from before the visitor changes their mind until it is back.
+  const path = await section.evaluate(async (root) => {
+    const target = root.querySelector('[data-testid="turn-back-target"]')!;
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const left = () => target.getBoundingClientRect().left;
+    const start = left();
+    const width = target.getBoundingClientRect().width;
+    while (left() - start < width * 0.4) await frame();
+    const seen = [left()];
+    [...root.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'Send it back')!
+      .click();
+    do {
+      await frame();
+      seen.push(left());
+    } while (target.getAnimations().length > 0);
+    return seen.map((at) => (at - start) / width);
+  });
+  // The biggest step between two frames; the old jump went to the far end, 60 % away.
+  const steps = path.slice(1).map((at, i) => Math.abs(at - path[i]));
+  expect(Math.max(...path)).toBeLessThan(0.8);
+  expect(Math.max(...steps)).toBeLessThan(0.3);
+});
+
+test('the live examples take at most half of the 2,900 px it used to', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await waitForHydration(page);

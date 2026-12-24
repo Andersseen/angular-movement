@@ -21,6 +21,9 @@
 
 Phases 1 (spec 030), 3 (spec 031, interruptions) the `inert` part of phase 8 and spec 032 (`hydratedEntrances`) are under `## Unreleased` in `CHANGELOG.md`.
 
+The home page has eight sections (`e2e/home.spec.ts` counts them). The live editor is a tab of the
+examples window, which must fit under the header at 1440 × 900 or its controls are out of reach.
+
 ## Open limitations (recorded, not claimed)
 
 - No physical iOS/Android device, real Safari, VoiceOver or NVDA run in any milestone.
