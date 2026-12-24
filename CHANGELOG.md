@@ -4,6 +4,11 @@
 
 ### Changed
 
+- **What is leaving is `inert`.** While `*movePresence` or `*movePresenceFor` plays the leave animation,
+  the elements on their way out no longer take focus, clicks or keys, and screen readers skip them. Before,
+  pressing Enter on a panel that was closing clicked its buttons again. It is undone if the element is shown
+  again. If focus was inside, the browser moves it to the page as soon as closing starts, not when the
+  element is removed: give it back to the control that opened it when you close.
 - **Interrupted animations continue from what is on screen** instead of jumping to one end first. It
   applies to `moveVariants`, `moveAnimation`, `moveWhileHover`, `moveWhileTap` and `moveWhileFocus`, to
   what is shown again while `*movePresence` or `*movePresenceFor` is removing it, and to what closes while

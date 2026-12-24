@@ -19,7 +19,7 @@
 
 ## In progress: external audit, phase by phase
 
-Phases 1 (spec 030) and 3 (spec 031, interruptions) are under `## Unreleased` in `CHANGELOG.md`.
+Phases 1 (spec 030), 3 (spec 031, interruptions) and the `inert` part of phase 8 are under `## Unreleased` in `CHANGELOG.md`.
 
 ## Open limitations (recorded, not claimed)
 
@@ -47,6 +47,8 @@ Phases 1 (spec 030) and 3 (spec 031, interruptions) are under `## Unreleased` in
   none at all lets flex and grid shrink the host below its longest word.
 - **Exits return a player that is cancelled when the element is shown again.** `LeaveCycle.back()` cancels
   it, which resolves `finished`; the presence directives already ignore a leave they revived.
+- **Playwright's ARIA snapshot ignores `inert`.** Assert on the attribute, or on Chromium's own tree
+  through CDP (`e2e-library/leaving-inert.spec.ts`).
 - **`e2e-library/` runs against `dist/movement`**: rebuild the library before `pnpm e2e:library`.
 - **Playwright keeps every page `visible`.** CDP `Page.setWebLifecycleState`, minimising and covering
   tabs do not stop `requestAnimationFrame`; the lifecycle harness emulates suspension in-page.

@@ -957,7 +957,7 @@ export declare class MoveScrollDirective implements OnInit, OnDestroy {
 }
 /**
  * Structural directive that keeps its view mounted until every registered leave animation inside
- * it has finished.
+ * it has finished. While it leaves, the view is `inert`: no focus, clicks or assistive technology.
  *
  * Stable API — covered by semantic-versioning guarantees.
  *
@@ -1016,7 +1016,8 @@ export interface MovePresenceForContext<T> {
  *
  * `@for` destroys an embedded view the moment its item leaves the source array, which is why exit
  * animations are impossible inside it. This directive renders the list itself, so it can keep a
- * removed item's view in the DOM until that item's own leave animations resolve.
+ * removed item's view in the DOM until that item's own leave animations resolve. A leaving row is
+ * `inert`: no focus, clicks or assistive technology.
  *
  * Stable API — covered by semantic-versioning guarantees.
  *

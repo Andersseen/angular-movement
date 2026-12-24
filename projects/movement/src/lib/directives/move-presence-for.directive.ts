@@ -12,6 +12,7 @@ import {
   input,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { setLeavingInert } from '../engines/leaving-inert';
 import {
   MOVE_PRESENCE_PARENT,
   MovePresenceChild,
@@ -90,7 +91,8 @@ function defaultTrackBy<T>(_index: number, item: T): unknown {
  *
  * `@for` destroys an embedded view the moment its item leaves the source array, which is why exit
  * animations are impossible inside it. This directive renders the list itself, so it can keep a
- * removed item's view in the DOM until that item's own leave animations resolve.
+ * removed item's view in the DOM until that item's own leave animations resolve. A leaving row is
+ * `inert`: no focus, clicks or assistive technology.
  *
  * Stable API — covered by semantic-versioning guarantees.
  *
@@ -242,6 +244,7 @@ export class MovePresenceForDirective<T> implements OnDestroy {
     entry.leaving = true;
     entry.token += 1;
     const token = entry.token;
+    setLeavingInert(entry.view.rootNodes, true);
 
     if (this.movePresenceForMode() === 'popLayout') {
       this.#popFromFlow(entry);
@@ -270,6 +273,7 @@ export class MovePresenceForDirective<T> implements OnDestroy {
   #reviveEntry(entry: PresenceEntry<T>): void {
     entry.leaving = false;
     entry.token += 1;
+    setLeavingInert(entry.view.rootNodes, false);
     this.#restoreFlow(entry);
     for (const child of entry.scope.children) {
       child.cancelLeave?.();
