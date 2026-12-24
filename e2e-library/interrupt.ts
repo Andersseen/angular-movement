@@ -46,6 +46,7 @@ export async function firstFrameAfter(
   interrupt: () => Promise<void>,
 ): Promise<Visible> {
   await page.evaluate(() => {
+    delete document.documentElement.dataset['restarted'];
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (...args) {
       const animation = animate.apply(this, args);

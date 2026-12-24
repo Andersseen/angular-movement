@@ -9,17 +9,19 @@
 
 | Item                   | State                                                                                                          |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `main`                 | `5d5fab1` (PR #154). Library source `angular-movement@1.8.1`, MCP source `angular-movement-mcp@0.2.0`          |
-| npm `angular-movement` | `latest` = **1.8.1** (published 2026-12-23 by `release.yml`). 1.3–1.6 never on npm                             |
-| GitHub Releases        | v1.8.1 published (Latest). v1.3.0–v1.6.1 remain drafts — never publish them                                    |
-| Release pipeline       | Trusted publishing works (`npm-publish` env exists, no protection rules). Registry acceptance PASSED for 1.8.1 |
+| `main`                 | `a80d1b6` (PR #169). Library source `angular-movement@1.9.0`, MCP source `angular-movement-mcp@0.2.0`          |
+| npm `angular-movement` | `latest` = **1.9.0** (published 2026-12-24 by `release.yml`, with provenance). 1.3–1.6 never on npm            |
+| GitHub Releases        | v1.9.0 published (Latest). v1.3.0–v1.6.1 remain drafts — never publish them                                    |
+| Release pipeline       | Trusted publishing works (`npm-publish` env exists, no protection rules). Registry acceptance PASSED for 1.9.0 |
 | npm MCP                | `latest` = 0.1.0. `mcp-v0.2.0` not tagged; `MCP_NPM_AUTH` unset, `npm-publish-mcp` env missing                 |
 | Angular peer range     | `^21.2.0 \|\| ^22.0.0`; repo builds on Angular 22.3                                                            |
 | Site                   | Analog 2.x + Doqs 0.11 (Analog 3 blocked, see gotchas)                                                         |
 
-## In progress: external audit, phase by phase
+## Last milestone: external audit (2026-12-24)
 
-Phases 1 (spec 030), 3 (spec 031, interruptions) the `inert` part of phase 8 and spec 032 (`hydratedEntrances`) are under `## Unreleased` in `CHANGELOG.md`.
+All phases are on `main` (PRs #157–#163, #165–#168) and published in 1.9.0: specs 030, 031 (interruptions)
+and 032 (`hydratedEntrances`), and leaving elements that are `inert`. Left for the maintainer: a VoiceOver
+and NVDA pass, publishing the MCP 0.2.0 and choosing which old documents to archive (listed in PR #162).
 
 The home page has eight sections (`e2e/home.spec.ts` counts them). The live editor is a tab of the
 examples window, which must fit under the header at 1440 × 900 or its controls are out of reach.
