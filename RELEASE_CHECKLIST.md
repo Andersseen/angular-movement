@@ -58,6 +58,7 @@ Per release:
       provenance; the GitHub Release goes public only after npm is verified.
 - [ ] The run summary says **Release fully completed**. If not, follow _Recovery_ in the guide.
 - [ ] Spot-check the npm page (provenance badge) and `npm view angular-movement version`.
+- [ ] `node scripts/check-mcp-freshness.mjs`: if the published MCP package is behind, release it too (below).
 
 ## Publish `angular-movement-mcp` (independent package)
 

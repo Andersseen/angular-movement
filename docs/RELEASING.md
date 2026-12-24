@@ -313,7 +313,7 @@ first. npm dist-tag management additionally needs npm ≥ 11.21.
 tags. It is **not** in `release-please-config.json`, and a library release never bumps or publishes
 it.
 
-**State (verified 2026-12-09):** source is 0.2.0, npm `latest` is 0.1.0 (four tools, no
+**State (verified 2026-12-23):** source is 0.2.0, npm `latest` is 0.1.0 (four tools, no
 `get_guidelines`, no import metadata). `mcp-v0.2.0` was never tagged. Repository variable
 `MCP_NPM_AUTH` is not set and the `npm-publish-mcp` environment does not exist, so a tag pushed today
 would publish through the legacy `NPM_TOKEN` path (if that token is still valid). Local checks on the
@@ -333,6 +333,9 @@ Recommended maintainer sequence for 0.2.0 (nothing here is done by an implementa
    `npx angular-movement-mcp@0.2.0` lists `get_guidelines`.
 6. Then delete `NPM_TOKEN` and revoke the token on npmjs.com; optionally set both packages to
    _Require two-factor authentication and disallow tokens_ (Settings → Publishing access).
+
+CI warns (it never fails) when npm serves an MCP package that describes an older API than the
+repository: `scripts/check-mcp-freshness.mjs`, in the _MCP server_ job.
 
 Release it as before: bump `projects/movement-mcp/package.json`, merge to `main`, then tag the merged
 commit `mcp-vX.Y.Z` and push the tag. `release-mcp.yml` verifies the tag is on `main` and matches

@@ -3,27 +3,19 @@
 > **Living document.** Whoever finishes a task MUST update this file (see "How to update" at the bottom).
 > It describes the present only; finished milestones move to `docs/ai/STATE-HISTORY.md`.
 
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-24
 
-## Current state (verified 2026-12-23)
+## Current state (verified 2026-12-24)
 
 | Item                   | State                                                                                                          |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `main`                 | `6a42e09` (PR #148). Library source `angular-movement@1.8.1`, MCP source `angular-movement-mcp@0.2.0`          |
-| npm `angular-movement` | `latest` = **1.8.0** (published 2026-12-22 by `release.yml`). 1.3–1.6 never on npm                             |
-| GitHub Releases        | v1.8.0 published (Latest). v1.3.0–v1.6.1 remain drafts — never publish them                                    |
-| Release pipeline       | Trusted publishing works (`npm-publish` env exists, no protection rules). Registry acceptance PASSED for 1.7.0 |
+| `main`                 | `5d5fab1` (PR #154). Library source `angular-movement@1.8.1`, MCP source `angular-movement-mcp@0.2.0`          |
+| npm `angular-movement` | `latest` = **1.8.1** (published 2026-12-23 by `release.yml`). 1.3–1.6 never on npm                             |
+| GitHub Releases        | v1.8.1 published (Latest). v1.3.0–v1.6.1 remain drafts — never publish them                                    |
+| Release pipeline       | Trusted publishing works (`npm-publish` env exists, no protection rules). Registry acceptance PASSED for 1.8.1 |
 | npm MCP                | `latest` = 0.1.0. `mcp-v0.2.0` not tagged; `MCP_NPM_AUTH` unset, `npm-publish-mcp` env missing                 |
 | Angular peer range     | `^21.2.0 \|\| ^22.0.0`; repo builds on Angular 22.3                                                            |
 | Site                   | Analog 2.x + Doqs 0.11 (Analog 3 blocked, see gotchas)                                                         |
-
-## v1.8.1: tagged, not on npm
-
-Spec 029 (production hardening, evidence in `docs/v2/evidence/1.10/`) is merged and Release PR #148
-tagged v1.8.1, but without its changelog section, so the release run stopped before publishing: the
-GitHub Release is a draft and npm `latest` is still 1.8.0. The cause (a `gh pr list --label` search
-that could not yet see the PR) is fixed. To publish, once the section is on `main`:
-`gh workflow run release.yml --ref main -f tag=v1.8.1` (maintainer's decision).
 
 ## Open limitations (recorded, not claimed)
 
@@ -35,6 +27,9 @@ that could not yet see the PR) is fixed. To publish, once the section is on `mai
 
 ## Known gotchas / open issues (do not "fix" these blindly — they are known)
 
+- **The static e2e "replay a click that lands before hydration" test can fail on a first, cold run.**
+  It failed once in CI (both attempts) on the `lumen-icons` 0.3.1 bump and passed on the next run;
+  locally only the first run after a build failed. Cause not established.
 - **Static prerender on Angular's Vite plugin 2.9.1** can lose compiled output when the client
   build ends before SSR. Run 48494260211 caught the malformed `/demos/orchestration` page.
   Spec 027 tracks updating Analog and validating HTML during the production build.
@@ -239,11 +234,10 @@ the live service readout`, twice in a row (exhausting `retries: 1`), even single
 
 ## Next up (priority order)
 
-1. Publish v1.8.1 by dispatching its tag (see above).
-2. MCP 0.2.0: maintainer-only OIDC setup and `mcp-v0.2.0` tag (`docs/RELEASING.md`, "The MCP package").
-3. Restrict the `npm-publish` environment to `main`; after MCP moves to OIDC, delete `NPM_TOKEN`.
-4. Physical-device and screen-reader passes (`docs/v2/evidence/1.9/README.md` has the manual script).
-5. Analog 3 once Doqs supports it.
+1. MCP 0.2.0: maintainer-only OIDC setup and `mcp-v0.2.0` tag (`docs/RELEASING.md`, "The MCP package").
+2. Restrict the `npm-publish` environment to `main`; after MCP moves to OIDC, delete `NPM_TOKEN`.
+3. Physical-device and screen-reader passes (`docs/v2/evidence/1.9/README.md` has the manual script).
+4. Analog 3 once Doqs supports it.
 
 ## Release process (when asked to release)
 
