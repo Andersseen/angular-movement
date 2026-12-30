@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## [1.9.1] - 2026-12-30
+
+**Full changelog:** [v1.9.0...v1.9.1](https://github.com/Andersseen/angular-movement/compare/v1.9.0...v1.9.1)
 
 ### Fixed
 
@@ -9,6 +11,12 @@
   children that enter together are staggered now, with `moveEnter`, `[move]`, `moveAnimation` and
   `moveVariants`, in `@for` and `*movePresenceFor`. The first load is unchanged. Exits follow the same rule:
   one removed row leaves at once, and rows removed together cascade.
+
+### Commits in this release
+
+#### Bug Fixes
+
+* **movement:** stagger only the children that enter or leave together ([#177](https://github.com/Andersseen/angular-movement/issues/177)) ([6a13aba](https://github.com/Andersseen/angular-movement/commit/6a13abaeda771d68c17d88a28cc02311f1911233))
 
 ## [1.9.0] - 2026-12-24
 
