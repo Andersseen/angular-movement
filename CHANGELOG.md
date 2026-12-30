@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **`moveStagger` no longer makes a new row wait for the whole list.** The delay counted every child, also
+  the ones already at rest, so row 41 of a list with a 50 ms step stayed invisible for 2 seconds. Only the
+  children that enter together are staggered now, with `moveEnter`, `[move]`, `moveAnimation` and
+  `moveVariants`, in `@for` and `*movePresenceFor`. The first load is unchanged. Exits follow the same rule:
+  one removed row leaves at once, and rows removed together cascade.
+
 ## [1.9.0] - 2026-12-24
 
 **Full changelog:** [v1.8.1...v1.9.0](https://github.com/Andersseen/angular-movement/compare/v1.8.1...v1.9.0)
@@ -48,16 +58,15 @@
 
 #### Features
 
-* **movement:** add hydratedEntrances to keep server-painted content still ([7a7cba9](https://github.com/Andersseen/angular-movement/commit/7a7cba99ea5046bcef693c0fe71204a0cf38433f))
-
+- **movement:** add hydratedEntrances to keep server-painted content still ([7a7cba9](https://github.com/Andersseen/angular-movement/commit/7a7cba99ea5046bcef693c0fe71204a0cf38433f))
 
 #### Bug Fixes
 
-* **layout:** keep a running FLIP when a render moved nothing on WebKit ([a0831e0](https://github.com/Andersseen/angular-movement/commit/a0831e06bed804062b40aa704c6a4a35def6c5c7))
-* **movement:** continue interrupted animations from what is on screen ([044186d](https://github.com/Andersseen/angular-movement/commit/044186d59f7a2421255a178b0e964df4fbdd3bf3))
-* **movement:** make leaving elements inert ([3f8eed8](https://github.com/Andersseen/angular-movement/commit/3f8eed87ca6f9bd44454c953093252b030055fd9))
-* **movement:** stagger moveInView children and keep moveText words whole ([97aa57c](https://github.com/Andersseen/angular-movement/commit/97aa57c6bfa94eef75aec93b3df7c54bceb03857))
-* **movement:** stagger moveInView children and keep moveText words whole ([#157](https://github.com/Andersseen/angular-movement/issues/157)) ([d8d35e6](https://github.com/Andersseen/angular-movement/commit/d8d35e6cac3407925a77ec9867fa5295c7c39a35))
+- **layout:** keep a running FLIP when a render moved nothing on WebKit ([a0831e0](https://github.com/Andersseen/angular-movement/commit/a0831e06bed804062b40aa704c6a4a35def6c5c7))
+- **movement:** continue interrupted animations from what is on screen ([044186d](https://github.com/Andersseen/angular-movement/commit/044186d59f7a2421255a178b0e964df4fbdd3bf3))
+- **movement:** make leaving elements inert ([3f8eed8](https://github.com/Andersseen/angular-movement/commit/3f8eed87ca6f9bd44454c953093252b030055fd9))
+- **movement:** stagger moveInView children and keep moveText words whole ([97aa57c](https://github.com/Andersseen/angular-movement/commit/97aa57c6bfa94eef75aec93b3df7c54bceb03857))
+- **movement:** stagger moveInView children and keep moveText words whole ([#157](https://github.com/Andersseen/angular-movement/issues/157)) ([d8d35e6](https://github.com/Andersseen/angular-movement/commit/d8d35e6cac3407925a77ec9867fa5295c7c39a35))
 
 ## [1.8.1] - 2026-12-23
 

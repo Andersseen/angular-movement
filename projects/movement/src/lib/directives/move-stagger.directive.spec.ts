@@ -261,6 +261,36 @@ describe('MoveStaggerDirective — integration with child directives', () => {
     expect(delays).toEqual([0, 60, 120]);
   });
 
+  it('staggers only the children added in the same pass, and gives an exit its own group', async () => {
+    TestBed.configureTestingModule({
+      imports: [StaggeredListComponent],
+      providers: [provideMovement()],
+    });
+    const playSpy = vi.spyOn(TestBed.inject(AnimationEngine), 'play').mockReturnValue(null);
+    const fixture = TestBed.createComponent(StaggeredListComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    playSpy.mockClear();
+
+    fixture.componentInstance.items.set(['a', 'b', 'c', 'd', 'e']);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(playSpy.mock.calls.map((call) => call[2]?.config?.delay)).toEqual([0, 60]);
+
+    const stagger = fixture.debugElement
+      .query(By.directive(MoveStaggerDirective))
+      .injector.get(MoveStaggerDirective);
+    const items = Array.from(fixture.nativeElement.querySelectorAll('li')) as HTMLElement[];
+    // Asked for in the opposite order: the position in the document decides.
+    const last = stagger.leave(items[4]);
+    const second = stagger.leave(items[1]);
+    await Promise.resolve();
+    expect([second(), last()]).toEqual([0, 60]);
+    expect(stagger.leave(items[3])()).toBe(0);
+    // The public method still answers for the whole list.
+    expect(stagger.getDelay(items[4])).toBe(240);
+  });
+
   it('stops counting a child once it leaves the list', async () => {
     TestBed.configureTestingModule({
       imports: [StaggeredListComponent],
