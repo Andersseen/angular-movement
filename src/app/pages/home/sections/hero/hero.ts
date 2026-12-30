@@ -6,6 +6,7 @@ import { LmnArrowRightIcon } from 'lumen-icons/arrow-right';
 import { InstallCommand } from '../../../../shared/components/install-command/install-command';
 import { SITE } from '../../../../shared/site';
 import { MOVEMENT_VERSION_LABEL } from '../../../../shared/version';
+import librarySize from '../../../../shared/library-size.json';
 import { HeroDemo } from './hero-demo';
 import { HeroFlow } from './hero-flow';
 
@@ -14,10 +15,11 @@ interface HeroStat {
   readonly label: string;
 }
 
+/** The size is measured on every pull request: `scripts/measure-bundle.mjs` fails if it is not true. */
 const STATS: readonly HeroStat[] = [
-  { value: 'tslib', label: 'only dependency' },
-  { value: 'WAAPI', label: 'native engine' },
-  { value: 'SSR', label: 'zoneless ready' },
+  { value: `${librarySize.oneDirectiveGzipKb} kB`, label: 'one directive, gzip' },
+  { value: '3 engines', label: 'Chromium, Firefox, WebKit' },
+  { value: '21.2 – 22', label: 'Angular, with SSR' },
 ];
 
 /**
@@ -46,10 +48,10 @@ const STATS: readonly HeroStat[] = [
         <app-hero-flow />
       }
 
-      <div class="relative z-10 flex flex-1 items-center pt-20 pb-16 lg:pt-24">
+      <div class="relative z-10 flex flex-1 items-center pt-20 pb-12 lg:pt-20 lg:pb-8">
         <!-- Copy, then the demo, then the details: that order on a phone, two columns from lg. -->
         <div
-          class="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-x-16 gap-y-8 px-4 sm:px-6 lg:grid-cols-[1.25fr_1fr] lg:px-8"
+          class="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-x-16 gap-y-8 px-4 sm:px-6 lg:grid-cols-[1.25fr_1fr] lg:gap-y-6 lg:px-8"
           [moveScroll]="{ opacity: [1, 0], y: [0, -80] }"
           [moveScrollOffset]="['0 0', '1 0']"
         >
@@ -100,7 +102,7 @@ const STATS: readonly HeroStat[] = [
               <app-install-command [interactiveScale]="false" />
             </div>
 
-            <dl class="landing-rise hero-stats mt-8" style="--i: 5">
+            <dl class="landing-rise hero-stats mt-8 lg:mt-5" style="--i: 5">
               @for (stat of stats; track stat.label) {
                 <div>
                   <dt>{{ stat.label }}</dt>
@@ -110,7 +112,7 @@ const STATS: readonly HeroStat[] = [
             </dl>
 
             <p
-              class="landing-rise text-text-muted mt-4 mb-0 flex flex-wrap items-center justify-center gap-x-2 text-sm"
+              class="landing-rise text-text-muted mt-4 mb-0 flex flex-wrap items-center justify-center gap-x-2 text-sm lg:mt-2"
               style="--i: 6"
             >
               <a
@@ -131,6 +133,15 @@ const STATS: readonly HeroStat[] = [
                 rel="noopener noreferrer"
                 >npm</a
               >
+              <a
+                voltButton
+                variant="link"
+                class="text-accent"
+                size="sm"
+                [href]="stackblitz"
+                rel="noopener noreferrer"
+                >Open in StackBlitz</a
+              >
               <span>MIT licensed</span>
             </p>
           </div>
@@ -144,5 +155,6 @@ export class Hero {
   protected readonly stats = STATS;
   protected readonly github = SITE.github;
   protected readonly npm = SITE.npm;
+  protected readonly stackblitz = SITE.stackblitz;
   protected readonly version = MOVEMENT_VERSION_LABEL;
 }

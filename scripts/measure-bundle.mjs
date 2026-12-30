@@ -211,6 +211,15 @@ if (results) {
         `${row.name} adds ${row.added.gzip} B gzipped, over its ${row.budget} B budget`,
       );
   }
+  // The home page says this number, so it has to stay true.
+  const stated = JSON.parse(
+    readFileSync(join(ROOT, 'src/app/shared/library-size.json'), 'utf8'),
+  ).oneDirectiveGzipKb;
+  const measured = results[1].added.gzip / 1000;
+  if (Math.round(measured) !== stated)
+    failures.push(
+      `src/app/shared/library-size.json says ${stated} kB, but one directive adds ${measured.toFixed(2)} kB`,
+    );
   if (option('--json')) writeFileSync(option('--json'), `${JSON.stringify(results, null, 2)}\n`);
   for (const failure of failures) console.error(`✗ ${failure}`);
   if (failures.length && args.includes('--assert')) process.exitCode = 1;

@@ -1133,14 +1133,27 @@ app-demo-workbench {
   white-space: pre-wrap;
   word-break: break-word;
 }
-/* Miniatures share one vocabulary: accent fills, muted lines, no text the reader must parse. */
+/* Miniatures are small interfaces: real words, so each one is recognisable before it moves. */
+.bento-stage {
+  color: var(--color-text);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.bento-stage b {
+  font-weight: 650;
+}
+.bento-stage small,
+.bento-stage em {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-style: normal;
+}
 .mini-card {
   position: absolute;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  width: 120px;
-  height: 84px;
+  gap: 2px;
+  width: 116px;
   padding: 14px;
   border: 1px solid var(--color-border);
   border-radius: 14px;
@@ -1148,41 +1161,30 @@ app-demo-workbench {
   box-shadow: 0 14px 30px -18px #0008;
 }
 .mini-card:nth-child(2) {
+  z-index: 1;
   border-color: color-mix(in oklab, var(--color-accent) 60%, var(--color-border));
 }
-.mini-card i,
-.mini-window > i,
-.mini-drawer i {
-  display: block;
-  height: 8px;
-  border-radius: 4px;
-  background: color-mix(in oklab, var(--color-text-muted) 30%, transparent);
-}
-.mini-card i:first-child {
-  width: 60%;
-  background: var(--color-accent);
+.mini-card b {
+  font-size: 22px;
 }
 .mini-window {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: 78%;
-  height: 72%;
-  padding: 18px;
+  width: 82%;
+  height: 78%;
+  max-height: 320px;
+  padding: 16px;
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: 14px;
   background: var(--color-surface-raised);
 }
-.mini-window > i:nth-child(1) {
-  width: 50%;
-}
-.mini-window > i:nth-child(2) {
-  width: 80%;
-}
-.mini-window > i:nth-child(3) {
-  width: 65%;
+.mini-line {
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
 }
 .mini-backdrop {
   position: absolute;
@@ -1196,27 +1198,52 @@ app-demo-workbench {
   bottom: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: 52%;
-  padding: 18px 14px;
+  gap: 8px;
+  width: 54%;
+  padding: 16px 14px;
   border-left: 1px solid color-mix(in oklab, var(--color-accent) 50%, var(--color-border));
   background: var(--color-surface);
 }
-.mini-drawer i:first-child {
-  width: 70%;
-  background: var(--color-accent);
+.mini-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mini-check::before {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--color-text-muted);
+  border-radius: 4px;
+  content: '';
+}
+.mini-check.is-checked::before {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-solid);
+}
+.mini-button {
+  margin-top: auto;
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--color-accent-solid);
+  color: oklch(1 0 0);
+  text-align: center;
 }
 .mini-list {
   position: relative;
-  width: 70%;
-  height: 132px;
+  width: 78%;
+  max-width: 280px;
+  height: 146px;
 }
 .mini-row {
   position: absolute;
   top: 0;
   right: 0;
   left: 0;
-  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  padding: 0 12px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-surface-raised);
@@ -1226,15 +1253,37 @@ app-demo-workbench {
   background: color-mix(in oklab, var(--color-accent) 22%, var(--color-surface-raised));
 }
 .mini-state {
+  display: grid;
+  gap: 14px;
+  width: 78%;
+  max-width: 240px;
+}
+.mini-setting,
+.mini-toast {
   display: flex;
   align-items: center;
-  gap: 22px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-raised);
+}
+.mini-setting {
+  justify-content: space-between;
+}
+.mini-toast {
+  gap: 8px;
+  border-color: color-mix(in oklab, var(--color-success) 50%, var(--color-border));
+}
+.mini-toast i {
+  color: var(--color-success);
+  font-style: normal;
+  font-weight: 700;
 }
 .mini-toggle {
   display: flex;
   align-items: center;
-  width: 56px;
-  height: 30px;
+  width: 44px;
+  height: 24px;
   padding: 3px;
   border-radius: 999px;
   background: var(--color-border);
@@ -1244,25 +1293,17 @@ app-demo-workbench {
   background: var(--color-accent-solid);
 }
 .mini-knob {
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
   border-radius: 999px;
   background: oklch(1 0 0);
-}
-.mini-badge {
-  padding: 10px 18px;
-  border: 1px solid color-mix(in oklab, var(--color-accent) 50%, var(--color-border));
-  border-radius: 12px;
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 13px;
 }
 .mini-scroll {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-  width: 72%;
+  width: 82%;
+  max-width: 340px;
 }
 .mini-progress {
   grid-column: 1 / -1;
@@ -1272,10 +1313,17 @@ app-demo-workbench {
   transform-origin: left;
 }
 .mini-block {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   height: 64px;
+  padding: 0 10px;
   border: 1px solid var(--color-border);
   border-radius: 10px;
   background: var(--color-surface-raised);
+}
+.mini-block b {
+  font-size: 15px;
 }
 .mini-svg {
   width: 82%;

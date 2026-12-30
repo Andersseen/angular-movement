@@ -51,6 +51,8 @@ Every directive is standalone, so there is nothing else to register. [[api:MoveE
 > [!NOTE]
 > That is the whole setup: no triggers to declare and no state to manage. The element animates when Angular creates it.
 
+To try it without installing anything, [open the example in StackBlitz](https://stackblitz.com/github/Andersseen/angular-movement/tree/main/examples/stackblitz?file=src%2Fmain.ts): a small list, with the published package, that you can edit.
+
 > [!WARNING]
 > **With server rendering, do not use this on content that is visible at first.** The browser shows the server's HTML, and when Angular starts the element disappears and enters again. For a heading or anything else above the fold, use a CSS animation: it runs once, on the first paint, and hydration does not restart it. Or set `provideMovement({ hydratedEntrances: 'skip' })` so [no entrance repeats what the server painted](/docs/accessibility#ssr-and-hydration).
 
