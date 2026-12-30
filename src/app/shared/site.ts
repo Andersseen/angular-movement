@@ -7,6 +7,9 @@ export const SITE = {
   origin: 'https://angular-movement.andersseen.dev',
   github: 'https://github.com/Andersseen/angular-movement',
   npm: 'https://www.npmjs.com/package/angular-movement',
+  /** `examples/stackblitz`, opened on `main`: the smallest app that installs the published package. */
+  stackblitz:
+    'https://stackblitz.com/github/Andersseen/angular-movement/tree/main/examples/stackblitz?file=src%2Fmain.ts',
   /** What the page says when a route does not provide a description of its own. */
   defaultDescription:
     'Motion for Angular that follows your state: declarative directives on the Web Animations API, with presence, variants, scroll and signals.',

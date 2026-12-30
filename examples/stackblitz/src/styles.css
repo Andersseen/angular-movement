@@ -1,0 +1,44 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 26rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+}
+form {
+  display: flex;
+  gap: 0.5rem;
+}
+input {
+  flex: 1;
+  min-width: 0;
+}
+input,
+button {
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #8886;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+ul {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border: 1px solid #8886;
+  border-radius: 0.75rem;
+}

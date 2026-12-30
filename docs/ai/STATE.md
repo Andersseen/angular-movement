@@ -23,6 +23,9 @@ One pull request per phase: templates page, stagger of late children, MCP docs, 
 `/templates` provides `hydratedEntrances: 'skip'` for its own route only; demos and home keep the default.
 Its setup files (`src/app/pages/templates/setup/`, `src/docs-snippets/template/`) are what a reader copies:
 after changing the theme in `src/styles.css`, copy them into a new Angular app and compare.
+The hero's kB figure is `src/app/shared/library-size.json`; `measure-bundle.mjs --assert` fails when it stops
+being true. `examples/stackblitz` installs the published package: raise its range after a release, not before.
+`scripts/generate-readme-images.mjs` also renders `public/og-image.png`.
 
 ## Last milestone: external audit (2026-12-24)
 
