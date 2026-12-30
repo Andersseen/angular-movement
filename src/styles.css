@@ -67,6 +67,12 @@
   --color-accent-glow: oklch(0.62 0.22 293 / 0.18);
   --color-ember: oklch(0.8 0.13 52); /* warm signature */
 
+  /* Tones of the Lumen icons (tone="success"…): without them an icon keeps the text colour. */
+  --primary: var(--color-accent-solid);
+  --success: oklch(0.7 0.16 155);
+  --warning: oklch(0.78 0.16 70);
+  --info: oklch(0.72 0.16 230);
+
   /* Surface */
   --color-bg: oklch(0.155 0.014 300); /* aubergine black */
   --color-surface: oklch(0.195 0.018 300);
@@ -106,6 +112,9 @@
   --color-ember: oklch(0.6 0.15 45);
   /* The dark-theme green is too light to carry paper-coloured text. */
   --color-success: oklch(0.48 0.12 155);
+  --success: oklch(0.48 0.12 155);
+  --warning: oklch(0.55 0.13 60);
+  --info: oklch(0.5 0.13 240);
 
   /* Surface */
   --color-bg: oklch(0.985 0.008 85); /* warm paper */
@@ -173,6 +182,13 @@
    no option to leave a group out of this grid (docs/integrations/doqs-feedback.md). */
 .doq-index-card[href^='/docs/reference/'] {
   display: none;
+}
+/* The same for long API names in the title and the previous and next links of a reference page. */
+.doq-breadcrumb,
+.doq-doc-header,
+.doq-pagination a {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .doq-index-card {
   overflow-wrap: anywhere;
@@ -712,6 +728,10 @@ app-demo-workbench {
   flex: 1;
   min-height: 0;
   width: 100%;
+}
+.workbench-source-files > app-code-block {
+  flex: 1;
+  min-height: 0;
 }
 .workbench-code figure {
   border: 0;

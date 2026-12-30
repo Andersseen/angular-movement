@@ -57,9 +57,9 @@ const FEATURES: FeatureCard[] = [
   template: `
     <section class="border-border bg-surface/40 border-y">
       <div class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div class="mb-10 max-w-2xl" moveInView="fade-up">
+        <div class="mb-10 grid max-w-2xl justify-items-start gap-4" moveInView="fade-up">
           <volt-badge variant="outline">Section 02</volt-badge>
-          <h2 class="mt-4 text-3xl font-bold tracking-tight md:text-5xl">
+          <h2 class="text-3xl font-bold tracking-tight md:text-5xl">
             Standard landing blocks, Angular-native motion.
           </h2>
         </div>

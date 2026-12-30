@@ -138,7 +138,7 @@ const POINTS: readonly string[] = [
           <volt-accordion type="single" [collapsible]="true" class="mt-3">
             <volt-accordion-item value="code">
               <volt-accordion-trigger>Show the code</volt-accordion-trigger>
-              <volt-accordion-content class="grid">
+              <volt-accordion-content class="grid grid-cols-[minmax(0,1fr)]">
                 <div class="max-h-96">
                   <app-code-block title="tasks.component.ts" [code]="source" />
                 </div>

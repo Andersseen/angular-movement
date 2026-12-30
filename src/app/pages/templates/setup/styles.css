@@ -1,0 +1,80 @@
+/* The font of this page. Remove this line to use the one of your system. */
+@import url('https://fonts.bunny.net/css?family=geist:400,500,600,700,800|geist-mono:400&display=swap');
+@import 'tailwindcss';
+@import '@voltui/components/themes.css';
+
+/* The names the sections use, and the shapes of this page. */
+@theme inline {
+  --color-bg: var(--background);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-text: var(--foreground);
+  --color-text-muted: var(--muted-foreground);
+  --color-text-subtle: var(--subtle);
+  --color-accent: var(--brand);
+  --font-display: 'Geist', 'Inter', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-weight-bold: 700;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+}
+
+/* The palette: change these values to make it yours. */
+:root:not(.dark)[data-color] {
+  --background: oklch(0.985 0.008 85);
+  --surface: oklch(0.963 0.011 85);
+  --muted: oklch(0.93 0.013 82);
+  --secondary: oklch(0.93 0.013 82);
+  --border: oklch(0.87 0.015 80);
+  --input: oklch(0.87 0.015 80);
+  --foreground: oklch(0.2 0.025 300);
+  --surface-foreground: oklch(0.2 0.025 300);
+  --secondary-foreground: oklch(0.2 0.025 300);
+  --muted-foreground: oklch(0.42 0.022 300);
+  --subtle: oklch(0.5 0.02 300);
+  --brand: oklch(0.5 0.21 292);
+  --primary: oklch(0.5 0.21 292);
+  --primary-foreground: oklch(1 0 0);
+  --ring: oklch(0.5 0.21 292);
+  --success: oklch(0.48 0.12 155);
+  --warning: oklch(0.55 0.13 60);
+  --info: oklch(0.5 0.13 240);
+}
+
+:root.dark[data-color] {
+  --background: oklch(0.155 0.014 300);
+  --surface: oklch(0.195 0.018 300);
+  --muted: oklch(0.245 0.022 300);
+  --secondary: oklch(0.245 0.022 300);
+  --border: oklch(0.26 0.022 300);
+  --input: oklch(0.26 0.022 300);
+  --foreground: oklch(0.96 0.008 85);
+  --surface-foreground: oklch(0.96 0.008 85);
+  --secondary-foreground: oklch(0.96 0.008 85);
+  --muted-foreground: oklch(0.76 0.014 300);
+  --subtle: oklch(0.66 0.014 300);
+  --brand: oklch(0.7 0.19 293);
+  --primary: oklch(0.53 0.22 292);
+  --primary-foreground: oklch(1 0 0);
+  --ring: oklch(0.7 0.19 293);
+  --success: oklch(0.7 0.16 155);
+  --warning: oklch(0.78 0.16 70);
+  --info: oklch(0.72 0.16 230);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-display);
+  line-height: 1.7;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+h1 {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}

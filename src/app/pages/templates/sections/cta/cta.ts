@@ -1,14 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MoveInViewDirective } from 'movement';
 import {
   VoltBadge,
-  VoltButton,
   VoltCard,
   VoltCardContent,
   VoltCardDescription,
   VoltCardHeader,
   VoltCardTitle,
+  VoltNativeButton,
   VoltSeparator,
 } from '@voltui/components';
 import { LmnArrowRightIcon } from 'lumen-icons/arrow-right';
@@ -24,8 +24,9 @@ const TRUST_ITEMS = ['Standalone', 'Tree-shakable', 'Composable'];
   selector: 'app-template-cta',
   imports: [
     MoveInViewDirective,
+    RouterLink,
     VoltBadge,
-    VoltButton,
+    VoltNativeButton,
     VoltCard,
     VoltCardHeader,
     VoltCardTitle,
@@ -44,7 +45,7 @@ const TRUST_ITEMS = ['Standalone', 'Tree-shakable', 'Composable'];
       <div
         class="mx-auto grid max-w-7xl gap-8 px-4 py-20 sm:px-6 lg:grid-cols-[1fr_0.85fr] lg:px-8"
       >
-        <div moveInView="fade-up" class="space-y-6">
+        <div moveInView="fade-up" class="min-w-0 space-y-6">
           <volt-badge variant="secondary">Section 04</volt-badge>
           <h2 class="max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">
             Keep the template, swap the story.
@@ -63,7 +64,7 @@ const TRUST_ITEMS = ['Standalone', 'Tree-shakable', 'Composable'];
           </div>
         </div>
 
-        <volt-card moveInView="zoom-in">
+        <volt-card moveInView="zoom-in" class="min-w-0">
           <volt-card-header>
             <div class="mb-2 flex items-center gap-2">
               <lmn-users tone="primary" [size]="20" ariaLabel="Team" />
@@ -74,17 +75,14 @@ const TRUST_ITEMS = ['Standalone', 'Tree-shakable', 'Composable'];
             >
           </volt-card-header>
           <volt-card-content>
-            <div class="space-y-4">
+            <div class="grid gap-4">
               <pre
-                class="border-border bg-bg text-text m-0 overflow-x-auto rounded-lg border p-3 font-mono text-xs"
-                tabindex="0"
-                role="region"
-                aria-label="Install command"
+                class="border-border bg-bg text-text m-0 rounded-lg border p-3 font-mono text-xs whitespace-pre-wrap"
               ><code>{{ install }}</code></pre>
-              <volt-button class="block w-full" (click)="goTo('/docs/get-started')">
+              <a voltButton class="w-full" routerLink="/docs/get-started">
                 Open implementation notes
-                <lmn-arrow-right slot="trailing" [size]="16" ariaLabel="Open" />
-              </volt-button>
+                <lmn-arrow-right [size]="16" ariaLabel="" />
+              </a>
               <volt-separator />
               <div class="text-text-muted grid grid-cols-3 gap-3 text-center text-xs">
                 <span class="flex flex-col items-center gap-1">
@@ -109,12 +107,6 @@ const TRUST_ITEMS = ['Standalone', 'Tree-shakable', 'Composable'];
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TemplateCta {
-  readonly #router = inject(Router);
-
   protected readonly trustItems = TRUST_ITEMS;
-  protected readonly install = 'npm i angular-movement @voltui/components lumen-icons';
-
-  protected goTo(path: string): void {
-    void this.#router.navigateByUrl(path);
-  }
+  protected readonly install = 'npm i angular-movement @voltui/components @angular/cdk lumen-icons';
 }

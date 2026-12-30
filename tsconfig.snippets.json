@@ -6,7 +6,8 @@
     "noEmit": true,
     "types": [],
     "paths": {
-      "angular-movement": ["./projects/movement/src/public-api.ts"]
+      "angular-movement": ["./projects/movement/src/public-api.ts"],
+      "movement": ["./projects/movement/src/public-api.ts"]
     }
   },
   "include": ["src/docs-snippets/**/*.ts"]
