@@ -11,8 +11,9 @@ category: directive
 ## Overview
 
 Gives each animated child a delay from its DOM order, from the first, last or centre child, so
-lists cascade without index bookkeeping. Children that use `moveInView` are ordered among the ones
-that scroll into view together, so a late child never waits for the whole list.
+lists cascade without index bookkeeping. Only the children that enter together count: a row added
+to a long list enters at once, and one that is removed leaves at once. With `moveInView` they are the
+ones that scroll into view together.
 
 Stable API — covered by semantic-versioning guarantees.
 
@@ -74,6 +75,33 @@ with microtasks in between, so the group is only complete on the next frame.
 ```ts
 getDelay(el: HTMLElement): number
 ```
+
+The delay of an element among every registered one, however long ago each arrived.
+
+| Parameter | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `el` | `HTMLElement` |  |  |
+
+### getEnterDelay
+
+```ts
+getEnterDelay(el: HTMLElement): number
+```
+
+The delay of an element among those registered in the same change-detection pass.
+
+| Parameter | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `el` | `HTMLElement` |  |  |
+
+### leave
+
+```ts
+leave(el: HTMLElement): () => number
+```
+
+Adds an element to the group that leaves in this change-detection pass. Read the delay it returns
+a microtask later, when the group is complete.
 
 | Parameter | Type | Optional | Description |
 | --- | --- | --- | --- |

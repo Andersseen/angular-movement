@@ -61,7 +61,7 @@ export class MoveEnterDirective implements OnDestroy, OnInit {
       // Created and destroyed in one tick: nothing would ever cancel what starts here.
       if (this.#destroyed) return;
 
-      const staggerDelay = this.#stagger?.getDelay(this.#host.nativeElement) ?? 0;
+      const staggerDelay = this.#stagger?.getEnterDelay(this.#host.nativeElement) ?? 0;
       this.#played = true;
 
       const config = resolveMovementConfig(

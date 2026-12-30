@@ -17,6 +17,12 @@ order: 14
 
 The children use `moveEnter`, which is one-shot, so the playground recreates the list when a setting changes. [Open the full stagger playground](/demos/stagger).
 
+### Rows added and removed later
+
+Only the children that arrive together are staggered. A row added to a list that is already on screen enters at once, wherever it goes and however long the list is; three rows added together cascade among themselves. It is the same with `moveEnter`, `[move]`, `moveAnimation` and `moveVariants`, in `@for` and in `*movePresenceFor`.
+
+Exits follow the same rule: one removed row leaves at once, and rows removed together cascade. `moveLeave` takes no delay from `moveStagger`. A later change of state in `moveAnimation` or `moveVariants` is ordered among every child of the list.
+
 Combine it with `moveInView` to reveal sections one after another as they scroll into view. Only the children that appear together are staggered, and the delay is added to their `moveDelay`: a row of a grid cascades, while the twentieth item of a long list starts as soon as it is seen.
 
 ::source{file="src/docs-snippets/stagger-and-scroll.ts" region="stagger-reveal" title="sections.ts"}

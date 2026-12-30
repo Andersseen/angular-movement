@@ -172,6 +172,7 @@ export class MoveVariantsDirective implements MoveVariantsProvider, MovePresence
 
   playLeave(): Promise<void> {
     const token = ++this.#leaveToken;
+    const leaveDelay = this.#stagger?.leave(this.#host.nativeElement);
 
     // See `afterLeaveBindings`: `moveDisabled` and `moveExitVariant` are read as they are when the
     // item leaves, not as they were when it entered.
@@ -184,7 +185,7 @@ export class MoveVariantsDirective implements MoveVariantsProvider, MovePresence
       if (disabled || !exitVariant) return;
 
       this.#shownState = this.#previousState;
-      this.#currentPlayer = this.#playVariant(exitVariant, true);
+      this.#currentPlayer = this.#playVariant(exitVariant, leaveDelay ?? (() => 0));
       return this.#currentPlayer?.finished;
     });
   }
@@ -199,7 +200,7 @@ export class MoveVariantsDirective implements MoveVariantsProvider, MovePresence
     );
   }
 
-  #playVariant(variantName: string, leaving = false): AnimationControls | null {
+  #playVariant(variantName: string, leaveDelay?: () => number): AnimationControls | null {
     const state = this.moveVariants()?.[variantName];
     if (!state) {
       this.#currentPlayer?.cancel();
@@ -208,10 +209,16 @@ export class MoveVariantsDirective implements MoveVariantsProvider, MovePresence
 
     const { spring, duration, easing, delay, transition, when, ...keyframesMap } = state;
     const stateValues = pickStateValues(keyframesMap);
+    const entering = !this.#previousState;
     const keyframes = stateToKeyframes(stateValues, this.#previousState);
     this.#previousState = stateValues;
 
-    const staggerDelay = this.#stagger?.getDelay(this.#host.nativeElement) ?? 0;
+    // A later change of variant is ordered among every child, as they usually change together.
+    const element = this.#host.nativeElement;
+    const staggerDelay =
+      (leaveDelay?.() ??
+        (entering ? this.#stagger?.getEnterDelay(element) : this.#stagger?.getDelay(element))) ||
+      0;
     const orchestrationDelay = this.#parent?.childDelay?.(this.#host.nativeElement) ?? 0;
     const afterChildrenDelay = when === 'afterChildren' ? this.#childrenSpan(state) : 0;
 
@@ -236,7 +243,7 @@ export class MoveVariantsDirective implements MoveVariantsProvider, MovePresence
       spring: spring ?? this.moveSpring(),
       transition: transition ?? this.moveTransition(),
     };
-    if (leaving) return this.#cycle.leave(this.#currentPlayer, keyframes, options);
+    if (leaveDelay) return this.#cycle.leave(this.#currentPlayer, keyframes, options);
 
     const { disabled } = this.#config;
     if (disabled) this.#currentPlayer?.cancel();

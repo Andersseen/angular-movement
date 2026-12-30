@@ -7,6 +7,7 @@ import {
   optionalBooleanAttribute,
   motionOff,
   prefersReducedMotion,
+  leavingWith,
   resolveMovementConfig,
   statesToKeyframes,
 } from './move-animation.utils';
@@ -53,6 +54,8 @@ export class MoveAnimationDirective implements OnInit, OnDestroy, MovePresenceCh
   readonly #presence = inject(MOVE_PRESENCE_PARENT, { optional: true });
 
   #config = this.#defaults;
+  /** The part of `#config.delay` that comes from `moveStagger`. */
+  #staggerDelay = 0;
   #enterPlayer: AnimationControls | null = null;
   readonly #cycle = new LeaveCycle(this.#engine, this.#host.nativeElement);
   /** Bumped by every leave, cancel and destroy so a deferred leave can tell it is stale. */
@@ -96,6 +99,7 @@ export class MoveAnimationDirective implements OnInit, OnDestroy, MovePresenceCh
 
   playLeave(): Promise<void> {
     const token = ++this.#leaveToken;
+    const leaveDelay = this.#stagger?.leave(this.#host.nativeElement);
 
     // See `afterLeaveBindings`: `moveDisabled` and `exit` are read as they are when the item
     // leaves, not as they were when it entered.
@@ -110,7 +114,7 @@ export class MoveAnimationDirective implements OnInit, OnDestroy, MovePresenceCh
       if (Object.keys(frames).length === 0) return;
 
       return this.#cycle.leave(this.#enterPlayer, frames, {
-        config: this.#config,
+        config: leavingWith(this.#config, this.#staggerDelay, leaveDelay?.()),
         spring: this.moveSpring() ?? cfg.spring,
         fade,
       })?.finished;
@@ -133,7 +137,12 @@ export class MoveAnimationDirective implements OnInit, OnDestroy, MovePresenceCh
     // Deferred by a microtask, so the host may be gone; nothing would cancel what starts here.
     if (this.#destroyed) return;
 
-    const staggerDelay = this.#stagger?.getDelay(this.#host.nativeElement) ?? 0;
+    // A later change of state is ordered among every child, as they usually change together.
+    const host = this.#host.nativeElement;
+    const staggerDelay = (this.#staggerDelay =
+      (this.#previousAnimate
+        ? this.#stagger?.getDelay(host)
+        : this.#stagger?.getEnterDelay(host)) ?? 0);
 
     this.#config = resolveMovementConfig(
       this.#defaults,

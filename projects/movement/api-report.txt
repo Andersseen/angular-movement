@@ -783,7 +783,15 @@ export declare class MoveVariantsDirective implements MoveVariantsProvider, Move
 interface MoveStaggerProvider {
   register(el: HTMLElement): void;
   unregister(el: HTMLElement): void;
+  /** The delay of an element among every registered one, however long ago each arrived. */
   getDelay(el: HTMLElement): number;
+  /** The delay of an element among those registered in the same change-detection pass. */
+  getEnterDelay(el: HTMLElement): number;
+  /**
+   * Adds an element to the group that leaves in this change-detection pass. Read the delay it returns
+   * a microtask later, when the group is complete.
+   */
+  leave(el: HTMLElement): () => number;
   /**
    * Plays elements that become visible in the same frame as one group: `play` runs on the next frame
    * with the element's delay inside that group. Returns a function that withdraws the element.
@@ -798,8 +806,9 @@ interface MoveStaggerProvider {
 export type MoveStaggerDirection = 'first' | 'last' | 'center';
 /**
  * Gives each animated child a delay from its DOM order, from the first, last or centre child, so
- * lists cascade without index bookkeeping. Children that use `moveInView` are ordered among the ones
- * that scroll into view together, so a late child never waits for the whole list.
+ * lists cascade without index bookkeeping. Only the children that enter together count: a row added
+ * to a long list enters at once, and one that is removed leaves at once. With `moveInView` they are the
+ * ones that scroll into view together.
  *
  * Stable API — covered by semantic-versioning guarantees.
  *
@@ -824,6 +833,8 @@ export declare class MoveStaggerDirective implements MoveStaggerProvider, OnDest
   enter(el: HTMLElement, play: (delay: number) => void): () => void;
   ngOnDestroy(): void;
   getDelay(el: HTMLElement): number;
+  getEnterDelay(el: HTMLElement): number;
+  leave(el: HTMLElement): () => number;
   static ɵfac: i0.ɵɵFactoryDeclaration<MoveStaggerDirective, never>;
   static ɵdir: i0.ɵɵDirectiveDeclaration<MoveStaggerDirective, "[moveStagger]", never, {
     "moveStagger": {

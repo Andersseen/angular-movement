@@ -13,7 +13,7 @@
 | npm `angular-movement` | `latest` = **1.9.0** (published 2026-12-24 by `release.yml`, with provenance). 1.3–1.6 never on npm            |
 | GitHub Releases        | v1.9.0 published (Latest). v1.3.0–v1.6.1 remain drafts — never publish them                                    |
 | Release pipeline       | Trusted publishing works (`npm-publish` env exists, no protection rules). Registry acceptance PASSED for 1.9.0 |
-| npm MCP                | `latest` = 0.1.0. `mcp-v0.2.0` not tagged; `MCP_NPM_AUTH` unset, `npm-publish-mcp` env missing                 |
+| npm MCP                | `latest` = 0.1.0. `mcp-v0.2.0` not tagged. `MCP_NPM_AUTH=oidc` and env `npm-publish-mcp` (`mcp-v*`) exist      |
 | Angular peer range     | `^21.2.0 \|\| ^22.0.0`; repo builds on Angular 22.3                                                            |
 | Site                   | Analog 2.x + Doqs 0.11 (Analog 3 blocked, see gotchas)                                                         |
 
@@ -35,6 +35,10 @@ examples window, which must fit under the header at 1440 × 900 or its controls 
 - `SmoothScrollService` stays experimental; interpolation is per frame (refresh-rate dependent).
 
 ## Known gotchas / open issues (do not "fix" these blindly — they are known)
+
+- **`moveStagger` groups by change-detection pass** (spec 033). `register()` opens the group and its first
+  microtask closes it, so a directive reads `getEnterDelay()` in a microtask or an effect, never before its
+  siblings registered. A change of state later still uses `getDelay()`, the place in the whole list.
 
 - **A light-theme visitor's click on the theme button before hydration is dropped.** The server renders the
   dark icon, hydration replaces it, and the replayed event's target is gone. Harmless: that button offered

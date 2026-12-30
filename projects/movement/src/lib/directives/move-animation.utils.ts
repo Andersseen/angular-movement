@@ -124,6 +124,18 @@ export function resolveMovementConfig(
   };
 }
 
+/**
+ * The config of an exit: the entrance's, with the delay of the group the element leaves with in place of
+ * the one it entered with.
+ */
+export function leavingWith(
+  config: MovementConfig,
+  enterDelay: number,
+  leaveDelay = 0,
+): MovementConfig {
+  return { ...config, delay: Math.max(0, config.delay - enterDelay + leaveDelay) };
+}
+
 export function resolveMoveFrames(value: MoveDirectiveInput, phase: MovePhase): MoveKeyframes {
   if (typeof value === 'string') {
     const preset = MOVE_PRESETS[value];

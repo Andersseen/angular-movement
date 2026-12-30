@@ -9,6 +9,7 @@ import {
   motionOff,
   optionalBooleanAttribute,
   prefersReducedMotion,
+  leavingWith,
   resolveMovementConfig,
   resolveMoveFrames,
   statesToKeyframes,
@@ -63,6 +64,8 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
   readonly #variantsParent = inject(MOVE_VARIANTS_PARENT, { optional: true, self: true });
 
   #config = this.#defaults;
+  /** The part of `#config.delay` that comes from the group it entered with. */
+  #staggerDelay = 0;
   #enterPlayer: AnimationControls | null = null;
   readonly #cycle = new LeaveCycle(this.#engine, this.#host.nativeElement);
   /** Bumped by every leave, cancel and destroy so a deferred leave can tell it is stale. */
@@ -93,7 +96,8 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
       // Created and destroyed in one tick: nothing would ever cancel what starts here.
       if (this.#destroyed) return;
 
-      const staggerDelay = this.#stagger?.getDelay(this.#host.nativeElement) ?? 0;
+      const staggerDelay = (this.#staggerDelay =
+        this.#stagger?.getEnterDelay(this.#host.nativeElement) ?? 0);
       this.#played = true;
 
       this.#config = resolveMovementConfig(
@@ -146,6 +150,7 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
     }
 
     const token = ++this.#leaveToken;
+    const leaveDelay = this.#stagger?.leave(this.#host.nativeElement);
 
     // See `afterLeaveBindings`: `moveDisabled` is read as it is when the item leaves, not as it was
     // when it entered, so `[moveDisabled]="!changed()"` can skip a hydrated entrance and still exit.
@@ -159,7 +164,7 @@ export class MoveAnimateDirective implements OnDestroy, OnInit, MovePresenceChil
       if (!frames) return;
 
       return this.#cycle.leave(this.#enterPlayer, frames, {
-        config: this.#config,
+        config: leavingWith(this.#config, this.#staggerDelay, leaveDelay?.()),
         spring: this.moveSpring(),
         fade,
       })?.finished;

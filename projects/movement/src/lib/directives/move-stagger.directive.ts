@@ -14,8 +14,9 @@ export type MoveStaggerDirection = 'first' | 'last' | 'center';
 
 /**
  * Gives each animated child a delay from its DOM order, from the first, last or centre child, so
- * lists cascade without index bookkeeping. Children that use `moveInView` are ordered among the ones
- * that scroll into view together, so a late child never waits for the whole list.
+ * lists cascade without index bookkeeping. Only the children that enter together count: a row added
+ * to a long list enters at once, and one that is removed leaves at once. With `moveInView` they are the
+ * ones that scroll into view together.
  *
  * Stable API — covered by semantic-versioning guarantees.
  *
@@ -54,13 +55,22 @@ export class MoveStaggerDirective implements MoveStaggerProvider, OnDestroy {
   /** Elements that entered the viewport and wait for the rest of their group. */
   readonly #entering = new Map<HTMLElement, (delay: number) => void>();
   #frame: number | null = null;
+  /** The group each child arrived with. */
+  readonly #arrivals = new WeakMap<HTMLElement, Set<HTMLElement>>();
+  /** The groups that this change-detection pass is still filling. */
+  readonly #open: Record<'arriving' | 'leaving', Set<HTMLElement> | null> = {
+    arriving: null,
+    leaving: null,
+  };
 
   register(el: HTMLElement): void {
     this.#children.add(el);
+    this.#arrivals.set(el, this.#join('arriving', el));
   }
 
   unregister(el: HTMLElement): void {
     this.#children.delete(el);
+    this.#arrivals.get(el)?.delete(el);
   }
 
   /**
@@ -90,7 +100,31 @@ export class MoveStaggerDirective implements MoveStaggerProvider, OnDestroy {
   getDelay(el: HTMLElement): number {
     if (!this.#children.has(el)) return 0;
 
-    const list = Array.from(this.#children).sort(compareDocumentOrder);
+    return this.#delayIn(this.#children, el);
+  }
+
+  getEnterDelay(el: HTMLElement): number {
+    const group = this.#arrivals.get(el);
+    return group?.has(el) ? this.#delayIn(group, el) : 0;
+  }
+
+  leave(el: HTMLElement): () => number {
+    const group = this.#join('leaving', el);
+    return () => this.#delayIn(group, el);
+  }
+
+  /** A pass is synchronous, so the group is closed by the first microtask after it. */
+  #join(kind: 'arriving' | 'leaving', el: HTMLElement): Set<HTMLElement> {
+    let group = this.#open[kind];
+    if (!group) {
+      group = this.#open[kind] = new Set();
+      Promise.resolve().then(() => (this.#open[kind] = null));
+    }
+    return group.add(el);
+  }
+
+  #delayIn(group: Set<HTMLElement>, el: HTMLElement): number {
+    const list = Array.from(group).sort(compareDocumentOrder);
     return this.#delayAt(list.indexOf(el), list.length);
   }
 
