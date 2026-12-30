@@ -46,7 +46,7 @@ test('the home search follows a result with the keyboard and closes with Escape'
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 
-  await page.getByRole('button', { name: 'Search the documentation' }).click();
+  await page.getByRole('button', { name: /^Search/ }).click();
   await dialog.getByRole('searchbox').fill('accordion');
   await expect(dialog.getByRole('link').first()).toBeVisible();
   await page.keyboard.press('ArrowDown');

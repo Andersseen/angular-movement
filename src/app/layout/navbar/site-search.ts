@@ -36,12 +36,12 @@ const DEBOUNCE_MS = 120;
       variant="ghost"
       size="sm"
       type="button"
-      aria-label="Search the documentation"
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+K Meta+K"
       (click)="open()"
     >
       <lmn-magnifying-glass [size]="20" ariaLabel="" />
+      <span class="sr-only lg:not-sr-only">Search</span>
       <kbd aria-hidden="true">{{ shortcut() }}</kbd>
     </button>
 

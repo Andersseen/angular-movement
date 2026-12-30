@@ -36,7 +36,7 @@ Restart Claude Code (or reload the window) after running `init` so it picks up t
 
 ## 2. What the server exposes
 
-All five tools are backed by a committed JSON snapshot regenerated from the library's actual source — not hand-written documentation that can silently drift.
+These tools are backed by a committed JSON snapshot regenerated from the library's actual source — not hand-written documentation that can silently drift.
 
 | Tool              | Returns                                                                                                                                                                          |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,6 +45,9 @@ All five tools are backed by a committed JSON snapshot regenerated from the libr
 | `list_presets`    | Every valid `MovePreset` string.                                                                                                                                                 |
 | `get_example`     | A minimal usage skeleton for a directive: the narrow import line, a template binding generated from its own selector and inputs, and usage notes.                                |
 | `get_guidelines`  | Conventions the API surface does not reveal: timing units, lift/press, touch vs hover, automatic reduced motion, `MoveAnimator`, cancellation, View Transitions, narrow imports. |
+
+> [!NOTE]
+> `get_guidelines`, the import line in `get_example` and the `lift` and `press` presets need version 0.2.0. `npx` installs the latest published version; `npm view angular-movement-mcp version` prints which one that is. On 0.1.0 the other four tools work.
 
 ## 3. What the skill does
 
