@@ -1,0 +1,54 @@
+/* #region doqs:recipe-list */
+:host {
+  --surface: Canvas;
+  --line: color-mix(in srgb, currentColor 25%, transparent);
+  --accent: #6d3fd1;
+  display: block;
+}
+.button {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+form {
+  display: flex;
+  gap: 0.5rem;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+ul {
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.clip {
+  min-height: 0;
+  overflow: hidden;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+p {
+  margin: 0;
+}
+/* #endregion doqs:recipe-list */

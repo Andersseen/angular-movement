@@ -5,7 +5,7 @@
     "api-selection.md": "6a9a746c7431d01499826d5365ed3e4eea3a72540e6e419a0a7bd08a66d2d8d7",
     "api.md": "76123580cd12da726152566f21c16c94480cb9d7063ae817f82f7ade8ca596e2",
     "choose-a-tool.md": "b37d6e233b8d54db938d3516245babf81e322abf9e7f614b164f4c3d1500d90e",
-    "get-started.md": "6028fa8a801f31bb7bfeb29d44f1f914ccb1fdec41a5edb7e8435975c23409e3",
+    "get-started.md": "2ef9a2011e0c2916fe049ee29077fb9d256d2510c42cd21658c5f12594fea35e",
     "guides/enter.md": "53199cd349c8ed8e31940aee63842dedabefb43432c3318b8abe918226382bf5",
     "guides/experimental.md": "c28557eaf8b3043bb2ceb8bf16c301c40f04115fbb155b3a76eab76a7fce9e5c",
     "guides/interactions.md": "5427ef384c6a554a1dfe9c4fc6367ce7645db186dceea8bcb644064169529a69",
@@ -19,6 +19,11 @@
     "mcp.md": "60b67d62f4ee6b05179953a2cf9b120326cc4869a673d8aa3696fcc8f04de6dd",
     "migration.md": "e69759dae9e40ac9d44222efef349aec3aaafe6a01ce29b0ae0878e557974214",
     "patterns.md": "bbe0e7ee6280d813693aa7683e1ecd595d4ed7ce75f6e92f029b4a1ae7ab28b6",
-    "presets.md": "06722b82b343b4f21f09ed3976a529cc164a2c9c681415f0d629ef74aa70a6e4"
+    "presets.md": "06722b82b343b4f21f09ed3976a529cc164a2c9c681415f0d629ef74aa70a6e4",
+    "recipes/accordion.md": "59e11ea49aef14cb1c9c66a3e4de691fc3097462dc9cb69f8b878192ae7b918d",
+    "recipes/dialog.md": "2eb979516197896e31354ac6ac2f32aada60ca3d79399136ee67bc9080022879",
+    "recipes/drawer.md": "a8c22883c271628e17863e26071cf3b0128e050501d9fde72301bb76fc4fea95",
+    "recipes/list.md": "6cf31323330789fd88da7f6cb63bf5e8117f6b450f82e224e8e18f891b0df18b",
+    "recipes/toasts.md": "a8090c1a077abd7597e1ff473d51fc2231a30b2cb36239d9ca10e2d97b492a0c"
   }
 }

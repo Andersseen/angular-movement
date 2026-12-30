@@ -9,7 +9,13 @@ import { StaggerExample } from '../motion-examples/stagger/stagger-example';
 import { VariantsExample } from '../motion-examples/variants/variants-example';
 import { PresetsDecorative, PresetsGallery } from '../motion-examples/presets/presets-gallery';
 import { MOTION_EXAMPLES } from '../motion-examples/registry';
+import { AccordionRecipe } from '../../docs-snippets/recipes/accordion';
+import { DialogRecipe } from '../../docs-snippets/recipes/dialog';
+import { DrawerRecipe } from '../../docs-snippets/recipes/drawer';
+import { ListRecipe } from '../../docs-snippets/recipes/list';
+import { ToastsRecipe } from '../../docs-snippets/recipes/toasts';
 import { DocPageFooter } from './doc-page-footer';
+import { DocsIndex } from './docs-index';
 
 const options = (values: readonly string[]) => values.map((value) => ({ label: value, value }));
 
@@ -315,8 +321,17 @@ export const doqConfig = defineDoqConfig({
   // The application shell already wraps every route in <main>; Doqs must not add a second one.
   landmark: 'host',
   search: { enabled: true },
-  demos: { 'presets-gallery': PresetsGallery, 'presets-decorative': PresetsDecorative },
-  slots: { documentAfterContent: DocPageFooter },
+  demos: {
+    'presets-gallery': PresetsGallery,
+    'presets-decorative': PresetsDecorative,
+    // The file each recipe shows is the one that runs.
+    'recipe-dialog': DialogRecipe,
+    'recipe-drawer': DrawerRecipe,
+    'recipe-accordion': AccordionRecipe,
+    'recipe-toasts': ToastsRecipe,
+    'recipe-list': ListRecipe,
+  },
+  slots: { documentAfterContent: DocPageFooter, indexAfterIntro: DocsIndex },
   playgrounds: {
     [MOTION_EXAMPLES.enter.id]: enterPlayground,
     [MOTION_EXAMPLES.interaction.id]: interactionPlayground,

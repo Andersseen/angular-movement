@@ -1,0 +1,48 @@
+/* #region doqs:recipe-accordion */
+:host {
+  --surface: Canvas;
+  --line: color-mix(in srgb, currentColor 25%, transparent);
+  --accent: #6d3fd1;
+  display: block;
+}
+section {
+  border-bottom: 1px solid var(--line);
+}
+h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.9rem 0.25rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+button::after {
+  content: '+';
+  content: '+' / '';
+}
+button[aria-expanded='true']::after {
+  content: '−';
+  content: '−' / '';
+}
+.content {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.clip {
+  min-height: 0;
+  overflow: hidden;
+}
+p {
+  margin: 0;
+  padding: 0 0.25rem 1rem;
+}
+/* #endregion doqs:recipe-accordion */

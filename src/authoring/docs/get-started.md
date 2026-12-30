@@ -31,9 +31,6 @@ yarn add angular-movement
 
 :::
 
-> [!NOTE]
-> npm serves the latest release. This site is built from the repository's `main` branch, so it can describe a fix that is merged but not released yet; the text then says "after" the last version without it. The [changelog](https://github.com/Andersseen/angular-movement/blob/main/CHANGELOG.md) lists what each release contains, and `npm view angular-movement version` prints the published one.
-
 ## 2. Optionally register the provider
 
 The defaults are fine for most apps. Use [[api:provideMovement]] to override durations or easings once, for the whole application. Numbers are milliseconds.
@@ -83,3 +80,8 @@ Change the settings of the real `moveEnter` directive. Because `moveEnter` plays
 - [Choose an API](/docs/api-selection) separates the one-shot directives from the reactive ones.
 - [Accessibility and troubleshooting](/docs/accessibility) covers reduced motion, SSR and the usual surprises.
 - Prefer a hands-on tour? Open the [full `moveEnter` playground](/demos/enter).
+- [Recipes](/docs/recipes/dialog): a dialog, a drawer, an accordion, toasts and a list, complete and ready to copy.
+
+## Which version this site describes
+
+npm serves the latest release. This site is built from the repository's `main` branch, so it can describe a fix that is merged but not released yet; the text then says "after" the last version without it. The [changelog](https://github.com/Andersseen/angular-movement/blob/main/CHANGELOG.md) lists what each release contains, and `npm view angular-movement version` prints the published one.

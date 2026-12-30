@@ -261,7 +261,7 @@ test.describe('embedded playgrounds', () => {
 test('the /docs index shows the guides and a single way into the reference', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, '/docs');
-  const cards = page.locator('.doq-index-card:visible');
+  const cards = page.locator('.doq-index a:visible');
   await expect(cards.filter({ hasText: 'Get started' })).toHaveCount(1);
   const reference = await cards.evaluateAll((all) =>
     all.map((card) => card.getAttribute('href')).filter((href) => href?.includes('/reference')),

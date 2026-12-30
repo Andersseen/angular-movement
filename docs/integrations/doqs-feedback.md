@@ -81,7 +81,7 @@ None of Angular Movement's playgrounds append overlays to `<body>`, so the docum
 - **Reproduction:** open `/docs` at 390 px with an API symbol such as `MOVEMENT_EXPERIMENTAL_DIRECTIVES` in the index. `document.documentElement.scrollWidth` is 440.
 - **Expected:** cards fit the viewport.
 - **Actual:** below the breakpoint `.doq-index-grid` becomes `grid-template-columns: 1fr`, i.e. `minmax(auto, 1fr)`, so the track cannot be narrower than the longest unbreakable title and every card is widened with it.
-- **Workaround:** the host sets `overflow-wrap: anywhere` on `.doq-index-card`.
+- **Workaround:** none needed since the host renders its own index (point 12).
 - **Suggestion:** use `minmax(0, 1fr)` as the two-column rule already does, plus `overflow-wrap: anywhere` on the card.
 
 ### 11. The `/docs` index cannot leave a group out (reproduced, 0.11.0)
@@ -89,8 +89,20 @@ None of Angular Movement's playgrounds append overlays to `<body>`, so the docum
 - **Reproduction:** generate an API reference with `doq-api` (81 symbols here) and open `/docs`.
 - **Expected:** an option to keep a group out of the grid, or to show only its index page.
 - **Actual:** the grid renders every document. On a phone the page was 26,134 px tall and the 20 guides were lost among the symbols.
-- **Workaround:** the host hides `.doq-index-card[href^='/docs/reference/']`, which leaves the card of the reference index. The hidden cards are still in the HTML.
+- **Workaround:** the host renders its own index (point 12) without those pages. The hidden cards are still in the HTML.
 - **Suggestion:** `presentation.indexGroups`, or collapse a group with `category: index` to that page.
+
+### 12. The `/docs` index has no headings (reproduced, 0.11.0)
+
+- **Actual:** every document is a card in one grid; its group is a small label on the card, so nothing says where one group ends.
+- **Workaround:** the `indexAfterIntro` slot renders the groups (`src/app/doq/docs-index.ts`) and the grid is hidden with CSS. Its links stay in the HTML.
+- **Suggestion:** a section with a heading per group, or a slot that replaces the grid.
+
+### 13. Search cannot be opened from the rest of the site, nor rank guides first (reproduced, 0.11.0)
+
+- **Actual:** `DoqSearchComponent` is not exported, so a home page needs its own dialog on the same index (`src/app/layout/navbar/site-search.ts`). There is no way to give a group less weight: "modal" returned `injectMotionScope` before any guide.
+- **Workaround:** `scripts/weigh-search.mjs` adds `data-pagefind-weight` to the reference pages before the index is built.
+- **Suggestion:** export the component and add `weight` to a page's frontmatter. The `Ctrl K` hint could be left out where there is no hover.
 
 ## What worked well
 
