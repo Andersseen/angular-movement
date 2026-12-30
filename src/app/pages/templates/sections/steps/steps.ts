@@ -56,7 +56,9 @@ const STEPS: StepCard[] = [
                 <h3 class="text-lg font-semibold">{{ step.title }}</h3>
                 <p class="text-text-muted mt-1 text-sm leading-6">{{ step.description }}</p>
               </div>
-              <volt-badge variant="outline" class="h-fit self-start">{{ step.label }}</volt-badge>
+              <volt-badge variant="outline" class="h-fit justify-self-start">{{
+                step.label
+              }}</volt-badge>
             </div>
           }
         </div>

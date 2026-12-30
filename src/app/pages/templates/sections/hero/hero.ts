@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MoveEnterDirective, MoveStaggerDirective } from 'movement';
-import { VoltBadge, VoltButton } from '@voltui/components';
+import { VoltBadge, VoltNativeButton } from '@voltui/components';
 import { LmnArrowRightIcon } from 'lumen-icons/arrow-right';
 import { LmnSparklesIcon } from 'lumen-icons/sparkles';
 import { TemplateLivePreview } from './live-preview';
@@ -11,8 +11,9 @@ import { TemplateLivePreview } from './live-preview';
   imports: [
     MoveEnterDirective,
     MoveStaggerDirective,
+    RouterLink,
     VoltBadge,
-    VoltButton,
+    VoltNativeButton,
     LmnSparklesIcon,
     LmnArrowRightIcon,
     TemplateLivePreview,
@@ -32,7 +33,7 @@ import { TemplateLivePreview } from './live-preview';
 
           <div moveEnter="fade-up" class="max-w-3xl space-y-6">
             <h1
-              class="font-display text-5xl leading-[1.02] font-bold tracking-tight text-balance md:text-7xl"
+              class="font-display text-5xl leading-[1.02] font-extrabold tracking-[-0.04em] text-balance md:text-7xl"
             >
               Launch polished Angular pages with motion built in.
             </h1>
@@ -43,13 +44,11 @@ import { TemplateLivePreview } from './live-preview';
           </div>
 
           <div moveEnter="fade-up" class="flex flex-col gap-3 sm:flex-row">
-            <volt-button size="lg" (click)="goTo('/docs/get-started')">
+            <a voltButton size="lg" routerLink="/docs/get-started">
               Start from docs
-              <lmn-arrow-right slot="trailing" [size]="16" ariaLabel="Open docs" />
-            </volt-button>
-            <volt-button variant="outline" size="lg" (click)="goTo('/demos')">
-              Browse demos
-            </volt-button>
+              <lmn-arrow-right [size]="16" ariaLabel="" />
+            </a>
+            <a voltButton variant="outline" size="lg" routerLink="/demos">Browse demos</a>
           </div>
 
           <div moveEnter="fade-up" class="grid max-w-xl grid-cols-3 gap-4 pt-2 text-sm">
@@ -76,10 +75,4 @@ import { TemplateLivePreview } from './live-preview';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TemplateHero {
-  readonly #router = inject(Router);
-
-  protected goTo(path: string): void {
-    void this.#router.navigateByUrl(path);
-  }
-}
+export class TemplateHero {}

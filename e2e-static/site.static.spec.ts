@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { ORIGIN, sitemapRoutes } from './sitemap';
 
-const ORIGIN = 'https://angular-movement.andersseen.dev';
 const library = JSON.parse(readFileSync('projects/movement/package.json', 'utf8')) as {
   version: string;
 };
@@ -31,11 +31,6 @@ const LEGACY_URLS = [
   '/docs/mcp',
   '/docs/choose-a-tool',
 ];
-
-async function sitemapRoutes(page: Page): Promise<string[]> {
-  const xml = await (await page.request.get('/sitemap.xml')).text();
-  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(ORIGIN, '') || '/');
-}
 
 test.describe('routing as Cloudflare Pages serves it', () => {
   for (const url of LEGACY_URLS) {

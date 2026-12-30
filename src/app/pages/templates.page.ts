@@ -3,10 +3,15 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TemplateHero } from './templates/sections/hero/hero';
 import { TemplateFeatureGrid } from './templates/sections/feature-grid/feature-grid';
 import { TemplateSteps } from './templates/sections/steps/steps';
+import { provideMovement } from 'movement';
+import { TemplateSetup } from './templates/setup/template-setup';
 import { TemplateCode } from './templates/code/template-code';
 import { TemplateCta } from './templates/sections/cta/cta';
 
 export const routeMeta: RouteMeta = {
+  // The sections enter with the library, and this page is server-rendered: without this the title would be
+  // painted, disappear on hydration and enter again. The setup below tells the reader to do the same.
+  providers: [provideMovement({ hydratedEntrances: 'skip' })],
   title: 'Angular landing page template with motion · Angular Movement',
   meta: [
     {
@@ -19,7 +24,14 @@ export const routeMeta: RouteMeta = {
 
 @Component({
   selector: 'app-templates',
-  imports: [TemplateHero, TemplateFeatureGrid, TemplateSteps, TemplateCta, TemplateCode],
+  imports: [
+    TemplateHero,
+    TemplateFeatureGrid,
+    TemplateSteps,
+    TemplateCta,
+    TemplateCode,
+    TemplateSetup,
+  ],
   template: `
     <div class="bg-bg text-text overflow-hidden pt-20">
       <app-template-hero />
@@ -30,11 +42,7 @@ export const routeMeta: RouteMeta = {
       <app-template-code section="steps" name="steps" />
       <app-template-cta />
       <app-template-code section="cta" name="call to action" />
-      <p class="text-text-muted mx-auto max-w-7xl px-4 pb-16 text-sm sm:px-6 lg:px-8">
-        The sections use Tailwind CSS with this site's colour names (<code>bg</code>,
-        <code>surface</code>, <code>border</code>, <code>text</code>, <code>accent</code>). Define
-        those in your theme, or replace the classes with your own.
-      </p>
+      <app-template-setup />
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

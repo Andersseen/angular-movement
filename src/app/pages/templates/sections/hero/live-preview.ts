@@ -58,11 +58,11 @@ const SECTIONS = [
             <volt-card-description>What moves it</volt-card-description>
           </volt-card-header>
           <volt-card-content>
-            <div class="grid grid-cols-3 gap-3">
+            <div class="grid gap-3 sm:grid-cols-3">
               @for (item of motion; track item.label) {
                 <div class="border-border bg-bg/50 rounded-lg border p-3">
                   <span class="text-text-subtle text-xs">{{ item.label }}</span>
-                  <code class="text-text mt-1 block truncate text-xs">{{ item.directive }}</code>
+                  <code class="text-text mt-1 block text-xs">{{ item.directive }}</code>
                 </div>
               }
             </div>

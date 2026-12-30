@@ -17,6 +17,13 @@
 | Angular peer range     | `^21.2.0 \|\| ^22.0.0`; repo builds on Angular 22.3                                                            |
 | Site                   | Analog 2.x + Doqs 0.11 (Analog 3 blocked, see gotchas)                                                         |
 
+## In progress: second audit (from 2026-12-30)
+
+One pull request per phase: templates page, stagger of late children, MCP docs, home, docs by use case.
+`/templates` provides `hydratedEntrances: 'skip'` for its own route only; demos and home keep the default.
+Its setup files (`src/app/pages/templates/setup/`, `src/docs-snippets/template/`) are what a reader copies:
+after changing the theme in `src/styles.css`, copy them into a new Angular app and compare.
+
 ## Last milestone: external audit (2026-12-24)
 
 All phases are on `main` (PRs #157–#163, #165–#168) and published in 1.9.0: specs 030, 031 (interruptions)
