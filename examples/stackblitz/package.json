@@ -20,6 +20,9 @@
     "@angular/compiler-cli": "^22.0.0",
     "typescript": "~6.0.0"
   },
+  "overrides": {
+    "lru-cache": "11.2.7"
+  },
   "stackblitz": {
     "startCommand": "npm start"
   }

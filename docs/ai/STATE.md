@@ -25,6 +25,8 @@ Its setup files (`src/app/pages/templates/setup/`, `src/docs-snippets/template/`
 after changing the theme in `src/styles.css`, copy them into a new Angular app and compare.
 The hero's kB figure is `src/app/shared/library-size.json`; `measure-bundle.mjs --assert` fails when it stops
 being true. `examples/stackblitz` installs the published package: raise its range after a release, not before.
+It pins `lru-cache` because StackBlitz cannot run the minified file of later versions (Angular CLI does not
+start: "Cannot write private member #e"); open the example there before removing the pin.
 `scripts/generate-readme-images.mjs` also renders `public/og-image.png`.
 
 ## Last milestone: external audit (2026-12-24)
