@@ -305,6 +305,20 @@ describe('MCP package stays independent', () => {
     assert.doesNotMatch(JSON.stringify(oidc), /NPM_TOKEN|NODE_AUTH_TOKEN/);
   });
 
+  it('publishes a local tarball, never something npm reads as a GitHub repository', () => {
+    // `npm publish mcp/x.tgz` means github.com/mcp/x.tgz; only `./mcp/x.tgz` is the file.
+    const commands = mcp.jobs.publish.steps.flatMap(
+      (s) => (s.run ?? '').match(/npm publish \S+/g) ?? [],
+    );
+    assert.deepEqual(commands, ['npm publish ./mcp/*.tgz', 'npm publish ./mcp/*.tgz']);
+  });
+
+  it('accepts a release that already exists: the GitHub form creates the tag with one', () => {
+    const { run } = mcp.jobs.publish.steps.find((s) => s.name === 'Create GitHub Release');
+    assert.ok(run.indexOf('gh release view') >= 0);
+    assert.ok(run.indexOf('gh release view') < run.indexOf('gh release create'));
+  });
+
   it('library releases do not touch the MCP version', () => {
     assert.equal(json('projects/movement-mcp/package.json').name, 'angular-movement-mcp');
     assert.doesNotMatch(read('.github/workflows/release.yml'), /movement-mcp/);

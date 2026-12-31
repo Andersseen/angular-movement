@@ -115,13 +115,14 @@ jobs:
           name: mcp-package
           path: mcp
 
+      # The leading `./` matters: npm reads `mcp/<file>.tgz` as the GitHub repository `mcp/<file>.tgz`.
       - name: Publish with OIDC (trusted publishing)
         if: ${{ vars.MCP_NPM_AUTH == 'oidc' }}
         run: |
           if [ "$(printf '%s\n' 11.5.1 "$(npm --version)" | sort -V | head -n1)" != "11.5.1" ]; then
             npm install --global npm@11.21.1
           fi
-          npm publish mcp/*.tgz --access public --provenance
+          npm publish ./mcp/*.tgz --access public --provenance
 
       - name: Publish with NPM_TOKEN (legacy)
         if: ${{ vars.MCP_NPM_AUTH != 'oidc' }}
@@ -129,12 +130,17 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           npm config set "//registry.npmjs.org/:_authToken" "$NODE_AUTH_TOKEN"
-          npm publish mcp/*.tgz --access public --provenance
+          npm publish ./mcp/*.tgz --access public --provenance
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # A tag made from the GitHub "New release" form already has its release.
+          if gh release view "${GITHUB_REF_NAME}" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "The release for $GITHUB_REF_NAME already exists; leaving it as it is."
+            exit 0
+          fi
           gh release create "${GITHUB_REF_NAME}" \
             --repo "$GITHUB_REPOSITORY" \
             --title "angular-movement-mcp ${GITHUB_REF_NAME#mcp-v}" \
