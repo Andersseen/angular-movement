@@ -9,11 +9,6 @@ and only then into new ones.
 
 ## Next
 
-- **Interruptions that continue from what is on screen.** A state change, a hover or a closing panel
-  should pick up the visible value instead of jumping to the end of the previous animation.
-- **Entrances without a flicker on server-rendered pages.** Today the advice is CSS for what is
-  visible first; an opt-in for entrances of content that is already on screen is under study.
-- **Focus while an element leaves**, so the keyboard cannot reach a panel that is on its way out.
 - **Checks that need people and hardware:** VoiceOver and NVDA sessions, iOS and Android devices.
 
 ## Experimental APIs

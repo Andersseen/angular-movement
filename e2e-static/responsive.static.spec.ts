@@ -18,6 +18,8 @@ const ROUTES = [
   '/docs/reference',
   '/docs/reference/move-enter-directive',
   '/docs/reference/move-transform',
+  '/docs/recipes/dialog',
+  '/docs/recipes/toasts',
   '/docs/guides/enter',
   '/docs/guides/signals',
   '/docs/guides/orchestration',

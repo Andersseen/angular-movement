@@ -29,7 +29,7 @@ test('the home page presents the product: one h1, CTAs, install command and real
   await expect(demo.locator('app-code-block')).toBeVisible();
 });
 
-test('the navbar lists only the project essentials; templates live on the home page', async ({
+test('the navbar lists the sections and marks the current one; the home introduces the templates', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -39,16 +39,17 @@ test('the navbar lists only the project essentials; templates live on the home p
     ['Docs', '/docs'],
     ['API', '/docs/reference'],
     ['Demos', '/demos'],
+    ['Templates', '/templates'],
   ]) {
     await expect(nav.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
   }
-  await expect(nav.locator('a[href="/templates"]')).toHaveCount(0);
 
   // Exactly one link reads as current, even where the API section nests inside the docs.
   for (const [path, current] of [
     ['/docs/get-started', 'Docs'],
     ['/docs/reference', 'API'],
     ['/demos/hover', 'Demos'],
+    ['/templates', 'Templates'],
   ]) {
     await page.goto(path);
     await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);

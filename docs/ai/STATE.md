@@ -27,6 +27,8 @@ The hero's kB figure is `src/app/shared/library-size.json`; `measure-bundle.mjs 
 being true. `examples/stackblitz` installs the published package: raise its range after a release, not before.
 It pins `lru-cache` because StackBlitz cannot run the minified file of later versions (Angular CLI does not
 start: "Cannot write private member #e"); open the example there before removing the pin.
+Recipes (`/docs/recipes/*`) run the very files they show, `src/docs-snippets/recipes`. The search ranks guides
+first because `weigh-search.mjs` marks the reference pages before the index is built.
 `scripts/generate-readme-images.mjs` also renders `public/og-image.png`.
 
 ## Last milestone: external audit (2026-12-24)

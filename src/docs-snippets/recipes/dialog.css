@@ -1,0 +1,63 @@
+/* #region doqs:recipe-dialog */
+:host {
+  --surface: Canvas;
+  --line: color-mix(in srgb, currentColor 25%, transparent);
+  --accent: #6d3fd1;
+  display: block;
+}
+.button {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+/* Fixed and painted by itself, not by the browser: after `close()` it is still there while it leaves. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: rgb(0 0 0 / 0.5);
+  color: inherit;
+}
+.overlay::backdrop {
+  display: none;
+}
+.panel {
+  place-self: center;
+  box-sizing: border-box;
+  width: min(26rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--surface);
+}
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+}
+p {
+  margin: 0 0 1.25rem;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.danger {
+  border-color: transparent;
+  background: #b42318;
+  color: white;
+}
+/* #endregion doqs:recipe-dialog */

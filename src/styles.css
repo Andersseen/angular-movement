@@ -172,25 +172,11 @@
   font-weight: 600;
 }
 
-/*
- * On one column Doqs lays the `/docs` cards out in a `1fr` track, which never goes below the widest
- * unbreakable word; an API title like MOVEMENT_EXPERIMENTAL_DIRECTIVES made every card, and the page,
- * wider than a phone. `anywhere` (unlike `break-word`) lowers that minimum width itself. Reported in
- * docs/integrations/doqs-feedback.md; covered by e2e-static/responsive.static.spec.ts.
- */
-/* `/docs` lists the guides and one way into the reference. Its 81 pages have their own index, and Doqs has
-   no option to leave a group out of this grid (docs/integrations/doqs-feedback.md). */
-.doq-index-card[href^='/docs/reference/'] {
-  display: none;
-}
-/* The same for long API names in the title and the previous and next links of a reference page. */
+/* Long API names in the title and the previous and next links of a reference page. */
 .doq-breadcrumb,
 .doq-doc-header,
 .doq-pagination a {
   min-width: 0;
-  overflow-wrap: anywhere;
-}
-.doq-index-card {
   overflow-wrap: anywhere;
 }
 
@@ -1588,4 +1574,74 @@ app-home > app-features {
 [id^='doq-playground'] pre:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
+}
+
+/* The `/docs` index: a heading per group (`docs-index.ts`) instead of Doqs's single grid of equal cards. */
+.doq-index > .doq-index-grid {
+  display: none;
+}
+.docs-index-group {
+  max-width: 65rem;
+  margin-top: 3rem;
+}
+.docs-index-group h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+}
+.docs-index-group ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: 0.25rem 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.docs-index-link {
+  display: grid;
+  gap: 0.25rem;
+  height: 100%;
+  align-content: start;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.docs-index-link:hover strong {
+  color: var(--color-accent);
+}
+.docs-index-link span {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* A keyboard shortcut means nothing on a touch screen. */
+.site-search kbd {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+@media (hover: none) {
+  .site-search kbd,
+  .doq-search-trigger kbd {
+    display: none;
+  }
+}
+/* The search outside `/docs` uses the Doqs dialog styles, which expect these on a Doqs page. */
+.site-search {
+  --doq-background: var(--color-bg);
+  --doq-surface: var(--color-surface);
+  --doq-foreground: var(--color-text);
+  --doq-muted: var(--color-text-muted);
+  --doq-border: var(--color-border);
+  --doq-primary: var(--color-accent);
+  --doq-focus: var(--color-accent);
+}
+
+/* The recipes carry their own neutral colours to be copied; here they take the site's. */
+.doq-region.doq-inline-demo > * {
+  --surface: var(--color-surface);
+  --line: var(--color-border);
+  --accent: var(--color-accent-solid);
 }

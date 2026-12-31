@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -10,6 +10,7 @@ import { LmnBars3Icon } from 'lumen-icons/bars-3';
 import { LmnXMarkIcon } from 'lumen-icons/x-mark';
 import { MOVEMENT_VERSION_LABEL } from '../../shared/version';
 import { SITE } from '../../shared/site';
+import { SiteSearch } from './site-search';
 import { ThemeService } from '../../shared/theme.service';
 
 interface NavLink {
@@ -23,6 +24,7 @@ const LINKS: readonly NavLink[] = [
   { href: '/docs', label: 'Docs', excludes: ['/docs/reference'] },
   { href: '/docs/reference', label: 'API' },
   { href: '/demos', label: 'Demos' },
+  { href: '/templates', label: 'Templates' },
 ];
 
 const within = (path: string, section: string) =>
@@ -32,6 +34,7 @@ const within = (path: string, section: string) =>
   selector: 'app-navbar',
   imports: [
     RouterLink,
+    SiteSearch,
     LmnSunIcon,
     LmnMoonIcon,
     LmnBars3Icon,
@@ -87,6 +90,13 @@ const within = (path: string, section: string) =>
             </svg>
             <span class="font-display text-lg font-bold tracking-tight">Angular Movement</span>
           </a>
+
+          <div class="ml-auto flex items-center gap-1 md:gap-2">
+            <!-- Documentation pages have their own search button, from Doqs. -->
+            @if (!inDocs()) {
+              <app-site-search />
+            }
+          </div>
 
           <div class="hidden items-center gap-2 md:flex">
             @for (link of links; track link.href) {
@@ -217,6 +227,8 @@ export class Navbar {
   protected readonly scrolled = signal(false);
   protected readonly mobileMenuOpen = signal(false);
   protected readonly theme = this.#themeService.theme;
+
+  protected readonly inDocs = computed(() => within(this.#path(), '/docs'));
 
   protected isActive(link: NavLink): boolean {
     const path = this.#path();

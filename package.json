@@ -9,7 +9,7 @@
     "dev": "pnpm exec vite",
     "build": "pnpm exec vite build && pnpm run build:finalize",
     "build:prod": "pnpm exec vite build --mode production && pnpm run build:finalize && node scripts/check-static-site.mjs",
-    "build:finalize": "doq-search index dist/analog/public && node scripts/finalize-site.mjs",
+    "build:finalize": "node scripts/weigh-search.mjs dist/analog/public && doq-search index dist/analog/public && node scripts/finalize-site.mjs",
     "preview": "pnpm exec vite preview",
     "watch": "pnpm exec vite build --watch",
     "test": "ng test movement",

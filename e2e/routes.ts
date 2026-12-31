@@ -53,6 +53,15 @@ export const DOCS_ROUTES = [
     text: 'Reduced motion',
   },
   { path: '/docs/mcp', heading: 'AI agent setup', text: 'What the server exposes' },
+  { path: '/docs/recipes/dialog', heading: 'Dialog (modal)', text: 'With reduced motion' },
+  {
+    path: '/docs/recipes/drawer',
+    heading: 'Side drawer (side panel)',
+    text: 'With reduced motion',
+  },
+  { path: '/docs/recipes/accordion', heading: 'Accordion', text: 'With reduced motion' },
+  { path: '/docs/recipes/toasts', heading: 'Toasts (notifications)', text: 'With reduced motion' },
+  { path: '/docs/recipes/list', heading: 'List with add and remove', text: 'With reduced motion' },
 ] as const;
 
 export const GUIDE_ROUTES = [

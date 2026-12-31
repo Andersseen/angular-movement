@@ -313,12 +313,10 @@ first. npm dist-tag management additionally needs npm ≥ 11.21.
 tags. It is **not** in `release-please-config.json`, and a library release never bumps or publishes
 it.
 
-**State (verified 2026-12-23):** source is 0.2.0, npm `latest` is 0.1.0 (four tools, no
-`get_guidelines`, no import metadata). `mcp-v0.2.0` was never tagged. Repository variable
-`MCP_NPM_AUTH` is not set and the `npm-publish-mcp` environment does not exist, so a tag pushed today
-would publish through the legacy `NPM_TOKEN` path (if that token is still valid). Local checks on the
-spec 026 branch: snapshot regenerates identically, build, 31 tests (stdio protocol included) and
-`pnpm pack --dry-run` pass.
+**State (verified 2026-12-30):** source is 0.2.0, npm `latest` is 0.1.0 (four tools, no
+`get_guidelines`, no import metadata). Steps 1 to 3 below are done: the Trusted Publisher, the
+`npm-publish-mcp` environment (tags `mcp-v*` only) and `MCP_NPM_AUTH=oidc`. The first publish has to
+happen before 2027-01-01 12:32 UTC or the Trusted Publisher expires. Only the tag is missing.
 
 Recommended maintainer sequence for 0.2.0 (nothing here is done by an implementation PR):
 
