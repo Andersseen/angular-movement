@@ -47,7 +47,7 @@ These tools are backed by a committed JSON snapshot regenerated from the library
 | `get_guidelines`  | Conventions the API surface does not reveal: timing units, lift/press, touch vs hover, automatic reduced motion, `MoveAnimator`, cancellation, View Transitions, narrow imports. |
 
 > [!NOTE]
-> `get_guidelines`, the import line in `get_example` and the `lift` and `press` presets need version 0.2.0. `npx` installs the latest published version; `npm view angular-movement-mcp version` prints which one that is. On 0.1.0 the other four tools work.
+> `get_guidelines`, the import line in `get_example` and the `lift` and `press` presets need version 0.2.0 or later, which `npx` installs by default.
 
 ## 3. What the skill does
 

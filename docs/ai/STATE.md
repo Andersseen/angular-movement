@@ -9,11 +9,11 @@
 
 | Item                   | State                                                                                                          |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `main`                 | `b64dc7a` (PR #179). Library source `angular-movement@1.9.1`, MCP source `angular-movement-mcp@0.2.0`          |
+| `main`                 | `4cb804c` (PR #181). Library source `angular-movement@1.9.1`, MCP source `angular-movement-mcp@0.2.0`          |
 | npm `angular-movement` | `latest` = **1.9.1** (published 2026-12-30 by `release.yml`, with provenance). 1.3–1.6 never on npm            |
 | GitHub Releases        | v1.9.1 published (Latest). v1.3.0–v1.6.1 remain drafts — never publish them                                    |
 | Release pipeline       | Trusted publishing works (`npm-publish` env exists, no protection rules). Registry acceptance PASSED for 1.9.1 |
-| npm MCP                | `latest` = 0.1.0. 0.2.0 failed to publish on 2026-12-30; see `docs/RELEASING.md`, "The MCP package"            |
+| npm MCP                | `latest` = **0.2.0** (published 2026-12-31 by `release-mcp.yml`, OIDC, with provenance)                        |
 | Angular peer range     | `^21.2.0 \|\| ^22.0.0`; repo builds on Angular 22.3                                                            |
 | Site                   | Analog 2.x + Doqs 0.11 (Analog 3 blocked, see gotchas)                                                         |
 
@@ -35,7 +35,7 @@ first because `weigh-search.mjs` marks the reference pages before the index is b
 
 All phases are on `main` (PRs #157–#163, #165–#168) and published in 1.9.0: specs 030, 031 (interruptions)
 and 032 (`hydratedEntrances`), and leaving elements that are `inert`. Left for the maintainer: a VoiceOver
-and NVDA pass, publishing the MCP 0.2.0 and choosing which old documents to archive (listed in PR #162).
+and NVDA pass, and choosing which old documents to archive (listed in PR #162).
 
 The home page has eight sections (`e2e/home.spec.ts` counts them). The live editor is a tab of the
 examples window, which must fit under the header at 1440 × 900 or its controls are out of reach.
@@ -272,8 +272,8 @@ the live service readout`, twice in a row (exhausting `retries: 1`), even single
 
 ## Next up (priority order)
 
-1. MCP 0.2.0: move the `mcp-v0.2.0` tag to a commit with the fixed workflow (`docs/RELEASING.md`, "The MCP package").
-2. Restrict the `npm-publish` environment to `main`; after MCP moves to OIDC, delete `NPM_TOKEN`.
+1. Delete the `NPM_TOKEN` secret and revoke the token: the MCP package publishes with OIDC.
+2. Restrict the `npm-publish` environment to `main`.
 3. Physical-device and screen-reader passes (`docs/v2/evidence/1.9/README.md` has the manual script).
 4. Analog 3 once Doqs supports it.
 
