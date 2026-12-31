@@ -313,42 +313,23 @@ first. npm dist-tag management additionally needs npm ≥ 11.21.
 tags. It is **not** in `release-please-config.json`, and a library release never bumps or publishes
 it.
 
-**State (verified 2026-12-30):** source is 0.2.0, npm `latest` is 0.1.0 (four tools, no
-`get_guidelines`, no import metadata). Steps 1 to 3 below are done: the Trusted Publisher, the
-`npm-publish-mcp` environment (tags `mcp-v*` only) and `MCP_NPM_AUTH=oidc`. The first publish has to
-happen before 2027-01-01 12:32 UTC or the Trusted Publisher expires. The first attempt (2026-12-30)
-failed before reaching npm: `npm publish mcp/*.tgz` without `./` is read as a GitHub repository. The
-workflow that runs is the one in the tagged commit, so the tag has to move to a commit with the fix.
-
-Recommended maintainer sequence for 0.2.0 (nothing here is done by an implementation PR):
-
-1. npmjs.com → `angular-movement-mcp` → Settings → Trusted Publisher → GitHub Actions: Organization
-   or user `Andersseen`, Repository `angular-movement`, Workflow filename `release-mcp.yml`,
-   Environment name `npm-publish-mcp`. Values are case-sensitive; the first publish must happen
-   within 2 days.
-2. GitHub → Settings → Environments → `npm-publish-mcp`, deployment branches/tags limited to `mcp-v*`.
-3. GitHub → Settings → Variables → `MCP_NPM_AUTH` = `oidc`.
-4. `git tag mcp-v0.2.0 <main commit that has 0.2.0> && git push origin mcp-v0.2.0`, or GitHub →
-   Releases → _Draft a new release_ with that tag, that commit as target and the label _None_.
-5. Verify: `npm view angular-movement-mcp@0.2.0 dist.attestations`, then
-   `npx angular-movement-mcp@0.2.0` lists `get_guidelines`.
-6. Then delete `NPM_TOKEN` and revoke the token on npmjs.com; optionally set both packages to
-   _Require two-factor authentication and disallow tokens_ (Settings → Publishing access).
+**State (verified 2026-12-31):** npm `latest` is 0.2.0, published with OIDC and provenance. The Trusted
+Publisher, the `npm-publish-mcp` environment (tags `mcp-v*` only) and `MCP_NPM_AUTH=oidc` are in place.
+Left for the maintainer: delete the `NPM_TOKEN` secret and revoke that token on npmjs.com; optionally set
+both packages to _Require two-factor authentication and disallow tokens_ (Settings → Publishing access).
 
 CI warns (it never fails) when npm serves an MCP package that describes an older API than the
 repository: `scripts/check-mcp-freshness.mjs`, in the _MCP server_ job.
 
 Release it as before: bump `projects/movement-mcp/package.json`, merge to `main`, then tag the merged
-commit `mcp-vX.Y.Z` and push the tag. `release-mcp.yml` verifies the tag is on `main` and matches
-the package version, builds and tests, then publishes.
+commit `mcp-vX.Y.Z` and push the tag, or use GitHub → Releases → _Draft a new release_ with that tag,
+that commit as target and the label _None_. The workflow that runs is the one in the tagged commit:
+`release-mcp.yml` verifies the tag is on `main` and matches the package version, builds and tests, then publishes.
 
-Authentication defaults to the `NPM_TOKEN` secret (unchanged). To move it to OIDC independently:
-
-1. On npmjs.com → `angular-movement-mcp` → Trusted Publisher → GitHub Actions: user `Andersseen`,
-   repository `angular-movement`, workflow `release-mcp.yml`, environment `npm-publish-mcp`.
-2. Create the `npm-publish-mcp` GitHub environment.
-3. Set repository variable `MCP_NPM_AUTH` = `oidc`. In that mode the token is neither read nor written
-   and a failure never falls back to it.
+With the repository variable `MCP_NPM_AUTH` = `oidc` the token is neither read nor written and a failure
+never falls back to it. Without the variable the workflow uses the `NPM_TOKEN` secret. The Trusted
+Publisher on npmjs.com is: user `Andersseen`, repository `angular-movement`, workflow `release-mcp.yml`,
+environment `npm-publish-mcp` (case-sensitive).
 
 Automatic (release-please) MCP releases are intentionally not enabled; they need their own
 independent release contract and tests first.
