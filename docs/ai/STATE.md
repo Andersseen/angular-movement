@@ -3,23 +3,23 @@
 > **Living document.** Whoever finishes a task MUST update this file (see "How to update" at the bottom).
 > It describes the present only; finished milestones move to `docs/ai/STATE-HISTORY.md`.
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-31
 
-## Current state (verified 2026-12-24)
+## Current state (verified 2026-12-31)
 
 | Item                   | State                                                                                                          |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `main`                 | `a80d1b6` (PR #169). Library source `angular-movement@1.9.0`, MCP source `angular-movement-mcp@0.2.0`          |
-| npm `angular-movement` | `latest` = **1.9.0** (published 2026-12-24 by `release.yml`, with provenance). 1.3–1.6 never on npm            |
-| GitHub Releases        | v1.9.0 published (Latest). v1.3.0–v1.6.1 remain drafts — never publish them                                    |
-| Release pipeline       | Trusted publishing works (`npm-publish` env exists, no protection rules). Registry acceptance PASSED for 1.9.0 |
-| npm MCP                | `latest` = 0.1.0. `mcp-v0.2.0` not tagged. `MCP_NPM_AUTH=oidc` and env `npm-publish-mcp` (`mcp-v*`) exist      |
+| `main`                 | `b64dc7a` (PR #179). Library source `angular-movement@1.9.1`, MCP source `angular-movement-mcp@0.2.0`          |
+| npm `angular-movement` | `latest` = **1.9.1** (published 2026-12-30 by `release.yml`, with provenance). 1.3–1.6 never on npm            |
+| GitHub Releases        | v1.9.1 published (Latest). v1.3.0–v1.6.1 remain drafts — never publish them                                    |
+| Release pipeline       | Trusted publishing works (`npm-publish` env exists, no protection rules). Registry acceptance PASSED for 1.9.1 |
+| npm MCP                | `latest` = 0.1.0. 0.2.0 failed to publish on 2026-12-30; see `docs/RELEASING.md`, "The MCP package"            |
 | Angular peer range     | `^21.2.0 \|\| ^22.0.0`; repo builds on Angular 22.3                                                            |
 | Site                   | Analog 2.x + Doqs 0.11 (Analog 3 blocked, see gotchas)                                                         |
 
-## In progress: second audit (from 2026-12-30)
+## Last milestone: second audit (2026-12-30)
 
-One pull request per phase: templates page, stagger of late children, MCP docs, home, docs by use case.
+All phases are on `main` (PRs #176–#179): templates page, stagger of late children, home, docs by use case.
 `/templates` provides `hydratedEntrances: 'skip'` for its own route only; demos and home keep the default.
 Its setup files (`src/app/pages/templates/setup/`, `src/docs-snippets/template/`) are what a reader copies:
 after changing the theme in `src/styles.css`, copy them into a new Angular app and compare.
@@ -31,7 +31,7 @@ Recipes (`/docs/recipes/*`) run the very files they show, `src/docs-snippets/rec
 first because `weigh-search.mjs` marks the reference pages before the index is built.
 `scripts/generate-readme-images.mjs` also renders `public/og-image.png`.
 
-## Last milestone: external audit (2026-12-24)
+## Previous milestone: external audit (2026-12-24)
 
 All phases are on `main` (PRs #157–#163, #165–#168) and published in 1.9.0: specs 030, 031 (interruptions)
 and 032 (`hydratedEntrances`), and leaving elements that are `inert`. Left for the maintainer: a VoiceOver
@@ -272,7 +272,7 @@ the live service readout`, twice in a row (exhausting `retries: 1`), even single
 
 ## Next up (priority order)
 
-1. MCP 0.2.0: maintainer-only OIDC setup and `mcp-v0.2.0` tag (`docs/RELEASING.md`, "The MCP package").
+1. MCP 0.2.0: move the `mcp-v0.2.0` tag to a commit with the fixed workflow (`docs/RELEASING.md`, "The MCP package").
 2. Restrict the `npm-publish` environment to `main`; after MCP moves to OIDC, delete `NPM_TOKEN`.
 3. Physical-device and screen-reader passes (`docs/v2/evidence/1.9/README.md` has the manual script).
 4. Analog 3 once Doqs supports it.

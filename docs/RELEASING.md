@@ -316,7 +316,9 @@ it.
 **State (verified 2026-12-30):** source is 0.2.0, npm `latest` is 0.1.0 (four tools, no
 `get_guidelines`, no import metadata). Steps 1 to 3 below are done: the Trusted Publisher, the
 `npm-publish-mcp` environment (tags `mcp-v*` only) and `MCP_NPM_AUTH=oidc`. The first publish has to
-happen before 2027-01-01 12:32 UTC or the Trusted Publisher expires. Only the tag is missing.
+happen before 2027-01-01 12:32 UTC or the Trusted Publisher expires. The first attempt (2026-12-30)
+failed before reaching npm: `npm publish mcp/*.tgz` without `./` is read as a GitHub repository. The
+workflow that runs is the one in the tagged commit, so the tag has to move to a commit with the fix.
 
 Recommended maintainer sequence for 0.2.0 (nothing here is done by an implementation PR):
 
@@ -326,7 +328,8 @@ Recommended maintainer sequence for 0.2.0 (nothing here is done by an implementa
    within 2 days.
 2. GitHub → Settings → Environments → `npm-publish-mcp`, deployment branches/tags limited to `mcp-v*`.
 3. GitHub → Settings → Variables → `MCP_NPM_AUTH` = `oidc`.
-4. `git tag mcp-v0.2.0 <main commit that has 0.2.0> && git push origin mcp-v0.2.0`.
+4. `git tag mcp-v0.2.0 <main commit that has 0.2.0> && git push origin mcp-v0.2.0`, or GitHub →
+   Releases → _Draft a new release_ with that tag, that commit as target and the label _None_.
 5. Verify: `npm view angular-movement-mcp@0.2.0 dist.attestations`, then
    `npx angular-movement-mcp@0.2.0` lists `get_guidelines`.
 6. Then delete `NPM_TOKEN` and revoke the token on npmjs.com; optionally set both packages to
